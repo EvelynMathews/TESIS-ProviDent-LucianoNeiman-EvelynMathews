@@ -48,7 +48,7 @@ export default {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
             <div class="grid grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-10">
                 <!-- Marca -->
-                <div class="col-span-2 md:col-span-12 lg:col-span-4">
+                <div class="col-span-2 md:col-span-12 lg:col-span-6">
                     <RouterLink to="/" class="inline-flex items-center gap-2 rounded-lg" aria-label="ProviDent, ir al inicio">
                         <BrandLogo class="w-11 h-11 text-white" />
                         <span class="font-heading text-2xl font-bold tracking-tight">ProviDent</span>
@@ -77,7 +77,7 @@ export default {
                     </ul>
 
                     <div class="mt-6 flex items-center gap-2">
-                        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
+                        <a href="https://www.instagram.com/provident_oficial/" target="_blank" rel="noopener noreferrer"
                             aria-label="ProviDent en Instagram (se abre en otra pestaña)"
                             class="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors">
                             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -95,7 +95,7 @@ export default {
                 </div>
 
                 <!-- Columnas de navegación -->
-                <nav class="md:col-span-4 lg:col-span-3 lg:col-start-6" aria-labelledby="footer-marketplace">
+                <nav class="md:col-span-4 lg:col-span-2" aria-labelledby="footer-marketplace">
                     <h3 id="footer-marketplace" class="footer-title">Marketplace</h3>
                     <ul class="space-y-2.5">
                         <li v-for="link in marketplaceLinks" :key="link.label">
