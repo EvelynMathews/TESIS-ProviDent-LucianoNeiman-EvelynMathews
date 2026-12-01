@@ -41,9 +41,6 @@ export default {
       } finally {
         this.loading = false
       }
-    },
-    formatContent(content) {
-      return content
     }
   },
   mounted() {
@@ -102,7 +99,7 @@ export default {
           </p>
 
           <div class="prose prose-lg max-w-prose">
-            <div v-html="formatContent(news.content)" class="text-gray-800 text-lg leading-relaxed whitespace-pre-line"></div>
+            <div class="text-gray-800 text-lg leading-relaxed whitespace-pre-line">{{ news.content }}</div>
           </div>
 
           <div class="mt-12 pt-6 border-t border-gray-200">

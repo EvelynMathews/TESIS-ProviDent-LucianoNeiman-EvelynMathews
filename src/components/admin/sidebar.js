@@ -41,6 +41,11 @@ export default {
                     icon: 'classifieds'
                 },
                 {
+                    name: 'Noticias',
+                    path: '/admin/news',
+                    icon: 'news'
+                },
+                {
                     name: 'Mi Perfil',
                     path: '/admin/profile',
                     icon: 'profile'

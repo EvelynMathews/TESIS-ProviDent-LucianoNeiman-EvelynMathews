@@ -1,7 +1,7 @@
 <!-- 
  * Lógica del componente de la barra de navegación lateral (Sidebar) del panel de administración.
  * Propósito: Definir la estructura y los enlaces del menú de navegación del panel
- * para acceder a las diferentes secciones de gestión (Dashboard, Productos, Usuarios, Anuncios de empleo, Perfil).
+ * para acceder a las diferentes secciones de gestión (Dashboard, Productos, Usuarios, Anuncios de empleo, Noticias, Perfil).
  * Funcionamiento: Almacena la lista de `menuItems` (nombre, ruta, ícono) y utiliza
  * la propiedad computada `currentPath` para determinar qué elemento del menú
  * debe estar marcado como activo (`active`).
@@ -45,6 +45,9 @@
                         <svg v-else-if="item.icon === 'classifieds'" class="menu-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <svg v-else-if="item.icon === 'news'" class="menu-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 4h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V4zM17 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         <svg v-else-if="item.icon === 'profile'" class="menu-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
