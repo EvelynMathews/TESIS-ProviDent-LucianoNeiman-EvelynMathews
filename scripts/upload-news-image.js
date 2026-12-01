@@ -17,7 +17,6 @@ const supabase = createClient(
 
 async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
   try {
-    // Get news by slug
     const { data: news, error: newsError } = await supabase
       .from('news')
       .select('id, title')
@@ -28,13 +27,11 @@ async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
       throw new Error(`No se encontró la noticia con slug: ${slug}`)
     }
 
-    // Read image file
     const imageBuffer = fs.readFileSync(imagePath)
     const fileName = path.basename(imagePath)
     const fileExt = path.extname(fileName)
     const storagePath = `${news.id}/${Date.now()}${fileExt}`
 
-    // Upload to storage
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from('news-images')
       .upload(storagePath, imageBuffer, {
@@ -46,7 +43,6 @@ async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
       throw new Error(`Error subiendo imagen: ${uploadError.message}`)
     }
 
-    // Get next position
     const { data: existingImages } = await supabase
       .from('news_images')
       .select('position')
@@ -58,7 +54,6 @@ async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
       ? existingImages[0].position + 1
       : 1
 
-    // Insert record in news_images
     const { data: imageRecord, error: imageError } = await supabase
       .from('news_images')
       .insert({
@@ -72,7 +67,6 @@ async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
       .single()
 
     if (imageError) {
-      // Rollback - delete uploaded file
       await supabase.storage.from('news-images').remove([uploadData.path])
       throw new Error(`Error creando registro: ${imageError.message}`)
     }
@@ -83,7 +77,6 @@ async function uploadNewsImage(slug, imagePath, altText, isPrimary = true) {
   }
 }
 
-// Usage: node scripts/upload-news-image.js
 const slug = 'descubrimiento-biomaterial-regeneracion-osea'
 const imagePath = path.join(__dirname, 'news-images', 'descubrimiento-biomaterial.png')
 const altText = 'Investigación científica sobre biomateriales para regeneración ósea dental'
