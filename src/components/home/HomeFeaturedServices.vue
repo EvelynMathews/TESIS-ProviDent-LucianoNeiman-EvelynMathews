@@ -1,5 +1,7 @@
 <script>
 import ServiceCard from '../ServiceCard.vue'
+import { onTabReturn } from '../../services/tab-refresh'
+import { clearCatalogCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import { listActiveServices } from '../../services/products'
 
@@ -13,9 +15,13 @@ export default {
     }
   },
   methods: {
-    async load() {
+    refresh() {
+      clearCatalogCache()
+      this.load(true)
+    },
+    async load(silent = false) {
       try {
-        this.loading = true
+        this.loading = !silent
         const allServices = await listActiveServices()
         this.services = allServices.slice(0, 4)
       } catch (error) {
@@ -27,6 +33,10 @@ export default {
   },
   mounted() {
     this.load()
+    this.stopRefresh = onTabReturn(this.refresh)
+  },
+  beforeUnmount() {
+    this.stopRefresh()
   }
 }
 </script>

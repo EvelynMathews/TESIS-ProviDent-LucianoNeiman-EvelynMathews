@@ -12,6 +12,9 @@ import CategoryIcon from '../components/CategoryIcon.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { listActiveProducts } from '../services/products'
 import { isCurrentUserSeller } from '../services/sellers'
+import { onTabReturn } from '../services/tab-refresh'
+import { clearCatalogCache } from '../services/cache'
+import { rentalPrice } from '../services/format'
 import { catalogTypes, SERVICE_TYPES } from '../data/catalog'
 
 const SORT_OPTIONS = [
@@ -69,7 +72,7 @@ export default {
                 if (!q) return true
                 return normalize(p.name).includes(q) || normalize(p.description).includes(q) || normalize(p.seller?.username).includes(q)
             })
-            const price = p => Number(p.price ?? p.price_day ?? 0)
+            const price = p => Number(p.product_type === 'RENTAL' ? rentalPrice(p).amount : p.price ?? 0)
             switch (this.sortBy) {
                 case 'price-asc': list = [...list].sort((a, b) => price(a) - price(b)); break
                 case 'price-desc': list = [...list].sort((a, b) => price(b) - price(a)); break
@@ -123,14 +126,19 @@ export default {
             if (this.selectedSlug === 'servicios') return SERVICE_TYPES.includes(filter.type)
             return this.selectedSlug === filter.slug
         },
-        async loadProducts() {
-            this.loading = true
-            this.loadError = ''
+        refresh() {
+            clearCatalogCache()
+            this.loadProducts(true)
+        },
+        async loadProducts(silent = false) {
+            this.loading = !silent
+            if (!silent) this.loadError = ''
             try {
                 this.products = await listActiveProducts()
+                this.loadError = ''
             } catch (e) {
                 console.error('Failed loading products:', e?.message || e)
-                this.loadError = 'No pudimos cargar el catálogo. Revisá tu conexión e intentá de nuevo.'
+                if (!silent) this.loadError = 'No pudimos cargar el catálogo. Revisá tu conexión e intentá de nuevo.'
             } finally {
                 this.loading = false
             }
@@ -142,10 +150,12 @@ export default {
             this.user = newUserState
             if (changed) this.isSeller = newUserState.id ? await isCurrentUserSeller() : false
         })
+        this.stopRefresh = onTabReturn(this.refresh)
         await this.loadProducts()
     },
     beforeUnmount() {
         clearTimeout(this._searchTimer)
+        this.stopRefresh?.()
         if (this.unsubscribe) this.unsubscribe()
     }
 }

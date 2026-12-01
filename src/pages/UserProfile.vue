@@ -8,15 +8,20 @@
  */
 import { getUserProfileById } from '../services/user-profiles'
 import { listActiveProducts } from '../services/products'
+import { fetchSellerStats, EMPTY_STATS } from '../services/ratings'
+import { onTabReturn } from '../services/tab-refresh'
+import { clearCatalogCache } from '../services/cache'
+import SellerRating from '../components/SellerRating.vue'
 import ProductCard from '../components/ProductCard.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 
 export default {
     name: 'UserProfile',
-    components: { ProductCard, LoadingSpinner },
+    components: { SellerRating, ProductCard, LoadingSpinner },
     data() {
         return {
             user: null,
+            stats: EMPTY_STATS,
             products: [],
             loading: true,
             loadError: false,
@@ -34,21 +39,27 @@ export default {
         }
     },
     methods: {
-        async load() {
-            this.loading = true
-            this.loadError = false
+        refresh() {
+            clearCatalogCache()
+            this.load(true)
+        },
+        async load(silent = false) {
+            this.loading = !silent
+            if (!silent) this.loadError = false
             try {
                 const userId = this.$route.params.id
-                const [profile, all] = await Promise.all([
+                const [profile, all, stats] = await Promise.all([
                     /^[0-9a-f-]{36}$/i.test(userId) ? getUserProfileById(userId) : Promise.resolve(null),
                     listActiveProducts(),
+                    /^[0-9a-f-]{36}$/i.test(userId) ? fetchSellerStats([userId]) : {},
                 ])
+                this.stats = stats[userId] || EMPTY_STATS
                 this.user = profile
                 this.products = profile ? all.filter(p => p.seller?.id === userId) : []
                 if (profile) document.title = `${profile.username} · ProviDent`
             } catch (error) {
                 console.error('Error loading user profile:', error)
-                this.loadError = true
+                if (!silent) this.loadError = true
             } finally {
                 this.loading = false
             }
@@ -60,6 +71,10 @@ export default {
     },
     mounted() {
         this.load()
+        this.stopRefresh = onTabReturn(this.refresh)
+    },
+    beforeUnmount() {
+        this.stopRefresh()
     },
 }
 </script>
@@ -105,6 +120,7 @@ export default {
                             <div class="flex-1 text-center sm:text-left min-w-0 sm:pt-14">
                                 <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-1 break-words">{{ user.username }}</h1>
                                 <p v-if="user.location" class="text-sm text-gray-600 m-0">{{ user.location }}</p>
+                                <SellerRating :seller="stats" class="mt-1 justify-center sm:justify-start" />
                             </div>
                         </div>
                         <p v-if="user.bio" class="mt-5 text-gray-700 max-w-prose whitespace-pre-line">{{ user.bio }}</p>

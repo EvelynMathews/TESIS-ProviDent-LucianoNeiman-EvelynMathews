@@ -1,4 +1,6 @@
 <script>
+import { onTabReturn } from '../../services/tab-refresh'
+import { clearCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import ClassifiedModal from '../ClassifiedModal.vue'
 import ClassifiedCard from './ClassifiedCard.vue'
@@ -29,13 +31,17 @@ export default {
     }
   },
   methods: {
-    async load() {
+    refresh() {
+      clearCache('classifieds:active')
+      this.load(true)
+    },
+    async load(silent = false) {
       try {
-        this.loading = true
+        this.loading = !silent
         this.classifieds = await listActiveClassifieds()
       } catch (error) {
         console.error('Error cargando clasificados:', error)
-        this.error = 'No se pudieron cargar los avisos. Intentá de nuevo más tarde.'
+        if (!silent) this.error = 'No se pudieron cargar los avisos. Intentá de nuevo más tarde.'
       } finally {
         this.loading = false
       }
@@ -46,6 +52,10 @@ export default {
   },
   mounted() {
     this.load()
+    this.stopRefresh = onTabReturn(this.refresh)
+  },
+  beforeUnmount() {
+    this.stopRefresh()
   }
 }
 </script>

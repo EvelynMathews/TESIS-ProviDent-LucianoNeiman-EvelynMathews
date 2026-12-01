@@ -1,4 +1,6 @@
 <script>
+import { onTabReturn } from '../../services/tab-refresh'
+import { clearCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import { listPublishedNews, getNewsImageUrl } from '../../services/news'
 import { formatLongDate } from '../../services/format'
@@ -15,9 +17,13 @@ export default {
   },
   methods: {
     formatLongDate,
-    async load() {
+    refresh() {
+      clearCache('news:published')
+      this.load(true)
+    },
+    async load(silent = false) {
       try {
-        this.loading = true
+        this.loading = !silent
         const allNews = await listPublishedNews()
         this.news = allNews.slice(0, 4)
 
@@ -42,6 +48,10 @@ export default {
   },
   mounted() {
     this.load()
+    this.stopRefresh = onTabReturn(this.refresh)
+  },
+  beforeUnmount() {
+    this.stopRefresh()
   }
 }
 </script>
@@ -53,7 +63,9 @@ export default {
 
       <LoadingSpinner v-if="loading" message="Cargando noticias..." />
 
-      <div v-else-if="news.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <p v-else-if="!news.length" class="text-gray-600">Por ahora no hay noticias publicadas.</p>
+
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <RouterLink v-for="item in news" :key="item.id" :to="`/noticias/${item.slug}`"
           class="bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-card-hover transition block">
           <img

@@ -50,11 +50,14 @@ export default {
     }
   },
   mounted() {
-    subscribeToAuthStateChanges(async newUserState => {
+    this.unsubscribe = subscribeToAuthStateChanges(async newUserState => {
       const changed = newUserState.id !== this.user.id
       this.user = newUserState
       if (changed) this.isSeller = newUserState.id ? await isCurrentUserSeller() : false
     })
+  },
+  beforeUnmount() {
+    this.unsubscribe()
   }
 }
 </script>

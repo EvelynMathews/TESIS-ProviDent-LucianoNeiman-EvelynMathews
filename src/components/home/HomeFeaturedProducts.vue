@@ -1,5 +1,7 @@
 <script>
 import ProductCard from '../ProductCard.vue'
+import { onTabReturn } from '../../services/tab-refresh'
+import { clearCatalogCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import OrganicShapes from './OrganicShapes.vue'
 import { listActiveProducts } from '../../services/products'
@@ -17,9 +19,13 @@ export default {
     }
   },
   methods: {
-    async load() {
+    refresh() {
+      clearCatalogCache()
+      this.load(true)
+    },
+    async load(silent = false) {
       try {
-        this.loading = true
+        this.loading = !silent
         const allProducts = await listActiveProducts()
         this.products = allProducts.slice(0, 4)
       } catch (error) {
@@ -31,6 +37,10 @@ export default {
   },
   mounted() {
     this.load()
+    this.stopRefresh = onTabReturn(this.refresh)
+  },
+  beforeUnmount() {
+    this.stopRefresh()
   }
 }
 </script>
