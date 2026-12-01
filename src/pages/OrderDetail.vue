@@ -5,8 +5,12 @@
  * cómo se pagó, a dónde se entrega y cómo contactar a cada vendedor para coordinar el envío.
  * Cómo funciona: `getMyOrder` (RPC `get_my_order`) devuelve el pedido solo si es del usuario logueado.
  */
-import { getMyOrder, FULFILLMENT_LABELS, ORDER_STATUS_LABELS, shortOrderId } from '../services/sales'
+import { getMyOrder, confirmReceived, FULFILLMENT_LABELS, ORDER_STATUS_LABELS, shortOrderId } from '../services/sales'
 import { getProductThumbnails } from '../services/products'
+import { getMyRatings } from '../services/ratings'
+import OrderItemRating from '../components/OrderItemRating.vue'
+import { showToast } from '../services/toast'
+import ConfirmModal from '../components/ConfirmModal.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { formatMoney, formatDate } from '../services/format'
 
@@ -31,11 +35,14 @@ const PAYMENT_STATUS = {
 
 export default {
     name: 'OrderDetail',
-    components: { LoadingSpinner },
+    components: { LoadingSpinner, ConfirmModal, OrderItemRating },
     data() {
         return {
             order: null,
             thumbs: {},
+            ratings: {},
+            itemToConfirm: null,
+            confirming: false,
             loading: true,
             loadError: '',
         }
@@ -89,6 +96,25 @@ export default {
             const target = order.indexOf(step)
             return target <= current ? 'done' : 'todo'
         },
+        async confirmItem() {
+            this.confirming = true
+            try {
+                await confirmReceived(this.itemToConfirm.id)
+                showToast('¡Gracias por confirmar! Ya podés calificar al vendedor.')
+                await this.load(true)
+            } catch (e) {
+                showToast(e.message, 'error', 5000)
+            } finally {
+                this.confirming = false
+                this.itemToConfirm = null
+            }
+        },
+        canConfirm(item) {
+            return item.fulfillment_status === 'SHIPPED' && this.order.status !== 'CANCELED'
+        },
+        canRate(item) {
+            return item.fulfillment_status === 'DELIVERED' && this.order.payment?.status === 'APPROVED'
+        },
         contactLink(group) {
             const subject = encodeURIComponent(`Pedido ${this.orderLabel} en ProviDent`)
             return `mailto:${group.seller.email}?subject=${subject}`
@@ -98,14 +124,15 @@ export default {
             const n = opt?.teeth?.length || opt?.combinations?.length || 0
             return n ? `${n} ${n === 1 ? 'pieza' : 'piezas'} configuradas` : ''
         },
-        async load() {
-            this.loading = true
+        async load(silent = false) {
+            this.loading = !silent
             this.loadError = ''
             try {
                 const id = this.$route.params.id
                 this.order = /^[0-9a-f-]{36}$/i.test(id) ? await getMyOrder(id) : null
                 if (this.order) {
                     document.title = `Compra ${this.orderLabel} · ProviDent`
+                    this.ratings = await getMyRatings(this.order.items.map(i => i.id))
                     this.thumbs = await getProductThumbnails(this.order.items.map(i => i.product_id))
                 }
             } catch (e) {
@@ -211,6 +238,14 @@ export default {
                                                 Entregado<span v-if="item.delivered_at" class="font-normal"> · {{ formatDate(item.delivered_at) }}</span>
                                             </li>
                                         </ol>
+                                        <div v-if="canConfirm(item)" class="mt-3">
+                                            <button type="button" @click="itemToConfirm = item"
+                                                class="h-10 px-4 text-sm font-semibold text-white bg-secondary-700 rounded-lg hover:bg-secondary-800 transition">
+                                                Lo recibí
+                                            </button>
+                                            <p class="m-0 mt-1 text-xs text-gray-600">Si no confirmás, se da por entregado a los 7 días del envío. ¿No llegó? <RouterLink to="/soporte" class="font-semibold underline">Escribinos</RouterLink>.</p>
+                                        </div>
+                                        <OrderItemRating v-if="canRate(item)" :item-id="item.id" :stars="ratings[item.id]" />
                                     </div>
                                 </li>
                             </ul>
@@ -254,6 +289,15 @@ export default {
                 </div>
             </template>
         </div>
+
+        <ConfirmModal v-if="itemToConfirm"
+            title="¿Recibiste el producto?"
+            :message="`Al confirmar que recibiste “${itemToConfirm.name}” se libera el pago al vendedor. No se puede deshacer.`"
+            confirm-text="Sí, lo recibí"
+            :danger="false"
+            :loading="confirming"
+            @confirm="confirmItem"
+            @cancel="itemToConfirm = null" />
     </div>
 </template>
 

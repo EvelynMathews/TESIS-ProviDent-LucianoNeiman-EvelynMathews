@@ -4,8 +4,8 @@
  * para coordinar el envío, el avance de cada envío y cuánto le corresponde cobrar.
  * Cómo funciona:
  *  - `getSellerSales` (RPC) trae una fila por producto vendido; acá se agrupan por pedido.
- *  - El vendedor avanza el envío: Pendiente -> Enviado -> Entregado (`updateFulfillment`).
- *    Al marcar "Entregado", su parte (neto, ya descontado el 5% de comisión) queda lista para que
+ *  - El vendedor avanza el envío: Pendiente -> Enviado (`updateFulfillment`). La entrega la confirma el comprador.
+ *    Con esa confirmación (o a los 7 días del envío), su parte (neto, ya descontado el 5% de comisión) queda lista para que
  *    ProviDent se la transfiera a la cuenta cargada en sus datos de cobro.
  */
 import { getSellerSales, updateFulfillment, FULFILLMENT_LABELS, shortOrderId } from '../services/sales'
@@ -39,7 +39,7 @@ export default {
             loadError: '',
             filter: 'PENDING',
             filters: FILTERS,
-            pendingAction: null, // { item, status }
+            pendingAction: null, // { item }
             saving: false,
         }
     },
@@ -73,15 +73,17 @@ export default {
             return {
                 PENDING: 'No tenés ventas pendientes de envío.',
                 SHIPPED: 'No tenés ventas en camino.',
-                DELIVERED: 'Todavía no marcaste ventas como entregadas.',
+                DELIVERED: 'Todavía no tenés ventas entregadas.',
             }[this.filter] || 'No hay ventas para mostrar.'
         },
         confirmCopy() {
             if (!this.pendingAction) return {}
             const name = this.pendingAction.item.product_name
-            return this.pendingAction.status === 'SHIPPED'
-                ? { title: 'Marcar como enviado', message: `¿Ya despachaste “${name}”? El comprador va a ver que está en camino.`, confirm: 'Sí, lo envié' }
-                : { title: 'Marcar como entregado', message: `¿El comprador ya recibió “${name}”? Al confirmarlo, tu parte queda lista para que te la transfiramos.`, confirm: 'Sí, fue entregado' }
+            return {
+                title: 'Marcar como enviado',
+                message: `¿Ya despachaste “${name}”? El comprador va a ver que está en camino y va a poder confirmar cuando lo reciba.`,
+                confirm: 'Sí, lo envié'
+            }
         }
     },
     methods: {
@@ -99,7 +101,7 @@ export default {
             if (item.paid_out_at) return { label: `Transferido el ${formatDate(item.paid_out_at)}`, cls: 'text-secondary-800' }
             if (item.escrow_status === 'RELEASED') return { label: 'Listo para transferir', cls: 'text-primary-800' }
             if (item.escrow_status === 'REFUNDED') return { label: 'Devuelto al comprador', cls: 'text-gray-600' }
-            return { label: 'Se libera al marcarlo entregado', cls: 'text-gray-600' }
+            return { label: 'Se libera cuando el comprador confirma que lo recibió', cls: 'text-gray-600' }
         },
         piecesLabel(item) {
             const n = item.options?.teeth?.length || item.options?.combinations?.length || 0
@@ -109,24 +111,20 @@ export default {
             const subject = encodeURIComponent(`Tu compra ${shortOrderId(order.id)} en ProviDent`)
             return `mailto:${order.buyer.email}?subject=${subject}`
         },
-        askUpdate(item, status) {
-            this.pendingAction = { item, status }
+        askShipped(item) {
+            this.pendingAction = { item }
         },
         async confirmUpdate() {
-            const { item, status } = this.pendingAction
+            const { item } = this.pendingAction
             this.saving = true
             try {
-                await updateFulfillment(item.order_item_id, status)
+                await updateFulfillment(item.order_item_id, 'SHIPPED')
                 const fresh = this.sales.find(s => s.order_item_id === item.order_item_id)
                 if (fresh) {
-                    fresh.fulfillment_status = status
-                    if (!fresh.shipped_at) fresh.shipped_at = new Date().toISOString()
-                    if (status === 'DELIVERED') {
-                        fresh.delivered_at = new Date().toISOString()
-                        if (fresh.escrow_status === 'HELD') fresh.escrow_status = 'RELEASED'
-                    }
+                    fresh.fulfillment_status = 'SHIPPED'
+                    fresh.shipped_at = new Date().toISOString()
                 }
-                showToast(status === 'SHIPPED' ? 'Venta marcada como enviada' : 'Venta entregada: tu parte quedó lista para transferir')
+                showToast('Venta marcada como enviada')
                 this.pendingAction = null
             } catch (e) {
                 showToast(e.message, 'error', 5000)
@@ -199,7 +197,7 @@ export default {
                     <div class="bg-white rounded-2xl border border-gray-200 p-5">
                         <h2 class="text-sm font-normal font-sans text-gray-600 m-0">Retenido hasta la entrega</h2>
                         <p class="m-0 font-heading text-2xl font-bold text-gray-900 tabular-nums">{{ formatMoney(totals.held) }}</p>
-                        <p class="m-0 mt-1 text-xs text-gray-600">Se libera cuando marcás la venta como entregada.</p>
+                        <p class="m-0 mt-1 text-xs text-gray-600">Se libera cuando el comprador confirma que lo recibió, o a los 7 días del envío.</p>
                     </div>
                     <div class="bg-white rounded-2xl border border-gray-200 p-5">
                         <h2 class="text-sm font-normal font-sans text-gray-600 m-0">Ya transferido</h2>
@@ -272,14 +270,13 @@ export default {
                                         <div class="flex justify-between gap-3 pt-1 border-t border-gray-100"><dt class="font-semibold text-gray-800">Te queda</dt><dd class="m-0 font-bold tabular-nums text-gray-900">{{ formatMoney(item.net) }}</dd></div>
                                     </dl>
                                     <p class="m-0 text-xs font-medium" :class="payoutStatus(item).cls">{{ payoutStatus(item).label }}</p>
-                                    <button v-if="item.fulfillment_status === 'PENDING'" type="button" @click="askUpdate(item, 'SHIPPED')"
+                                    <button v-if="item.fulfillment_status === 'PENDING'" type="button" @click="askShipped(item)"
                                         class="h-10 px-4 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-600 transition">
                                         Marcar como enviado
                                     </button>
-                                    <button v-else-if="item.fulfillment_status === 'SHIPPED'" type="button" @click="askUpdate(item, 'DELIVERED')"
-                                        class="h-10 px-4 text-sm font-semibold text-white bg-secondary-700 rounded-lg hover:bg-secondary-800 transition">
-                                        Marcar como entregado
-                                    </button>
+                                    <p v-else-if="item.fulfillment_status === 'SHIPPED'" class="m-0 text-xs text-gray-600">
+                                        Esperando que el comprador confirme. Si no responde, se da por entregado a los 7 días del envío.
+                                    </p>
                                 </div>
                             </li>
                         </ul>

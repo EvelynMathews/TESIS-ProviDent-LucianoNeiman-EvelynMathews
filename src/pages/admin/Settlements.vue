@@ -8,7 +8,7 @@
  */
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import ConfirmModal from '../../components/ConfirmModal.vue'
-import { getSettlements, markPayouts, shortOrderId } from '../../services/sales'
+import { getSettlements, listPaymentsToRefund, markPayouts, shortOrderId } from '../../services/sales'
 import { showToast } from '../../services/toast'
 import { formatMoney, formatDate } from '../../services/format'
 
@@ -18,6 +18,7 @@ export default {
     data() {
         return {
             sellers: [],
+            refunds: [],
             selected: {}, // { [sellerId]: Set-like objeto { [splitId]: true } }
             references: {},
             loading: true,
@@ -92,6 +93,7 @@ export default {
             this.loading = true
             this.loadError = ''
             try {
+                this.refunds = await listPaymentsToRefund()
                 this.sellers = await getSettlements()
                 this.selected = Object.fromEntries(this.sellers.map(s => [s.seller_id, Object.fromEntries((s.pending_items || []).map(i => [i.split_id, true]))]))
             } catch (e) {
@@ -139,8 +141,18 @@ export default {
                 </div>
             </section>
 
+            <section v-if="refunds.length" class="rounded-xl border border-red-200 bg-red-50 p-5 mb-8 text-red-900" aria-labelledby="refunds-title">
+                <h2 id="refunds-title" class="text-lg font-bold m-0">Pagos para devolver</h2>
+                <p class="text-sm mb-3">Se pagaron después de cancelarse el pedido y ya no había disponibilidad. Devolvelos desde el panel de Mercado Pago.</p>
+                <ul class="m-0 space-y-1 text-sm">
+                    <li v-for="refund in refunds" :key="refund.id">
+                        Pedido {{ shortOrderId(refund.orders.id) }} · operación {{ refund.provider_pay_id }} · {{ formatDate(refund.received_at) }} · <strong>{{ formatMoney(refund.amount) }}</strong>
+                    </li>
+                </ul>
+            </section>
+
             <p v-if="!pendingSellers.length" class="rounded-xl border-2 border-primary-50 bg-white p-8 text-center text-gray-600">
-                No hay transferencias pendientes. Cuando un vendedor marque una venta como entregada, aparece acá.
+                No hay transferencias pendientes. Cuando un comprador confirme que recibió su compra (o pasen 7 días del envío), aparece acá.
             </p>
 
             <section v-for="seller in pendingSellers" :key="seller.seller_id" class="seller-card" :aria-labelledby="`seller-${seller.seller_id}`">

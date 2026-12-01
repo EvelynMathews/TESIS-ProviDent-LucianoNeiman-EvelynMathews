@@ -47,6 +47,10 @@ async function invoke(name, body) {
 }
 
 export async function startCheckout(shippingAddressId) {
+    const { data: problems, error } = await supabase.rpc('prepare_my_cart')
+    if (!error && problems?.length) {
+        throw new CheckoutError('CART_PROBLEMS', ERROR_MESSAGES.CART_PROBLEMS, problems)
+    }
     const data = await invoke('create-checkout', { shipping_address_id: shippingAddressId })
     if (!data?.checkout_url) throw new CheckoutError('MP_ERROR', ERROR_MESSAGES.MP_ERROR)
     rememberPendingOrder(data.order_id, data.checkout_url)
@@ -55,6 +59,11 @@ export async function startCheckout(shippingAddressId) {
 
 export function verifyPayment(orderId, paymentId = null) {
     return invoke('verify-payment', { order_id: orderId, payment_id: paymentId })
+}
+
+export async function getOrderStatus(orderId) {
+    const { data } = await supabase.from('orders').select('status').eq('id', orderId).maybeSingle()
+    return data?.status || null
 }
 
 export function rememberPendingOrder(orderId, checkoutUrl = null) {

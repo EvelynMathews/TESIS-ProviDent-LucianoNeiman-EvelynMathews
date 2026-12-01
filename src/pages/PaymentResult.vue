@@ -7,8 +7,9 @@
  * quedó pendiente, vuelve a consultar cada pocos segundos durante un rato.
  * Estados: verificando, aprobado, pendiente, sin pagar, rechazado, cancelado y error.
  */
-import { verifyPayment, getPendingOrder, clearPendingOrder } from '../services/checkout'
+import { verifyPayment, getOrderStatus, getPendingOrder, clearPendingOrder } from '../services/checkout'
 import { syncCartWithSupabase } from '../services/cart'
+import { clearCatalogCache } from '../services/cache'
 import { formatMoney } from '../services/format'
 
 const POLL_MS = 6000
@@ -39,7 +40,7 @@ export default {
     name: 'PaymentResult',
     data() {
         return {
-            state: 'checking', // checking | approved | pending | unpaid | rejected | canceled | not-found | error
+            state: 'checking', // checking | approved | pending | unpaid | rejected | canceled | refund | not-found | error
             result: null,
             orderId: null,
             resumeUrl: null,
@@ -68,6 +69,7 @@ export default {
                 unpaid: 'Todavía no recibimos tu pago',
                 rejected: 'El pago no se pudo completar',
                 canceled: 'Este pedido fue cancelado',
+                refund: 'Recibimos tu pago, pero ya no hay disponibilidad',
                 'not-found': 'No encontramos un pago en curso',
                 error: 'No pudimos confirmar el pago',
             }[this.state]
@@ -78,6 +80,10 @@ export default {
             try {
                 const paymentId = this.$route.query.payment_id || this.$route.query.collection_id || null
                 const result = await verifyPayment(this.orderId, paymentId)
+                // La base confirma el pedido o lo cancela si ya no hay stock: se lee cómo quedó
+                if (result.payment_status === 'APPROVED') {
+                    result.order_status = await getOrderStatus(this.orderId) || result.order_status
+                }
                 this.result = result
                 this.applyResult(result)
             } catch (e) {
@@ -93,9 +99,15 @@ export default {
             }
         },
         applyResult(r) {
+            if (r.payment_status === 'APPROVED' && r.order_status === 'CANCELED') {
+                this.state = 'refund'
+                clearPendingOrder()
+                return
+            }
             if (r.order_status === 'PAID' || r.payment_status === 'APPROVED') {
                 this.state = 'approved'
                 clearPendingOrder()
+                clearCatalogCache()
                 syncCartWithSupabase() // el servidor ya quitó lo comprado del carrito
                 return
             }
@@ -158,7 +170,7 @@ export default {
                     :class="{
                         'bg-primary-50 text-primary': ['checking', 'pending', 'unpaid', 'not-found'].includes(state),
                         'bg-secondary-50 text-secondary-700': state === 'approved',
-                        'bg-red-50 text-red-700': ['rejected', 'error', 'canceled'].includes(state),
+                        'bg-red-50 text-red-700': ['rejected', 'error', 'canceled', 'refund'].includes(state),
                     }">
                     <svg v-if="state === 'checking'" class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -224,6 +236,15 @@ export default {
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
                         <RouterLink to="/checkout" class="btn-primary">Intentar de nuevo</RouterLink>
                         <RouterLink to="/carrito" class="btn-secondary">Ver carrito</RouterLink>
+                    </div>
+                </template>
+
+                <!-- Pago recibido sin disponibilidad -->
+                <template v-else-if="state === 'refund'">
+                    <p class="text-gray-600 mb-6">El pedido #{{ shortOrder }} se pagó cuando ya estaba cancelado y algún producto dejó de estar disponible. Te vamos a devolver {{ totalLabel }} al mismo medio de pago.</p>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <RouterLink to="/soporte" class="btn-primary">Ir a Soporte</RouterLink>
+                        <RouterLink to="/productos" class="btn-secondary">Ver catálogo</RouterLink>
                     </div>
                 </template>
 

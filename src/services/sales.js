@@ -3,7 +3,8 @@
  * Propósito: Dar a cada rol lo que necesita después del pago:
  *  - Comprador: detalle de cada compra (`getMyOrder`) y listado completo (`listMyPurchases`).
  *  - Vendedor: sus ventas pagadas con datos del comprador (`getSellerSales`) y el avance del envío
- *    (`updateFulfillment`), que al marcar "Entregado" libera su parte para cobrar.
+ *    (`updateFulfillment`). Su parte se libera cuando el comprador confirma que lo recibió (`confirmReceived`)
+ *    o a los 7 días del envío.
  *  - Admin: lo que se le debe a cada vendedor (`getSettlements`) y el registro de transferencias (`markPayouts`).
  * Funcionamiento: Usa funciones de Postgres (RPC, SECURITY DEFINER) que validan quién llama con auth.uid(),
  * así cada usuario solo ve y modifica lo suyo.
@@ -31,6 +32,7 @@ const RPC_ERRORS = {
     order_not_paid: 'El pedido todavía no está pagado.',
     invalid_transition: 'Esa venta ya está en ese estado o más avanzada.',
     invalid_status: 'Estado no válido.',
+    only_buyer_confirms: 'La entrega la confirma el comprador.',
     forbidden: 'No tenés permisos para esta acción.',
 }
 
@@ -72,6 +74,12 @@ export async function listMyPurchases() {
         }))
 }
 
+/** El comprador confirma que recibió el producto: se libera la parte del vendedor. */
+export async function confirmReceived(orderItemId) {
+    const { error } = await supabase.rpc('buyer_confirm_received', { p_order_item_id: orderItemId })
+    if (error) throw friendlyError(error, 'No pudimos confirmar la entrega. Intentá de nuevo.')
+}
+
 // --- Vendedor ---
 
 export async function getSellerSales() {
@@ -91,6 +99,17 @@ export async function updateFulfillment(orderItemId, status) {
 export async function getSettlements() {
     const { data, error } = await supabase.rpc('admin_get_settlements')
     if (error) throw friendlyError(error, 'No pudimos cargar las liquidaciones.')
+    return data || []
+}
+
+/** Pagos aprobados cuyo pedido quedó cancelado: hay que devolver el dinero desde Mercado Pago. */
+export async function listPaymentsToRefund() {
+    const { data, error } = await supabase
+        .from('payments')
+        .select('id, amount, provider_pay_id, received_at, orders!inner(id, status)')
+        .eq('status', 'APPROVED')
+        .eq('orders.status', 'CANCELED')
+    if (error) throw new Error('No pudimos cargar los pagos para devolver.')
     return data || []
 }
 
