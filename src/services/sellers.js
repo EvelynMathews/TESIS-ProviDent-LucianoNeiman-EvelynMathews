@@ -2,11 +2,11 @@
  * Servicio de gestión de roles y cuentas de pago para vendedores.
  * Propósito: Proporcionar funciones para verificar si el usuario actual
  * tiene el rol de vendedor y para facilitar la activación de dicho rol
- * y la conexión de una cuenta de pago inicial (mock/dummy).
+ * y para leer y guardar sus datos de cobro.
  * Funcionamiento: `isCurrentUserSeller` consulta la tabla `user_roles`.
  * `grantSellerSelf` invoca una función RPC de la base de datos para
- * autootorgar el rol de vendedor. `connectDummyPaymentAccount` simula
- * la conexión con un proveedor de pagos al crear un registro en `payment_accounts`.
+ * autootorgar el rol de vendedor. `getPayoutInfo` y `savePayoutInfo`
+ * leen y guardan los datos bancarios en `payment_accounts`.
  */
 
 import { supabase } from './supabase'
@@ -30,6 +30,18 @@ export async function grantSellerSelf() {
   return true
 }
 
+const REVOKE_ERRORS = {
+  pending_sales: 'Tenés ventas sin entregar o pagos en curso. Cuando las completes vas a poder dejar de vender.',
+  pending_payouts: 'Todavía te debemos una liquidación. Cuando te la transfiramos vas a poder dejar de vender.'
+}
+
+export async function revokeSellerSelf() {
+  const { error } = await supabase.rpc('revoke_seller_self')
+  if (!error) return
+  const key = Object.keys(REVOKE_ERRORS).find(k => error.message?.includes(k))
+  throw new Error(REVOKE_ERRORS[key] || 'No pudimos desactivar tu cuenta de vendedor. Intentá de nuevo.')
+}
+
 export async function hasPaymentAccount() {
   const { data: me } = await supabase.auth.getUser()
   const uid = me?.user?.id
@@ -41,17 +53,6 @@ export async function hasPaymentAccount() {
     .limit(1)
   if (error) return false
   return Array.isArray(data) && data.length === 1
-}
-
-export async function connectDummyPaymentAccount(provider = 'MERCADOPAGO') {
-  const { data: me } = await supabase.auth.getUser()
-  const uid = me?.user?.id
-  if (!uid) throw new Error('No auth user')
-  const { error } = await supabase
-    .from('payment_accounts')
-    .insert({ user_id: uid, provider, config_json: {}, is_primary: true })
-  if (error) throw error
-  return true
 }
 
 /**

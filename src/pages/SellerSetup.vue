@@ -8,7 +8,8 @@
  * (`ShippingMethodModal`), se pausan (con aviso si los usan publicaciones) y se eliminan con confirmación.
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod, shippingSummary } from '../services/shipping'
-import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
+import { isCurrentUserSeller, grantSellerSelf, revokeSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
+import { clearCatalogCache } from '../services/cache'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
@@ -34,6 +35,8 @@ export default {
       shippingModal: null,
       methodToDelete: null,
       deleting: false,
+      confirmQuit: false,
+      quitting: false,
     }
   },
   computed: {
@@ -86,6 +89,22 @@ export default {
       } catch {
         this.notify('No pudimos activar tu cuenta de vendedor. Intentá de nuevo.', 'error')
       } finally { this.busy = false }
+    },
+    async quitSelling() {
+      this.quitting = true
+      try {
+        await revokeSellerSelf()
+        clearCatalogCache()
+        await this.refreshStatus()
+        window.dispatchEvent(new Event('seller:changed'))
+        this.notify('Ya no sos vendedor. Tus publicaciones quedaron pausadas y podés volver cuando quieras.')
+      } catch (error) {
+        this.notify(error.message, 'error')
+      } finally {
+        this.quitting = false
+        this.confirmQuit = false
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     },
     async onPayoutSaved() {
       const wasReady = this.ready
@@ -201,7 +220,7 @@ export default {
           <div class="flex items-start justify-between gap-4">
             <div>
               <h2 class="text-lg font-semibold text-gray-800 mb-1">2. Tus datos de cobro</h2>
-              <p class="text-sm text-gray-600 m-0">Los compradores pagan con Mercado Pago a ProviDent. Cuando marcás una venta como entregada, te transferimos tu parte (menos una comisión del 5%) a esta cuenta.</p>
+              <p class="text-sm text-gray-600 m-0">Los compradores pagan con Mercado Pago a ProviDent. Cuando el comprador confirma que recibió el producto, te transferimos tu parte (menos una comisión del 5%) a esta cuenta.</p>
             </div>
             <span v-if="hasPayment && payoutInfo" class="text-sm font-semibold text-secondary-800 whitespace-nowrap inline-flex items-center gap-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>Listo</span>
           </div>
@@ -296,11 +315,27 @@ export default {
             Ver mis publicaciones
           </RouterLink>
         </div>
+
+        <div v-if="isSeller" class="mt-10 pt-6 border-t border-gray-200">
+          <h2 class="text-lg font-semibold text-gray-800 mb-1">Dejar de vender</h2>
+          <p class="text-sm text-gray-600 mb-3">Tu cuenta sigue activa para comprar. Tus publicaciones se pausan y conservás tu historial de ventas.</p>
+          <button type="button" @click="confirmQuit = true" class="h-11 px-5 border border-red-300 text-red-700 font-semibold rounded-lg hover:bg-red-50">
+            Dejar de vender
+          </button>
+        </div>
       </template>
     </div>
 
     <ShippingMethodModal v-if="shippingModal" :method="shippingModal.method"
       @saved="onShippingSaved" @close="shippingModal = null" />
+
+    <ConfirmModal v-if="confirmQuit"
+      title="¿Dejar de vender?"
+      message="Se pausan todas tus publicaciones y ya no vas a poder publicar. Podés volver a activar tu cuenta de vendedor cuando quieras."
+      confirm-text="Dejar de vender"
+      :loading="quitting"
+      @confirm="quitSelling"
+      @cancel="confirmQuit = false" />
 
     <ConfirmModal v-if="methodToDelete"
       title="Eliminar método de envío"
