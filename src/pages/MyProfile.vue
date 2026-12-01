@@ -203,6 +203,8 @@ export default {
         <div class="organic-shape organic-shape-4"></div>
         <div class="organic-shape organic-shape-5"></div>
         <div class="organic-shape organic-shape-6"></div>
+        <div class="organic-shape-footer organic-shape-footer-1"></div>
+        <div class="organic-shape-footer organic-shape-footer-2"></div>
 
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
             <LoadingSpinner v-if="loading" message="Cargando tu perfil..." />

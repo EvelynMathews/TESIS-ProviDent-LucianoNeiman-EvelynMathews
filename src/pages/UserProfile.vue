@@ -87,6 +87,8 @@ export default {
         <div class="organic-shape organic-shape-4"></div>
         <div class="organic-shape organic-shape-5"></div>
         <div class="organic-shape organic-shape-6"></div>
+        <div class="organic-shape-footer organic-shape-footer-1"></div>
+        <div class="organic-shape-footer organic-shape-footer-2"></div>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 relative z-10">
             <button type="button" @click="goBack"
@@ -127,7 +129,7 @@ export default {
                     </div>
                 </div>
 
-                <div class="flex items-baseline justify-between gap-4 mb-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6">
                     <h2 class="font-heading text-2xl font-bold text-gray-800 m-0">Publicaciones</h2>
                     <p class="text-sm text-gray-600 m-0">{{ products.length }} {{ products.length === 1 ? 'publicación activa' : 'publicaciones activas' }}</p>
                 </div>

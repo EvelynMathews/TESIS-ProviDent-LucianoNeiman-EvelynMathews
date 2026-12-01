@@ -99,6 +99,8 @@ export default {
     <div class="organic-shape organic-shape-4"></div>
     <div class="organic-shape organic-shape-5"></div>
     <div class="organic-shape organic-shape-6"></div>
+    <div class="organic-shape-footer organic-shape-footer-1"></div>
+    <div class="organic-shape-footer organic-shape-footer-2"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
       <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
@@ -130,7 +132,7 @@ export default {
       </div>
 
       <template v-else>
-        <div class="flex gap-2 mb-5" role="group" aria-label="Filtrar publicaciones">
+        <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="Filtrar publicaciones">
           <button v-for="f in [{ v: 'all', l: 'Todas' }, { v: 'active', l: 'Activas' }, { v: 'paused', l: 'Pausadas' }]" :key="f.v"
             type="button" @click="filter = f.v" :aria-pressed="filter === f.v"
             class="h-9 px-4 rounded-full text-sm font-medium border transition"

@@ -65,6 +65,8 @@ export default {
 <template>
   <div class="min-h-screen relative overflow-hidden bg-surface">
     <OrganicShapes :count="6" />
+    <div class="organic-shape-footer organic-shape-footer-1"></div>
+    <div class="organic-shape-footer organic-shape-footer-2"></div>
 
     <HomeHero :logged-in="loggedIn" />
     <HomeCategories />

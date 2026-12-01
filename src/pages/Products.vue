@@ -169,6 +169,8 @@ export default {
         <div class="organic-shape organic-shape-4"></div>
         <div class="organic-shape organic-shape-5"></div>
         <div class="organic-shape organic-shape-6"></div>
+        <div class="organic-shape-footer organic-shape-footer-1"></div>
+        <div class="organic-shape-footer organic-shape-footer-2"></div>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
             <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
@@ -187,7 +189,7 @@ export default {
                 </RouterLink>
             </div>
 
-            <div class="mb-4 flex flex-col sm:flex-row gap-3">
+            <div class="mb-7 sm:mb-8 flex flex-col sm:flex-row gap-3">
                 <form class="flex-1" role="search" @submit.prevent="updateQuery({ search: searchInput.trim() })">
                     <label for="catalog-search" class="sr-only">Buscar en el catálogo</label>
                     <div class="relative">
@@ -195,7 +197,7 @@ export default {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                         </svg>
                         <input id="catalog-search" v-model="searchInput" @input="onSearchInput" type="search" enterkeyhint="search"
-                            placeholder="Buscar por nombre, descripción o vendedor"
+                            placeholder="Buscar en el catálogo"
                             class="w-full h-12 pl-12 pr-12 bg-white border border-gray-300 rounded-lg text-base focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm">
                         <button v-if="searchInput" type="button" @click="clearSearch" aria-label="Borrar búsqueda"
                             class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800">
@@ -204,23 +206,26 @@ export default {
                     </div>
                 </form>
 
-                <div class="flex items-center gap-2">
-                    <label for="catalog-sort" class="text-sm font-medium text-gray-700 whitespace-nowrap">Ordenar por</label>
+                <div class="flex flex-col min-[360px]:flex-row min-[360px]:items-center gap-1 min-[360px]:gap-2">
+                    <label for="catalog-sort" class="text-sm font-medium text-gray-800 whitespace-nowrap">Ordenar por</label>
                     <select id="catalog-sort" :value="sortBy" @change="updateQuery({ orden: $event.target.value === 'recent' ? '' : $event.target.value })"
-                        class="h-12 flex-1 sm:flex-none px-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm">
+                        class="h-12 shrink-0 min-w-0 w-full min-[360px]:w-auto min-[360px]:flex-1 sm:flex-none px-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm">
                         <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
                 </div>
             </div>
 
-            <div class="mb-6 -mx-4 px-4 overflow-x-auto" role="group" aria-label="Filtrar por tipo">
-                <div class="flex gap-2 w-max sm:w-auto sm:flex-wrap pb-1">
+            <div class="relative mb-6" role="group" aria-label="Filtrar por tipo">
+                <div class="organic-shape-footer filter-shape filter-shape-1" aria-hidden="true"></div>
+                <div class="organic-shape-footer filter-shape filter-shape-2" aria-hidden="true"></div>
+                <div class="organic-shape-footer filter-shape filter-shape-3" aria-hidden="true"></div>
+                <div class="grid min-[360px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <button v-for="filter in filters" :key="filter.slug || 'all'" type="button"
                         @click="selectType(filter.slug)"
                         :aria-pressed="isActive(filter)"
-                        class="inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-medium border transition whitespace-nowrap"
+                        class="inline-flex items-center justify-center gap-2 min-h-12 sm:min-h-10 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-sm leading-tight text-left font-medium border transition sm:whitespace-nowrap min-[360px]:first:col-span-2"
                         :class="isActive(filter) ? 'bg-primary-700 border-primary-700 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-primary-300 hover:bg-primary-50'">
-                        <span class="w-4 h-4"><CategoryIcon :icon="filter.icon" /></span>
+                        <span class="w-5 h-5 sm:w-4 sm:h-4 shrink-0"><CategoryIcon :icon="filter.icon" /></span>
                         {{ filter.name }}
                     </button>
                 </div>
@@ -236,7 +241,7 @@ export default {
             </div>
 
             <template v-else>
-                <p class="text-sm text-gray-600 mb-4" role="status" aria-live="polite">
+                <p class="text-sm text-gray-800 mb-4" role="status" aria-live="polite">
                     {{ resultLabel }}<template v-if="searchQuery"> para “{{ searchQuery }}”</template>
                 </p>
 
@@ -282,7 +287,7 @@ export default {
     background: #A4C5DF;
     top: 100px;
     right: -100px;
-    animation: float 20s ease-in-out infinite;
+    animation: float 34s ease-in-out infinite;
 }
 
 .organic-shape-2 {
@@ -292,7 +297,7 @@ export default {
     bottom: -200px;
     left: -150px;
     border-radius: 60% 50% 40% 60%;
-    animation: float 25s ease-in-out infinite reverse;
+    animation: float 42s ease-in-out infinite reverse;
 }
 
 .organic-shape-3 {
@@ -302,7 +307,7 @@ export default {
     top: 50%;
     left: -100px;
     border-radius: 40% 60% 50% 40%;
-    animation: float 30s ease-in-out infinite;
+    animation: float 51s ease-in-out infinite;
 }
 
 .organic-shape-4 {
@@ -312,7 +317,7 @@ export default {
     top: 30%;
     right: 10%;
     border-radius: 55% 45% 60% 40%;
-    animation: float 22s ease-in-out infinite;
+    animation: float 37s ease-in-out infinite;
 }
 
 .organic-shape-5 {
@@ -322,7 +327,7 @@ export default {
     bottom: -250px;
     right: -200px;
     border-radius: 45% 55% 40% 60%;
-    animation: float 28s ease-in-out infinite reverse;
+    animation: float 48s ease-in-out infinite reverse;
 }
 
 .organic-shape-6 {
@@ -332,18 +337,100 @@ export default {
     top: 70%;
     right: -80px;
     border-radius: 50% 50% 45% 55%;
-    animation: float 35s ease-in-out infinite;
+    animation: float 60s ease-in-out infinite;
 }
 
+/* Detrás de los filtros: se ubican respecto de ellos para no quedar bajo el título ni los textos */
+.filter-shape {
+    z-index: -1;
+}
+
+.filter-shape-1 {
+    width: 195px;
+    height: 195px;
+    top: -55px;
+    left: 40%;
+    opacity: 0.55;
+    border-radius: 55% 45% 60% 40%;
+    animation: float 37s ease-in-out infinite;
+}
+
+.filter-shape-2 {
+    width: 130px;
+    height: 130px;
+    top: 70px;
+    left: 22%;
+    opacity: 0.4;
+    border-radius: 45% 55% 40% 60%;
+    animation: float 46s ease-in-out infinite reverse;
+}
+
+/* Margen izquierdo */
+.filter-shape-3 {
+    width: 170px;
+    height: 170px;
+    top: -10px;
+    left: -105px;
+    opacity: 0.3;
+    border-radius: 60% 40% 50% 50%;
+    animation: float 42s ease-in-out infinite reverse;
+}
+
+@media (min-width: 640px) {
+    .filter-shape-1 {
+        width: 250px;
+        height: 250px;
+        top: -45px;
+    }
+
+    .filter-shape-2 {
+        top: -5px;
+        left: 34%;
+    }
+
+    .filter-shape-3 {
+        width: 210px;
+        height: 210px;
+        top: -40px;
+        left: -110px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .filter-shape-1 {
+        width: 340px;
+        height: 340px;
+        top: -52px;
+        left: 54%;
+    }
+
+    .filter-shape-2 {
+        width: 180px;
+        height: 180px;
+        top: -30px;
+        left: 24%;
+    }
+
+    .filter-shape-3 {
+        width: 240px;
+        height: 240px;
+        top: -45px;
+        left: -130px;
+    }
+}
+
+/* Movimiento suave y lento: más amplio mareaba detrás de los filtros */
 @keyframes float {
     0%, 100% {
         transform: translate(0, 0) rotate(0deg);
     }
-    33% {
-        transform: translate(30px, -30px) rotate(5deg);
+    50% {
+        transform: translate(18px, -15px) rotate(4deg);
     }
-    66% {
-        transform: translate(-20px, 20px) rotate(-5deg);
-    }
+}
+
+.organic-shape-footer-1,
+.organic-shape-footer-2 {
+    animation: float 45s ease-in-out infinite;
 }
 </style>
