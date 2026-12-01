@@ -169,14 +169,6 @@ export async function updateAuthUser(data) {
     }
 }
 
-export async function deleteOwnAccount() {
-    const { error } = await supabase.rpc('delete_own_account')
-    if (error) {
-        throw new Error(error.message.includes('has_orders') ? 'has_orders' : 'No se pudo eliminar la cuenta. Intentá de nuevo más tarde.')
-    }
-    await supabase.auth.signOut({ scope: 'local' })
-}
-
 export async function changePassword(currentPassword, newPassword, confirmPassword) {
     if (newPassword !== confirmPassword) throw new Error('Las contraseñas nuevas no coinciden')
     if (newPassword.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres')

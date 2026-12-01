@@ -453,27 +453,6 @@ export async function updateQuantity(itemId, quantity) {
   }
 }
 
-export async function clearCart() {
-  try {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const cartId = await initializeCart(user.id)
-    if (!cartId) return
-
-    const { error } = await supabase
-      .from('cart_items')
-      .delete()
-      .eq('cart_id', cartId)
-
-    if (error) throw error
-
-    cartItems.value = []
-  } catch (error) {
-    console.error('Error clearing cart:', error)
-  }
-}
-
 export function getCartTotal() {
   return cartItems.value.reduce((total, item) => total + (item.price * item.quantity), 0)
 }
