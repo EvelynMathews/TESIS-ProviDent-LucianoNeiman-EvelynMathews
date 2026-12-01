@@ -350,7 +350,7 @@ export default {
     height: 195px;
     top: -55px;
     left: 40%;
-    opacity: 0.55;
+    opacity: 0.42;
     border-radius: 55% 45% 60% 40%;
     animation: float 37s ease-in-out infinite;
 }
@@ -360,7 +360,7 @@ export default {
     height: 130px;
     top: 70px;
     left: 22%;
-    opacity: 0.4;
+    opacity: 0.3;
     border-radius: 45% 55% 40% 60%;
     animation: float 46s ease-in-out infinite reverse;
 }
@@ -371,7 +371,7 @@ export default {
     height: 170px;
     top: -10px;
     left: -105px;
-    opacity: 0.3;
+    opacity: 0.22;
     border-radius: 60% 40% 50% 50%;
     animation: float 42s ease-in-out infinite reverse;
 }
@@ -425,7 +425,7 @@ export default {
         transform: translate(0, 0) rotate(0deg);
     }
     50% {
-        transform: translate(18px, -15px) rotate(4deg);
+        transform: translate(22px, -18px) rotate(5deg);
     }
 }
 
