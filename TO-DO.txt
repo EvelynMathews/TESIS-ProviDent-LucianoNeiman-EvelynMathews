@@ -1,5 +1,0 @@
-PENDIENTES
-
-- Desplegar las Edge Functions (create-checkout, verify-payment, mp-webhook) con los últimos cambios.
-- Probar una compra pagando en Mercado Pago: el pedido pasa a pagado y se descuenta el stock.
-- Antes de un uso real, borrar los votos de demostración: DELETE FROM public.seller_ratings WHERE is_demo;

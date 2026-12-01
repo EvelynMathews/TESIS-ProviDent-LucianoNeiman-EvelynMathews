@@ -95,7 +95,7 @@ src/
 
 ## Estado del proyecto
 
-En etapa de cierre para la pre-tesis. Las funcionalidades principales (auth, catálogo, carrito, checkout con MP, panel admin, ventas y liquidaciones) están operativas. Los pendientes abiertos están en [`TO-DO.txt`](TO-DO.txt).
+En etapa de cierre para la pre-tesis. Las funcionalidades principales (auth, catálogo, carrito, checkout con MP, panel admin, ventas y liquidaciones) están operativas.
 
 ---
 
