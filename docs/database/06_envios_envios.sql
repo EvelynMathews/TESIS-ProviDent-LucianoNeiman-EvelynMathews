@@ -1,71 +1,33 @@
--- Types
-DO $$ BEGIN
-  CREATE TYPE shipment_status AS ENUM ('READY','IN_TRANSIT','DELIVERED','LOST','RETURNED');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
--- Shipments
+-- 06_envios_envios.sql
+-- Envíos de los pedidos
+-- Estado real de la base (generado con pg_dump). El motivo de cada cambio está en patches/.
 
 CREATE TABLE IF NOT EXISTS public.shipments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_item_id uuid NOT NULL REFERENCES public.order_items(id),
-  carrier text,
-  service text,
-  tracking_code text,
-  label_url text,
-  shipping_price_charged numeric(12,2),
-  shipping_cost_estimated numeric(12,2),
-  package_volume_cm3 numeric(12,2),
-  status shipment_status NOT NULL DEFAULT 'READY',
-  delivered_at timestamptz,
-  proof_of_delivery_url text,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_item_id uuid NOT NULL,
+    carrier text,
+    service text,
+    tracking_code text,
+    label_url text,
+    shipping_price_charged numeric(12,2),
+    shipping_cost_estimated numeric(12,2),
+    status public.shipment_status DEFAULT 'READY'::public.shipment_status NOT NULL,
+    delivered_at timestamp with time zone,
+    proof_of_delivery_url text,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
 );
 
--- RLS
+DO $do$ BEGIN
+ALTER TABLE ONLY public.shipments
+    ADD CONSTRAINT shipments_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+CREATE INDEX IF NOT EXISTS shipments_order_item_id_idx ON public.shipments USING btree (order_item_id);
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.shipments
+    ADD CONSTRAINT shipments_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
 ALTER TABLE public.shipments ENABLE ROW LEVEL SECURITY;
-
--- Visibility
-DROP POLICY IF EXISTS "Sellers can read shipments of own products" ON public.shipments;
-CREATE POLICY "Sellers can read shipments of own products" ON public.shipments FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi JOIN public.products p ON p.id=oi.product_id
-    WHERE oi.id = public.shipments.order_item_id AND p.owner_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Buyers can read shipments of own orders" ON public.shipments;
-CREATE POLICY "Buyers can read shipments of own orders" ON public.shipments FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id=oi.order_id
-    WHERE oi.id = public.shipments.order_item_id AND o.buyer_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Admins can read all shipments" ON public.shipments;
-CREATE POLICY "Admins can read all shipments" ON public.shipments FOR SELECT USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN'));
-
--- Policies: manage (sellers)
-DROP POLICY IF EXISTS "Sellers can create shipments of own products" ON public.shipments;
-CREATE POLICY "Sellers can create shipments of own products" ON public.shipments FOR INSERT WITH CHECK (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi JOIN public.products p ON p.id=oi.product_id
-    WHERE oi.id = public.shipments.order_item_id AND p.owner_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Sellers can update shipments of own products" ON public.shipments;
-CREATE POLICY "Sellers can update shipments of own products" ON public.shipments FOR UPDATE USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi JOIN public.products p ON p.id=oi.product_id
-    WHERE oi.id = public.shipments.order_item_id AND p.owner_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Sellers can delete shipments of own products" ON public.shipments;
-CREATE POLICY "Sellers can delete shipments of own products" ON public.shipments FOR DELETE USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi JOIN public.products p ON p.id=oi.product_id
-    WHERE oi.id = public.shipments.order_item_id AND p.owner_user_id = auth.uid()
-  )
-);

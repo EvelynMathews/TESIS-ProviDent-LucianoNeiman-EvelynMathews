@@ -1,45 +1,62 @@
 -- 02_direcciones.sql
--- Provinces and Addresses
+-- Provincias y domicilios
+-- Estado real de la base (generado con pg_dump). El motivo de cada cambio está en patches/.
 
 CREATE TABLE IF NOT EXISTS public.provinces (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL UNIQUE,
-  code text UNIQUE,
-  enabled boolean DEFAULT false
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    code text,
+    enabled boolean DEFAULT false
 );
 
 CREATE TABLE IF NOT EXISTS public.addresses (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES public.user_buyers(user_id),
-  street text,
-  city text NOT NULL,
-  province_id uuid NOT NULL REFERENCES public.provinces(id),
-  postal_code text,
-  recipient_name text,
-  tax_id text,
-  is_primary boolean DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    street text,
+    city text NOT NULL,
+    postal_code text,
+    is_primary boolean DEFAULT false,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    province_id uuid NOT NULL,
+    recipient_name text,
+    tax_id text
 );
 
--- RLS
-ALTER TABLE public.provinces ENABLE ROW LEVEL SECURITY;
+DO $do$ BEGIN
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.provinces
+    ADD CONSTRAINT provinces_code_key UNIQUE (code);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.provinces
+    ADD CONSTRAINT provinces_name_key UNIQUE (name);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.provinces
+    ADD CONSTRAINT provinces_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+CREATE INDEX IF NOT EXISTS idx_addresses_is_primary ON public.addresses USING btree (is_primary) WHERE (is_primary = true);
+
+CREATE INDEX IF NOT EXISTS idx_addresses_user_id ON public.addresses USING btree (user_id);
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_province_id_fkey FOREIGN KEY (province_id) REFERENCES public.provinces(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.addresses
+    ADD CONSTRAINT addresses_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.user_buyers(user_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
 ALTER TABLE public.addresses ENABLE ROW LEVEL SECURITY;
 
--- Policies: provinces
-DROP POLICY IF EXISTS "Authenticated users can read provinces catalog" ON public.provinces;
-CREATE POLICY "Authenticated users can read provinces catalog" ON public.provinces FOR SELECT USING (auth.uid() IS NOT NULL);
-DROP POLICY IF EXISTS "Admins can manage provinces catalog" ON public.provinces;
-CREATE POLICY "Admins can manage provinces catalog" ON public.provinces FOR ALL USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN')) WITH CHECK (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN'));
-
--- Policies: addresses
-DROP POLICY IF EXISTS "Users can read own addresses" ON public.addresses;
-CREATE POLICY "Users can read own addresses" ON public.addresses FOR SELECT USING (user_id = auth.uid());
-DROP POLICY IF EXISTS "Users can create own addresses" ON public.addresses;
-CREATE POLICY "Users can create own addresses" ON public.addresses FOR INSERT WITH CHECK (user_id = auth.uid());
-DROP POLICY IF EXISTS "Users can update own addresses" ON public.addresses;
-CREATE POLICY "Users can update own addresses" ON public.addresses FOR UPDATE USING (user_id = auth.uid());
-DROP POLICY IF EXISTS "Users can delete own addresses" ON public.addresses;
-CREATE POLICY "Users can delete own addresses" ON public.addresses FOR DELETE USING (user_id = auth.uid());
-DROP POLICY IF EXISTS "Admins can read all addresses" ON public.addresses;
-CREATE POLICY "Admins can read all addresses" ON public.addresses FOR SELECT USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN'));
+ALTER TABLE public.provinces ENABLE ROW LEVEL SECURITY;

@@ -1,280 +1,212 @@
--- Types
-DO $$ BEGIN
-  CREATE TYPE order_status AS ENUM ('CREATED','PAID','FULFILLED','CANCELED');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
--- Carts, cart_items, orders, order_items, and cross-visibility policies
+-- 05_carrito_y_ordenes.sql
+-- Carrito y pedidos
+-- Estado real de la base (generado con pg_dump). El motivo de cada cambio está en patches/.
 
 CREATE TABLE IF NOT EXISTS public.carts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  buyer_user_id uuid NOT NULL REFERENCES public.user_buyers(user_id),
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    buyer_user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS public.cart_items (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  cart_id uuid NOT NULL REFERENCES public.carts(id),
-  product_id uuid NOT NULL REFERENCES public.products(id),
-  quantity integer NOT NULL DEFAULT 1,
-  unit_price_snapshot numeric(12,2) NOT NULL,
-  options_json jsonb
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    cart_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    quantity integer DEFAULT 1 NOT NULL,
+    unit_price_snapshot numeric(12,2) NOT NULL,
+    options_json jsonb
+);
+
+CREATE TABLE IF NOT EXISTS public.rental_cart_items (
+    cart_item_id uuid NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    total_days integer NOT NULL,
+    calculated_price numeric(12,2) NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT positive_days CHECK ((total_days > 0)),
+    CONSTRAINT positive_price CHECK ((calculated_price >= (0)::numeric)),
+    CONSTRAINT valid_date_range CHECK ((end_date >= start_date))
+);
+
+CREATE TABLE IF NOT EXISTS public.plaster_service_cart_items (
+    cart_item_id uuid NOT NULL,
+    custom_description text NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT description_not_empty CHECK ((length(TRIM(BOTH FROM custom_description)) > 0))
 );
 
 CREATE TABLE IF NOT EXISTS public.orders (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  buyer_user_id uuid NOT NULL REFERENCES public.user_buyers(user_id),
-  shipping_address_id uuid NOT NULL REFERENCES public.addresses(id),
-  billing_address_id uuid NOT NULL REFERENCES public.addresses(id),
-  status order_status NOT NULL DEFAULT 'CREATED',
-  total_amount numeric(12,2) NOT NULL,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    buyer_user_id uuid NOT NULL,
+    status public.order_status DEFAULT 'CREATED'::public.order_status NOT NULL,
+    total_amount numeric(12,2) NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    shipping_address_id uuid NOT NULL,
+    billing_address_id uuid NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.order_items (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id uuid NOT NULL REFERENCES public.orders(id),
-  product_id uuid NOT NULL REFERENCES public.products(id),
-  quantity integer NOT NULL DEFAULT 1,
-  unit_price numeric(12,2) NOT NULL,
-  subtotal numeric(12,2) NOT NULL,
-  snapshot_json jsonb
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    quantity integer DEFAULT 1 NOT NULL,
+    unit_price numeric(12,2) NOT NULL,
+    subtotal numeric(12,2) NOT NULL,
+    snapshot_json jsonb,
+    fulfillment_status text DEFAULT 'PENDING'::text NOT NULL,
+    shipped_at timestamp with time zone,
+    delivered_at timestamp with time zone,
+    CONSTRAINT order_items_fulfillment_status_check CHECK ((fulfillment_status = ANY (ARRAY['PENDING'::text, 'SHIPPED'::text, 'DELIVERED'::text])))
 );
 
--- RLS
-ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.rental_order_items (
+    order_item_id uuid NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    total_days integer NOT NULL,
+    calculated_price numeric(12,2) NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT positive_days CHECK ((total_days > 0)),
+    CONSTRAINT positive_price CHECK ((calculated_price >= (0)::numeric)),
+    CONSTRAINT valid_date_range CHECK ((end_date >= start_date))
+);
+
+CREATE TABLE IF NOT EXISTS public.plaster_service_order_items (
+    order_item_id uuid NOT NULL,
+    custom_description text NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT description_not_empty CHECK ((length(TRIM(BOTH FROM custom_description)) > 0))
+);
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.plaster_service_cart_items
+    ADD CONSTRAINT plaster_service_cart_items_pkey PRIMARY KEY (cart_item_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.plaster_service_order_items
+    ADD CONSTRAINT plaster_service_order_items_pkey PRIMARY KEY (order_item_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.rental_cart_items
+    ADD CONSTRAINT rental_cart_items_pkey PRIMARY KEY (cart_item_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.rental_order_items
+    ADD CONSTRAINT rental_order_items_pkey PRIMARY KEY (order_item_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+CREATE INDEX IF NOT EXISTS cart_items_cart_id_idx ON public.cart_items USING btree (cart_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS carts_buyer_user_id_key ON public.carts USING btree (buyer_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_rental_cart_items_dates ON public.rental_cart_items USING btree (start_date, end_date);
+
+CREATE INDEX IF NOT EXISTS idx_rental_order_items_dates ON public.rental_order_items USING btree (start_date, end_date);
+
+CREATE INDEX IF NOT EXISTS order_items_order_id_idx ON public.order_items USING btree (order_id);
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_cart_id_fkey FOREIGN KEY (cart_id) REFERENCES public.carts(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.cart_items
+    ADD CONSTRAINT cart_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.carts
+    ADD CONSTRAINT carts_buyer_user_id_fkey FOREIGN KEY (buyer_user_id) REFERENCES public.user_buyers(user_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_billing_address_id_fkey FOREIGN KEY (billing_address_id) REFERENCES public.addresses(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_buyer_user_id_fkey FOREIGN KEY (buyer_user_id) REFERENCES public.user_buyers(user_id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_shipping_address_id_fkey FOREIGN KEY (shipping_address_id) REFERENCES public.addresses(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.plaster_service_cart_items
+    ADD CONSTRAINT plaster_service_cart_items_cart_item_id_fkey FOREIGN KEY (cart_item_id) REFERENCES public.cart_items(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.plaster_service_order_items
+    ADD CONSTRAINT plaster_service_order_items_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.rental_cart_items
+    ADD CONSTRAINT rental_cart_items_cart_item_id_fkey FOREIGN KEY (cart_item_id) REFERENCES public.cart_items(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.rental_order_items
+    ADD CONSTRAINT rental_order_items_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
 ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
--- Policies
-DROP POLICY IF EXISTS "Buyers can manage own carts" ON public.carts;
-CREATE POLICY "Buyers can manage own carts" ON public.carts FOR ALL USING (buyer_user_id = auth.uid()) WITH CHECK (buyer_user_id = auth.uid());
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Buyers can manage items of own carts" ON public.cart_items;
-CREATE POLICY "Buyers can manage items of own carts" ON public.cart_items FOR ALL USING (EXISTS (SELECT 1 FROM public.carts c WHERE c.id=cart_id AND c.buyer_user_id=auth.uid())) WITH CHECK (EXISTS (SELECT 1 FROM public.carts c WHERE c.id=cart_id AND c.buyer_user_id=auth.uid()));
-
-DROP POLICY IF EXISTS "Buyers can read own orders" ON public.orders;
-CREATE POLICY "Buyers can read own orders" ON public.orders FOR SELECT USING (buyer_user_id = auth.uid());
-DROP POLICY IF EXISTS "Buyers can create own orders" ON public.orders;
-CREATE POLICY "Buyers can create own orders" ON public.orders FOR INSERT WITH CHECK (buyer_user_id = auth.uid());
-DROP POLICY IF EXISTS "Buyers can update own orders" ON public.orders;
-CREATE POLICY "Buyers can update own orders" ON public.orders FOR UPDATE USING (buyer_user_id = auth.uid());
-DROP POLICY IF EXISTS "Admins can read all orders" ON public.orders;
-CREATE POLICY "Admins can read all orders" ON public.orders FOR SELECT USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN'));
-
--- Helpers avoid infinite recursion between orders and order_items policies
-CREATE OR REPLACE FUNCTION public.is_order_buyer(_order_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = _order_id AND o.buyer_user_id = auth.uid());
-$$;
-
-CREATE OR REPLACE FUNCTION public.is_order_seller(_order_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.order_items oi
-    JOIN public.products p ON p.id = oi.product_id
-    WHERE oi.order_id = _order_id AND p.owner_user_id = auth.uid()
-  );
-$$;
-
-DROP POLICY IF EXISTS "Buyers can read items of own orders" ON public.order_items;
-CREATE POLICY "Buyers can read items of own orders" ON public.order_items FOR SELECT USING (public.is_order_buyer(order_id));
-DROP POLICY IF EXISTS "Admins can read all order items" ON public.order_items;
-CREATE POLICY "Admins can read all order items" ON public.order_items FOR SELECT USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.role='ADMIN'));
-
--- Cross-visibility: sellers
-DROP POLICY IF EXISTS "Sellers can read items of own products" ON public.order_items;
-CREATE POLICY "Sellers can read items of own products" ON public.order_items FOR SELECT USING (EXISTS (SELECT 1 FROM public.products p WHERE p.id=public.order_items.product_id AND p.owner_user_id=auth.uid()));
-
-DROP POLICY IF EXISTS "Sellers can read orders with own products" ON public.orders;
-CREATE POLICY "Sellers can read orders with own products" ON public.orders FOR SELECT USING (public.is_order_seller(id));
-
--- Cross-visibility: addresses
-DROP POLICY IF EXISTS "Sellers can read addresses of their orders" ON public.addresses;
-CREATE POLICY "Sellers can read addresses of their orders" ON public.addresses FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM public.orders o
-    JOIN public.order_items oi ON oi.order_id = o.id
-    JOIN public.products p ON p.id = oi.product_id
-    WHERE (o.shipping_address_id = public.addresses.id OR o.billing_address_id = public.addresses.id)
-      AND p.owner_user_id = auth.uid()
-  )
-);
-
--- ========================================
--- TYPE-SPECIFIC CART ITEMS
--- ========================================
-
--- Rental cart items (for RENTAL product type)
-CREATE TABLE IF NOT EXISTS public.rental_cart_items (
-  cart_item_id uuid PRIMARY KEY REFERENCES public.cart_items(id) ON DELETE CASCADE,
-  start_date date NOT NULL,
-  end_date date NOT NULL,
-  start_time time NOT NULL,
-  end_time time NOT NULL,
-  total_days integer NOT NULL,
-  calculated_price numeric(12,2) NOT NULL,
-  created_at timestamptz DEFAULT now(),
-  CONSTRAINT valid_date_range CHECK (end_date >= start_date),
-  CONSTRAINT positive_days CHECK (total_days > 0),
-  CONSTRAINT positive_price CHECK (calculated_price >= 0)
-);
-
--- Plaster service cart items (for PLASTER_SERVICE product type)
-CREATE TABLE IF NOT EXISTS public.plaster_service_cart_items (
-  cart_item_id uuid PRIMARY KEY REFERENCES public.cart_items(id) ON DELETE CASCADE,
-  custom_description text NOT NULL,
-  created_at timestamptz DEFAULT now(),
-  CONSTRAINT description_not_empty CHECK (length(trim(custom_description)) > 0)
-);
-
--- ========================================
--- TYPE-SPECIFIC ORDER ITEMS
--- ========================================
-
--- Rental order items (for RENTAL product type)
-CREATE TABLE IF NOT EXISTS public.rental_order_items (
-  order_item_id uuid PRIMARY KEY REFERENCES public.order_items(id) ON DELETE CASCADE,
-  start_date date NOT NULL,
-  end_date date NOT NULL,
-  start_time time NOT NULL,
-  end_time time NOT NULL,
-  total_days integer NOT NULL,
-  calculated_price numeric(12,2) NOT NULL,
-  created_at timestamptz DEFAULT now(),
-  CONSTRAINT valid_date_range CHECK (end_date >= start_date),
-  CONSTRAINT positive_days CHECK (total_days > 0),
-  CONSTRAINT positive_price CHECK (calculated_price >= 0)
-);
-
--- Plaster service order items (for PLASTER_SERVICE product type)
-CREATE TABLE IF NOT EXISTS public.plaster_service_order_items (
-  order_item_id uuid PRIMARY KEY REFERENCES public.order_items(id) ON DELETE CASCADE,
-  custom_description text NOT NULL,
-  created_at timestamptz DEFAULT now(),
-  CONSTRAINT description_not_empty CHECK (length(trim(custom_description)) > 0)
-);
-
--- RLS
-ALTER TABLE public.rental_cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.plaster_service_cart_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.rental_order_items ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.plaster_service_order_items ENABLE ROW LEVEL SECURITY;
 
--- Policies: Rental cart items
-DROP POLICY IF EXISTS "Buyers can manage rental cart items of own carts" ON public.rental_cart_items;
-CREATE POLICY "Buyers can manage rental cart items of own carts" ON public.rental_cart_items FOR ALL
-USING (
-  EXISTS (
-    SELECT 1 FROM public.cart_items ci
-    JOIN public.carts c ON c.id = ci.cart_id
-    WHERE ci.id = rental_cart_items.cart_item_id
-    AND c.buyer_user_id = auth.uid()
-  )
-)
-WITH CHECK (
-  EXISTS (
-    SELECT 1 FROM public.cart_items ci
-    JOIN public.carts c ON c.id = ci.cart_id
-    WHERE ci.id = rental_cart_items.cart_item_id
-    AND c.buyer_user_id = auth.uid()
-  )
-);
+ALTER TABLE public.rental_cart_items ENABLE ROW LEVEL SECURITY;
 
--- Policies: Plaster service cart items
-DROP POLICY IF EXISTS "Buyers can manage plaster service cart items of own carts" ON public.plaster_service_cart_items;
-CREATE POLICY "Buyers can manage plaster service cart items of own carts" ON public.plaster_service_cart_items FOR ALL
-USING (
-  EXISTS (
-    SELECT 1 FROM public.cart_items ci
-    JOIN public.carts c ON c.id = ci.cart_id
-    WHERE ci.id = plaster_service_cart_items.cart_item_id
-    AND c.buyer_user_id = auth.uid()
-  )
-)
-WITH CHECK (
-  EXISTS (
-    SELECT 1 FROM public.cart_items ci
-    JOIN public.carts c ON c.id = ci.cart_id
-    WHERE ci.id = plaster_service_cart_items.cart_item_id
-    AND c.buyer_user_id = auth.uid()
-  )
-);
-
--- Policies: Rental order items
-DROP POLICY IF EXISTS "Buyers can read rental order items of own orders" ON public.rental_order_items;
-CREATE POLICY "Buyers can read rental order items of own orders" ON public.rental_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    WHERE oi.id = rental_order_items.order_item_id
-    AND o.buyer_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Admins can read all rental order items" ON public.rental_order_items;
-CREATE POLICY "Admins can read all rental order items" ON public.rental_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.user_roles r
-    WHERE r.user_id = auth.uid()
-    AND r.role = 'ADMIN'
-  )
-);
-
-DROP POLICY IF EXISTS "Sellers can read rental order items of own products" ON public.rental_order_items;
-CREATE POLICY "Sellers can read rental order items of own products" ON public.rental_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi
-    JOIN public.products p ON p.id = oi.product_id
-    WHERE oi.id = rental_order_items.order_item_id
-    AND p.owner_user_id = auth.uid()
-  )
-);
-
--- Policies: Plaster service order items
-DROP POLICY IF EXISTS "Buyers can read plaster service order items of own orders" ON public.plaster_service_order_items;
-CREATE POLICY "Buyers can read plaster service order items of own orders" ON public.plaster_service_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    WHERE oi.id = plaster_service_order_items.order_item_id
-    AND o.buyer_user_id = auth.uid()
-  )
-);
-
-DROP POLICY IF EXISTS "Admins can read all plaster service order items" ON public.plaster_service_order_items;
-CREATE POLICY "Admins can read all plaster service order items" ON public.plaster_service_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.user_roles r
-    WHERE r.user_id = auth.uid()
-    AND r.role = 'ADMIN'
-  )
-);
-
-DROP POLICY IF EXISTS "Sellers can read plaster service order items of own products" ON public.plaster_service_order_items;
-CREATE POLICY "Sellers can read plaster service order items of own products" ON public.plaster_service_order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.order_items oi
-    JOIN public.products p ON p.id = oi.product_id
-    WHERE oi.id = plaster_service_order_items.order_item_id
-    AND p.owner_user_id = auth.uid()
-  )
-);
-
--- Indexes
-CREATE INDEX IF NOT EXISTS idx_rental_cart_items_dates ON public.rental_cart_items(start_date, end_date);
-CREATE INDEX IF NOT EXISTS idx_rental_order_items_dates ON public.rental_order_items(start_date, end_date);
-
--- Deactivated users cannot add to cart or create orders
-DROP POLICY IF EXISTS "Only active users can add cart items" ON public.cart_items;
-CREATE POLICY "Only active users can add cart items" ON public.cart_items AS RESTRICTIVE FOR INSERT WITH CHECK (public.is_user_active(auth.uid()));
-DROP POLICY IF EXISTS "Only active users can create orders" ON public.orders;
-CREATE POLICY "Only active users can create orders" ON public.orders AS RESTRICTIVE FOR INSERT WITH CHECK (public.is_user_active(auth.uid()));
+ALTER TABLE public.rental_order_items ENABLE ROW LEVEL SECURITY;

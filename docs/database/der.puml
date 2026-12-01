@@ -50,6 +50,7 @@ package "Usuarios & Roles" #E8F0FE {
     --
     display_name : TEXT
     rating_avg   : NUMERIC(3,2)
+    enabled : BOOLEAN = FALSE
     created_at   : TIMESTAMPTZ = now()
   }
 
@@ -331,6 +332,7 @@ package "Artículos" #FFFDEA {
     slug            : TEXT <<UNIQUE>>
     preview         : TEXT
     content         : TEXT
+    cover_image_url : TEXT
     is_published    : BOOLEAN = FALSE
     published_at    : TIMESTAMPTZ
     created_at      : TIMESTAMPTZ = now()
@@ -401,7 +403,7 @@ package "Carrito & Órdenes" #FDEEF4 {
     buyer_user_id : UUID <<FK>>     ' -> user_buyers.user_id
     shipping_address_id : UUID NOT NULL <<FK>> ' -> addresses.id
     billing_address_id  : UUID NOT NULL <<FK>> ' -> addresses.id
-    status : ENUM(order_status) NOT NULL = 'CREATED'  ' CREATED | PAID | FULFILLED | CANCELED
+    status : ENUM(order_status) NOT NULL = 'CREATED'  ' CREATED | PAID | FULFILLING | SHIPPED | DELIVERED | COMPLETED | CANCELED
     total_amount : NUMERIC(12,2) NOT NULL
     created_at : TIMESTAMPTZ = now()
     updated_at : TIMESTAMPTZ = now()
@@ -419,6 +421,9 @@ package "Carrito & Órdenes" #FDEEF4 {
     unit_price : NUMERIC(12,2) NOT NULL
     subtotal : NUMERIC(12,2) NOT NULL
     snapshot_json : JSONB
+    fulfillment_status : TEXT = 'PENDING'   ' PENDING | SHIPPED | DELIVERED
+    shipped_at : TIMESTAMPTZ
+    delivered_at : TIMESTAMPTZ
   }
   orders ||--|{ order_items
   products ||--o{ order_items
@@ -534,7 +539,6 @@ package "Envíos" #F2FFEE {
     label_url : TEXT
     shipping_price_charged : NUMERIC(12,2)
     shipping_cost_estimated : NUMERIC(12,2)
-    package_volume_cm3 : NUMERIC(12,2)
     status : ENUM(shipment_status) NOT NULL = 'READY'  ' READY | IN_TRANSIT | DELIVERED | LOST | RETURNED
     delivered_at : TIMESTAMPTZ
     proof_of_delivery_url : TEXT
@@ -596,6 +600,21 @@ package "Pagos & Splits" #E0E7FF {
     updated_at : TIMESTAMPTZ = now()
   }
   payments ||--o{ payment_splits
+
+  entity "seller_ratings" as seller_ratings {
+    + id : UUID <<PK>>
+    --
+    order_item_id : UUID <<FK, UNIQUE>>
+    seller_user_id : UUID NOT NULL <<FK>>
+    buyer_user_id : UUID <<FK>>
+    stars : SMALLINT NOT NULL        ' 1 a 5
+    is_demo : BOOLEAN = FALSE
+    created_at : TIMESTAMPTZ = now()
+    updated_at : TIMESTAMPTZ = now()
+  }
+  order_items ||--o| seller_ratings
+  users ||--o{ seller_ratings
+
   order_items ||--o{ payment_splits
   payment_accounts ||--o{ payment_splits
   ' seller se deriva via payment_accounts.user_id -> user_sellers.user_id
