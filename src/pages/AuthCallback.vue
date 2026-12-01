@@ -60,8 +60,8 @@ export default {
             // Enlace vencido o ya usado: Supabase lo informa en la URL
             if (linkError) {
                 this.error = /expired|invalid/i.test(linkError)
-                    ? 'El enlace venció o ya fue usado. Pedí uno nuevo desde "Iniciar sesión".'
-                    : 'No pudimos validar el enlace. Pedí uno nuevo desde "Iniciar sesión".'
+                    ? 'El enlace venció o ya fue usado. Escribinos a soporte y te ayudamos.'
+                    : 'No pudimos validar el enlace. Escribinos a soporte y te ayudamos.'
                 this.loading = false
                 return
             }
@@ -93,12 +93,12 @@ export default {
                     this.$router.replace('/mi-perfil')
                     return
                 }
-                this.error = 'Este enlace no es válido. Abrí el último email que te enviamos o pedí uno nuevo.'
+                this.error = 'Este enlace no es válido. Escribinos a soporte y te ayudamos.'
                 this.loading = false
             }
         } catch (err) {
             console.error('Error en callback:', err)
-            this.error = 'No pudimos confirmar tu cuenta. Probá abrir el enlace de nuevo o pedí uno nuevo.'
+            this.error = 'No pudimos confirmar tu cuenta. Escribinos a soporte y te ayudamos.'
             this.loading = false
         }
     }

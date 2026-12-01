@@ -32,7 +32,7 @@ export default {
 
             try {
                 const { data, error } = await supabase.auth.signInWithPassword({
-                    email: this.email,
+                    email: this.email.trim(),
                     password: this.password
                 })
 
@@ -41,7 +41,7 @@ export default {
                 const admin = await isAdmin(data.user.id).catch(() => false)
 
                 if (!admin) {
-                    await supabase.auth.signOut()
+                    await supabase.auth.signOut({ scope: 'local' })
                     this.error = 'Esta cuenta no tiene permisos de administración.'
                     return
                 }

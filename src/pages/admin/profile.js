@@ -122,12 +122,15 @@ export default {
         },
     },
     mounted() {
-        subscribeToAuthStateChanges(newUserState => {
+        this.unsubscribe = subscribeToAuthStateChanges(newUserState => {
             this.user = newUserState
             this.profileForm.first_name = newUserState.first_name || ''
             this.profileForm.last_name = newUserState.last_name || ''
             this.profileForm.email = newUserState.email || ''
         })
         this.loadAdminStats()
+    },
+    beforeUnmount() {
+        this.unsubscribe()
     }
 }

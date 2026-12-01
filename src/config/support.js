@@ -1,6 +1,6 @@
 /**
  * Datos de contacto de soporte, en un solo lugar.
- * Para desvincular el WhatsApp de prueba alcanza con dejar `whatsappNumber` vacío:
+ * Para desvincular el WhatsApp alcanza con dejar `whatsappNumber` vacío:
  * el globo flotante y la opción de WhatsApp en /soporte se ocultan solos.
  */
 export const SUPPORT = {

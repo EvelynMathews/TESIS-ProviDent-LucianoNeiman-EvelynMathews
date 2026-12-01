@@ -40,19 +40,22 @@ export default {
         closeUserMenu() {
             this.showUserMenu = false
         },
+        handleClickOutside(event) {
+            if (!event.target.closest('.user-menu-container')) this.closeUserMenu()
+        },
         async handleLogout() {
             await logout()
             this.$router.push('/admin/login')
         }
     },
     mounted() {
-        subscribeToAuthStateChanges(newUserState => {
+        this.unsubscribe = subscribeToAuthStateChanges(newUserState => {
             this.user = newUserState
         })
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.user-menu-container')) {
-                this.closeUserMenu()
-            }
-        })
+        document.addEventListener('click', this.handleClickOutside)
+    },
+    beforeUnmount() {
+        this.unsubscribe()
+        document.removeEventListener('click', this.handleClickOutside)
     }
 }

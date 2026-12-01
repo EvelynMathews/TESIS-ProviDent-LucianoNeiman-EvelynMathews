@@ -88,7 +88,7 @@ export function translateAuthError(message = '') {
     if (message === DEACTIVATED_MESSAGE) return message
     const m = String(message).toLowerCase()
     if (m.includes('invalid login credentials')) return 'El email o la contraseña no son correctos.'
-    if (m.includes('email not confirmed')) return 'Todavía no confirmaste tu email. Revisá tu casilla (y la carpeta de spam).'
+    if (m.includes('email not confirmed')) return 'Tu cuenta todavía no está activada. Escribinos a soporte y te damos el alta.'
     if (m.includes('user already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese email. Probá iniciar sesión.'
     if (m.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.'
     if (m.includes('unable to validate email') || m.includes('invalid email')) return 'El email no tiene un formato válido.'
