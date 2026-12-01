@@ -1,28 +1,5 @@
-PENDIENTES ANTES DEL CIERRE
+PENDIENTES
 
-A verificar en el sitio desplegado:
-- Confirmar que los productos recién publicados con is_active = true aparecen en el listado del catálogo. En el código ya se invalida el caché (products:active / services:active) al publicar y al editar, así que lo único que puede haber es demora del deploy en Vercel.
-- Confirmar que el stock que se muestra en la ProductCard coincide con el stock real. Hoy la tarjeta solo muestra "Quedan X" cuando X <= 5 y "Sin stock" cuando X = 0, no la cantidad exacta: eso es intencional. Verificar que ese caso límite se vea bien.
-
-Contenido para la defensa:
-- Cargar un set final de noticias desde el panel de administración.
-- Revisar que los datos seed queden limpios para la entrega (productos de prueba, usuarios, carritos viejos).
-
-
-RESUELTOS (histórico, se saca al entregar):
-- Perfil: recuerda nombre y apellido, el email queda readonly y deriva a soporte.
-- Direcciones: CRUD real sobre Supabase, listado refresca al guardar, sin mocks.
-- "Eliminar datos mockeados": se eliminaron mockProducts.js y los mocks del perfil.
-- Soporte / chat: se quitó el chat global roto.
-- Métodos de envío: se mantiene la gestión real (ShippingMethodForm / ShippingMethodEdit). No aplica "Tarifas por peso y volumen": la sección actual tiene nombre, precio fijo, demora y cobertura por provincia.
-- Mis productos: el editor de alquiler precarga price_day / price_week / price_month.
-- Olvidé mi contraseña: deriva al email de soporte (flujo manual).
-- Pasarela de pago: integración con Mercado Pago (Checkout Pro) en main, deployada en Vercel.
-- Buscador del navbar: enruta a /productos?search= y Products.vue lo lee.
-- Invitación a vender en Home: condicional, no se muestra a vendedores activos.
-- Toast de feedback al agregar al carrito: implementado en ProductCard y ProductDetail.
-- Isotipo del navbar: recentrado (viewBox cuadrado y sin margen negativo) para que quede alineado con "ProviDent".
-- Registro: el formulario es de un solo paso, ya no hay línea divisoria entre pasos 1 y 2.
-- "¿Qué es ProviDent?": la sección tiene imagen, ya no hay recuadros vacíos.
-- Íconos de "Categorías principales": todos del mismo estilo (trazo 1.75, viewBox 24x24).
-- README: ya no referencia el TP anterior y describe el estado real del proyecto.
+- Desplegar las Edge Functions (create-checkout, verify-payment, mp-webhook) con los últimos cambios.
+- Probar una compra pagando en Mercado Pago: el pedido pasa a pagado y se descuenta el stock.
+- Antes de un uso real, borrar los votos de demostración: DELETE FROM public.seller_ratings WHERE is_demo;

@@ -142,9 +142,9 @@ El **nombre del titular** define el resultado (documento DNI `12345678`):
    vendedor, estado del envío (Pagado → Enviado → Entregado), cómo pagó, domicilio de entrega y un botón para
    escribirle a cada vendedor.
 2. **Vendedor → Mis ventas** (`/mis-ventas`): ve lo vendido con los datos del comprador para coordinar el envío.
-   Marca cada producto como **Enviado** y después como **Entregado**. Ve cuánto le queda de cada venta
+   Marca cada producto como **Enviado**. Ve cuánto le queda de cada venta
    (venta − 5 % de comisión).
-3. Al marcar **Entregado**, su parte pasa de *retenida* a *lista para transferir* (`payment_splits.escrow_status`:
+3. El comprador toca **Lo recibí** (o pasan 7 días desde el envío) y la parte del vendedor pasa de *retenida* a *lista para transferir* (`payment_splits.escrow_status`:
    `HELD` → `RELEASED`).
 4. **Admin → Liquidaciones** (`/admin/liquidaciones`): ve cuánto se le debe a cada vendedor y sus datos bancarios
    (CBU/CVU o alias, que el vendedor carga en *Configurar ventas* o en *Mis ventas*). Transfiere desde el banco o

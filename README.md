@@ -61,12 +61,13 @@ npm run dev
 - Panel de administración: http://localhost:5173/admin/login
 - Sitio desplegado: https://provident-omega.vercel.app
 
-Las credenciales de prueba (admin y usuario con productos) están en `datos-users-ejemplo.txt`.
+Las credenciales de prueba de administración están en `datos-users-ejemplo.txt`.
 
 ## Base de datos
 
 - Dashboard: https://supabase.com/dashboard/project/ptnyqciqjzpuekwslbcv
-- Scripts SQL iniciales y patches incrementales: `docs/database/`
+- Scripts SQL: `docs/database/`. Para crear la base desde cero, ejecutar `01` a `13` en orden (reflejan el estado real).
+- `patches/`: historial de cambios ya aplicados. `seeds/`: datos de demostración, opcionales.
 
 La app corre local pero se conecta a la base de datos real de Supabase, así que los datos son los mismos que en producción.
 
