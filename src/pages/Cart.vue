@@ -59,6 +59,9 @@ export default {
         typeLabel(type) {
             return TYPE_LABELS[type] || ''
         },
+        atStockLimit(item) {
+            return item.stock != null && item.quantity >= item.stock
+        },
         detailPath(item) {
             return `/productos/${item.product_id}`
         },
@@ -185,7 +188,7 @@ export default {
                                         </button>
                                         <output class="w-10 text-center font-semibold tabular-nums" aria-live="polite">{{ item.quantity }}</output>
                                         <button @click="changeQuantity(item, 1)" type="button" aria-label="Sumar uno"
-                                            :disabled="busyId === item.id"
+                                            :disabled="busyId === item.id || atStockLimit(item)"
                                             class="w-10 h-10 text-lg hover:bg-gray-100 transition rounded-r-lg disabled:opacity-40">
                                             +
                                         </button>

@@ -159,7 +159,7 @@ export default {
                     description: f.description,
                     unit_price: Number(f.price) || 0,
                     unit_label: supplyUnitLabel(f) || 'unidad',
-                    stock_qty: Number(f.stock) || null,
+                    stock_qty: Number(f.stock),
                     sku: f.sku || null,
                     imageFile: f.imageFile,
                     shipping_method_id: f.shippingMethodId,
@@ -187,7 +187,7 @@ export default {
             return createRentalProduct({
                 name: f.name,
                 description: f.description,
-                stock_qty: Number(f.stock) || 0,
+                stock_qty: Number(f.stock),
                 priceDay: Number(f.priceDay) || null,
                 priceWeek: Number(f.priceWeek) || null,
                 priceMonth: Number(f.priceMonth) || null,

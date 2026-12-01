@@ -46,6 +46,12 @@ export function hasMatrixPrice(matrix) {
   return Object.values(matrix).some(row => Object.values(row).some(price => price && Number(price) > 0))
 }
 
+// Al publicar hace falta al menos 1 unidad; al editar se acepta 0 (queda como "Sin stock")
+function validStock(value, isNew) {
+  const n = Number(value)
+  return filled(value) && Number.isInteger(n) && n >= (isNew ? 1 : 0)
+}
+
 const filled = value => String(value ?? '').trim() !== ''
 
 /**
@@ -62,7 +68,7 @@ export function missingFields(type, form, { requireImage = false } = {}) {
 
   if (type === 'supply') {
     need(form.price, 'precio')
-    need(form.stock, 'stock')
+    need(validStock(form.stock, requireImage), requireImage ? 'stock (mínimo 1)' : 'stock (0 o más)')
     need(form.unit !== 'otro' || filled(form.unitCustom), 'unidad de medida')
   } else if (type === 'prosthesis') {
     need(filled(form.material), 'material')
@@ -70,7 +76,7 @@ export function missingFields(type, form, { requireImage = false } = {}) {
   } else if (type === 'plaster') {
     need(form.basePrice, 'precio base')
   } else if (type === 'rental') {
-    need(form.stock, 'unidades disponibles')
+    need(validStock(form.stock, requireImage), requireImage ? 'unidades disponibles (mínimo 1)' : 'unidades disponibles (0 o más)')
     need(form.priceDay || form.priceWeek || form.priceMonth, 'al menos un precio')
   }
   return missing

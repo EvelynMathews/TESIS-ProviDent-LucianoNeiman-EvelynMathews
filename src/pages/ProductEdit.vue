@@ -15,6 +15,7 @@ import {
     loadWorkTypes,
     loadToothGroups
 } from '../services/products'
+import { supabase } from '../services/supabase'
 import { emptyForms, missingFields, supplyUnitLabel, SUPPLY_UNITS } from '../components/product-forms/listing-form'
 import SupplyForm from '../components/product-forms/SupplyForm.vue'
 import ProsthesisForm from '../components/product-forms/ProsthesisForm.vue'
@@ -61,7 +62,9 @@ export default {
             try {
                 this.loading = true
                 const product = await getProductById(this.$route.params.id)
-                if (!product) {
+                const { data } = await supabase.auth.getSession()
+                // Solo el dueño edita (la base también lo impide)
+                if (!product || product.seller.id !== data.session?.user?.id) {
                     this.errorMessage = 'No encontramos esta publicación. Puede que se haya eliminado.'
                     return
                 }

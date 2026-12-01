@@ -25,7 +25,7 @@ const PRODUCT_FIELDS = `
   description,
   product_type,
   owner_user_id,
-  supply_products (unit_label),
+  supply_products (unit_label, stock_qty),
   product_images (path, is_primary, position)
 `
 
@@ -117,6 +117,9 @@ export async function fetchCartItems(userId) {
     const cartId = await initializeCart(userId)
     if (!cartId) return
 
+    // Actualiza los precios del carrito con los vigentes
+    await supabase.rpc('prepare_my_cart')
+
     const { data, error } = await supabase
       .from('cart_items')
       .select(`
@@ -181,6 +184,7 @@ async function toCartItems(rows) {
 
     if (product.product_type === 'SUPPLY' && product.supply_products) {
       baseItem.unit = product.supply_products.unit_label
+      baseItem.stock = product.supply_products.stock_qty
     }
 
     if (product.product_type === 'RENTAL' && item.rental_cart_items) {
@@ -260,6 +264,10 @@ export async function addToCart(productData, typeSpecificData = {}) {
       plaster: typeSpecificData.plaster || null
     }
 
+    if (item.product_type === 'SUPPLY' && !(await hasStockFor(item))) {
+      return { success: false, message: 'No hay más unidades disponibles de este producto.' }
+    }
+
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return addToGuestCart(item)
 
@@ -276,7 +284,12 @@ export async function addToCart(productData, typeSpecificData = {}) {
     if (existingError) throw existingError
 
     if (existingItem && item.product_type === 'SUPPLY') {
-      await updateQuantity(existingItem.id, existingItem.quantity + item.quantity)
+      const { error } = await supabase
+        .from('cart_items')
+        .update({ quantity: existingItem.quantity + item.quantity })
+        .eq('id', existingItem.id)
+      if (error) throw error
+      await fetchCartItems(user.id)
       return { success: true, message: 'Cantidad actualizada' }
     }
 
@@ -286,8 +299,22 @@ export async function addToCart(productData, typeSpecificData = {}) {
     return { success: true, message: 'Agregado al carrito' }
   } catch (error) {
     console.error('Error adding to cart:', error)
+    if (error.message?.includes('rental_not_available')) {
+      return { success: false, message: 'No hay disponibilidad para este período.' }
+    }
     return { success: false, message: 'No pudimos agregarlo al carrito. Intentá de nuevo.' }
   }
+}
+
+async function hasStockFor(item) {
+  const { data, error } = await supabase
+    .from('supply_products')
+    .select('stock_qty')
+    .eq('product_id', item.product_id)
+    .maybeSingle()
+  if (error) throw error
+  const inCart = cartItems.value.find(i => i.product_id === item.product_id)?.quantity || 0
+  return inCart + item.quantity <= Number(data?.stock_qty ?? 0)
 }
 
 async function addToGuestCart(item) {
@@ -335,7 +362,11 @@ async function insertCartItem(cartId, item) {
         calculated_price: item.rental.calculated_price
       })
 
-    if (rentalError) throw rentalError
+    if (rentalError) {
+      // Sin fechas el alquiler no sirve: no se deja a medias en el carrito
+      await supabase.from('cart_items').delete().eq('id', cartItem.id)
+      throw rentalError
+    }
   }
 
   if (item.product_type === 'PLASTER_SERVICE' && item.plaster) {

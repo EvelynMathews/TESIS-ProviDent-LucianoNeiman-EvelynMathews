@@ -23,6 +23,11 @@ export default {
     }
   },
   computed: {
+    // Solo los trabajos que el vendedor ofrece (con precio)
+    offeredWorkTypes() {
+      const ids = new Set((this.product.pricing_matrix || []).filter(p => p.unit_price > 0).map(p => p.work_type_id))
+      return this.workTypes.filter(wt => ids.has(wt.id))
+    },
     isMatrixMode() {
       return this.mode === 'matrix' || this.mode === 'matrix4'
     },
@@ -99,8 +104,8 @@ export default {
     }
   },
   created() {
-    if (!this.isMatrixMode && this.workTypes.length > 0) {
-      this.selectedWorkType = this.workTypes[0].id
+    if (!this.isMatrixMode && this.offeredWorkTypes.length > 0) {
+      this.selectedWorkType = this.offeredWorkTypes[0].id
     }
   },
   methods: {
@@ -140,7 +145,7 @@ export default {
     <div class="mb-4">
       <label for="work-type" class="field-label">1. Tipo de trabajo</label>
       <select id="work-type" v-model="selectedWorkType" class="field-input">
-        <option v-for="wt in workTypes" :key="wt.id" :value="wt.id">
+        <option v-for="wt in offeredWorkTypes" :key="wt.id" :value="wt.id">
           {{ wt.name }}
         </option>
       </select>

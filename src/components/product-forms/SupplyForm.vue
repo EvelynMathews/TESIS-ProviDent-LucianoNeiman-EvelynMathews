@@ -66,7 +66,7 @@ export default {
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
         <label for="supply-stock" class="field-label">Stock disponible *</label>
-        <input id="supply-stock" v-model="form.stock" type="number" min="0" class="field-input" placeholder="Cantidad disponible" />
+        <input id="supply-stock" v-model="form.stock" type="number" :min="isNew ? 1 : 0" step="1" class="field-input" placeholder="Cantidad disponible" />
       </div>
 
       <div>

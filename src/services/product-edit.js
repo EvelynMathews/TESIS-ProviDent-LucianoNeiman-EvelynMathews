@@ -56,13 +56,13 @@ export async function updateProsthesisProduct(productId, { name, description, im
   }
 
   if (pricingMatrix) {
+    const priceRows = await priceRowsFromMatrix(productId, pricingMatrix)
     const { error: delErr } = await supabase
       .from('product_prices')
       .delete()
       .eq('product_id', productId)
     if (delErr) throw delErr
 
-    const priceRows = await priceRowsFromMatrix(productId, pricingMatrix)
     if (priceRows.length > 0) {
       const { error: priceErr } = await supabase
         .from('product_prices')

@@ -50,7 +50,7 @@ export default {
 
     <div>
       <label for="rental-stock" class="field-label">Unidades disponibles *</label>
-      <input id="rental-stock" v-model="form.stock" type="number" min="1" class="field-input" placeholder="Cantidad de equipos" />
+      <input id="rental-stock" v-model="form.stock" type="number" :min="isNew ? 1 : 0" step="1" class="field-input" placeholder="Cantidad de equipos" />
     </div>
 
     <fieldset>

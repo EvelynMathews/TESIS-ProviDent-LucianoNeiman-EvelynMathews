@@ -1,5 +1,5 @@
 <script>
-import { checkRentalAvailability } from '../../services/rental-availability'
+import { quoteRental } from '../../services/rental-availability'
 import { formatPrice } from '../../services/format'
 
 const HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 8).padStart(2, '0')}:00`)
@@ -18,6 +18,8 @@ export default {
       endDate: '',
       startTime: '09:00',
       endTime: '18:00',
+      quote: null,
+      quoting: false,
       errors: {
         startDate: '',
         endDate: '',
@@ -26,25 +28,33 @@ export default {
     }
   },
   computed: {
+    inStock() {
+      return this.product.stock_qty > 0
+    },
     todayISO() {
       const d = new Date()
       d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
       return d.toISOString().slice(0, 10)
     },
     totalDays() {
-      if (!this.startDate || !this.endDate) return 0
-      const start = new Date(this.startDate)
-      const end = new Date(this.endDate)
-      const diffTime = Math.abs(end - start)
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-      return diffDays + 1
+      return this.quote?.days || 0
     },
     totalPrice() {
-      return this.totalDays * (this.product.daily_price || 0)
+      return this.quote?.total || 0
+    },
+    canAdd() {
+      return !this.adding && !this.quoting && this.totalPrice > 0 && this.quote.available > 0
+    },
+    buttonLabel() {
+      return this.adding || this.quoting ? 'Verificando disponibilidad…' : 'Agregar alquiler al carrito'
     },
     hasDates() {
       return !!this.startDate && !!this.endDate
     }
+  },
+  watch: {
+    startDate: 'updateQuote',
+    endDate: 'updateQuote'
   },
   methods: {
     formatPrice,
@@ -60,38 +70,45 @@ export default {
         return false
       }
 
-      const start = new Date(this.startDate)
-      const end = new Date(this.endDate)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-
-      if (start < today) {
+      if (this.startDate < this.todayISO) {
         this.errors.startDate = 'La fecha de inicio no puede ser anterior a hoy'
         return false
       }
-      if (end < start) {
+      if (this.endDate < this.startDate) {
         this.errors.endDate = 'La fecha de fin debe ser posterior a la de inicio'
         return false
       }
 
       return true
     },
-    async isAvailable() {
+    async updateQuote() {
+      this.quote = null
+      this.quoting = false
+      this.lastRequest = null
+      this.errors.availability = ''
+      if (!this.hasDates || !this.validateDates()) return
+      // Si cambian las fechas mientras se consulta, se descarta la respuesta vieja
+      const request = `${this.startDate}/${this.endDate}`
+      this.lastRequest = request
+      this.quoting = true
       try {
-        const result = await checkRentalAvailability(this.product.id, this.startDate, this.endDate)
-        return result.available
+        const quote = await quoteRental(this.product.id, this.startDate, this.endDate)
+        if (this.lastRequest !== request) return
+        this.quote = quote
+        if (!quote.available) this.errors.availability = 'No hay disponibilidad para este período'
+        else if (!quote.total) this.errors.availability = 'No pudimos calcular el precio. Elegí un período de hasta 366 días.'
       } catch (error) {
-        console.error('Error checking availability:', error)
-        return false
+        console.error('Error al cotizar el alquiler:', error)
+        if (this.lastRequest === request) this.errors.availability = 'No pudimos consultar la disponibilidad. Intentá de nuevo.'
+      } finally {
+        if (this.lastRequest === request) this.quoting = false
       }
     },
     async cartItem() {
       if (!this.validateDates()) return null
 
-      if (!(await this.isAvailable())) {
-        this.errors.availability = 'No hay disponibilidad para este período'
-        return null
-      }
+      await this.updateQuote()
+      if (!this.quote?.available || !this.totalPrice) return null
 
       return {
         price: this.totalPrice,
@@ -119,7 +136,12 @@ export default {
 </script>
 
 <template>
-  <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+  <div v-if="!inStock" class="mb-6">
+    <p class="inline-block px-3 py-1.5 rounded-md bg-gray-100 text-gray-800 font-semibold">Sin stock por ahora</p>
+    <p class="text-sm text-gray-600 mt-2">No hay unidades disponibles para alquilar. Consultá al vendedor.</p>
+  </div>
+
+  <div v-else class="mb-6 bg-gray-50 p-4 rounded-lg">
     <h2 class="font-heading text-lg font-semibold text-gray-800 mb-3">Elegí las fechas</h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -177,7 +199,7 @@ export default {
       </p>
     </div>
 
-    <div v-if="totalDays > 0" class="pt-4 border-t border-gray-200">
+    <div v-if="totalPrice > 0" class="pt-4 border-t border-gray-200">
       <p class="text-lg text-gray-700 mb-2">
         Período: <span class="font-semibold">{{ totalDays }} {{ totalDays === 1 ? 'día' : 'días' }}</span>
       </p>
@@ -189,13 +211,13 @@ export default {
 
   <slot />
 
-  <button @click="$emit('add-to-cart')"
+  <button v-if="inStock" @click="$emit('add-to-cart')"
     type="button"
-    :disabled="adding || !hasDates || totalDays === 0"
+    :disabled="!canAdd"
     class="w-full h-12 bg-primary text-white font-semibold px-6 rounded-lg transition hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed mb-2">
-    {{ adding ?'Verificando disponibilidad…' : 'Agregar alquiler al carrito' }}
+    {{ buttonLabel }}
   </button>
-  <p v-if="!hasDates" class="text-sm text-gray-600 mb-6">
+  <p v-if="inStock && !hasDates" class="text-sm text-gray-600 mb-6">
     Elegí fecha de inicio y de fin para ver el total.
   </p>
 </template>

@@ -18,7 +18,7 @@ import { listMyAddresses, deleteAddress, setPrimaryAddress, listMyOrders } from 
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import AddressForm from '../components/AddressForm.vue'
-import { formatPrice, formatDate } from '../services/format'
+import { formatPrice, formatDate, rentalPrice } from '../services/format'
 
 const EMPTY_ADDRESS = { id: null, recipient_name: '', street: '', city: '', province_id: '', postal_code: '', is_primary: false }
 
@@ -132,7 +132,7 @@ export default {
         },
         productPrice(p) {
             if (p.product_type === 'PROSTHESIS') return 'Precio según trabajo'
-            if (p.product_type === 'RENTAL') return `$${this.formatPrice(p.price_day)}/día`
+            if (p.product_type === 'RENTAL') return `$${this.formatPrice(rentalPrice(p).amount)}/${rentalPrice(p).unit}`
             return `$${this.formatPrice(p.price)}`
         },
         openDeleteSupport() {

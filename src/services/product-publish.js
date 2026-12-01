@@ -22,6 +22,16 @@ async function insertProduct(name, description, productType, ownerId) {
   return prod
 }
 
+// Si falla un paso después de crear el producto, se borra para no dejarlo a medias
+async function undoOnError(productId, steps) {
+  try {
+    await steps()
+  } catch (error) {
+    await supabase.from('products').delete().eq('id', productId)
+    throw error
+  }
+}
+
 export async function linkProductShippingMethod(productId, methodId) {
   const { error } = await supabase
     .from('product_shipping_methods')
@@ -39,14 +49,17 @@ export async function createSupplyProduct({ name, description, unit_price, unit_
 
   const prod = await insertProduct(name, description, 'SUPPLY', ownerId)
 
-  const { error: serr } = await supabase
-    .from('supply_products')
-    .update({ unit_price, unit_label, stock_qty, sku })
-    .eq('product_id', prod.id)
-  if (serr) throw serr
+  await undoOnError(prod.id, async () => {
+    const { error: serr } = await supabase
+      .from('supply_products')
+      .update({ unit_price, unit_label, stock_qty, sku })
+      .eq('product_id', prod.id)
+    if (serr) throw serr
 
-  if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
-  await linkProductShippingMethod(prod.id, shipping_method_id)
+    if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+    await linkProductShippingMethod(prod.id, shipping_method_id)
+  })
+
   clearCache('products:active')
 }
 
@@ -54,32 +67,34 @@ export async function createProsthesisProduct({ name, description, imageFile, pr
   const ownerId = await currentUserId()
   const prod = await insertProduct(name, description, 'PROSTHESIS', ownerId)
 
-  const prosthesisUpdates = {}
-  // Solo actualizar material_id si es un UUID válido
-  if (materialId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(materialId)) {
-    prosthesisUpdates.material_id = materialId
-  }
-  if (deliveryTime) prosthesisUpdates.manufacturing_days = parseInt(deliveryTime, 10) || null
-
-  if (Object.keys(prosthesisUpdates).length > 0) {
-    const { error: matErr } = await supabase
-      .from('prosthesis_products')
-      .update(prosthesisUpdates)
-      .eq('product_id', prod.id)
-    if (matErr) throw matErr
-  }
-
-  if (pricingMatrix) {
-    const priceRows = await priceRowsFromMatrix(prod.id, pricingMatrix)
-    if (priceRows.length > 0) {
-      const { error: priceErr } = await supabase
-        .from('product_prices')
-        .insert(priceRows)
-      if (priceErr) throw priceErr
+  await undoOnError(prod.id, async () => {
+    const prosthesisUpdates = {}
+    // Solo actualizar material_id si es un UUID válido
+    if (materialId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(materialId)) {
+      prosthesisUpdates.material_id = materialId
     }
-  }
+    if (deliveryTime) prosthesisUpdates.manufacturing_days = parseInt(deliveryTime, 10) || null
 
-  if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+    if (Object.keys(prosthesisUpdates).length > 0) {
+      const { error: matErr } = await supabase
+        .from('prosthesis_products')
+        .update(prosthesisUpdates)
+        .eq('product_id', prod.id)
+      if (matErr) throw matErr
+    }
+
+    if (pricingMatrix) {
+      const priceRows = await priceRowsFromMatrix(prod.id, pricingMatrix)
+      if (priceRows.length > 0) {
+        const { error: priceErr } = await supabase
+          .from('product_prices')
+          .insert(priceRows)
+        if (priceErr) throw priceErr
+      }
+    }
+
+    if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+  })
 
   clearCache('services:active')
   clearCache('products:active')
@@ -90,12 +105,15 @@ export async function createPlasterServiceProduct({ name, description, base_pric
   const ownerId = await currentUserId()
   const prod = await insertProduct(name, description, 'PLASTER_SERVICE', ownerId)
 
-  const plasterUpdates = { base_price }
-  if (deliveryTime) plasterUpdates.manufacturing_days = parseInt(deliveryTime, 10) || null
+  await undoOnError(prod.id, async () => {
+    const plasterUpdates = { base_price }
+    if (deliveryTime) plasterUpdates.manufacturing_days = parseInt(deliveryTime, 10) || null
 
-  const { error: upd } = await supabase.from('plaster_service_products').update(plasterUpdates).eq('product_id', prod.id)
-  if (upd) throw upd
-  if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+    const { error: upd } = await supabase.from('plaster_service_products').update(plasterUpdates).eq('product_id', prod.id)
+    if (upd) throw upd
+    if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+  })
+
   clearCache('services:active')
   clearCache('products:active')
   return prod.id
@@ -105,17 +123,20 @@ export async function createRentalProduct({ name, description, stock_qty, priceD
   const ownerId = await currentUserId()
   const prod = await insertProduct(name, description, 'RENTAL', ownerId)
 
-  const { error: upd } = await supabase.from('rental_products').update({ stock_qty }).eq('product_id', prod.id)
-  if (upd) throw upd
-  const pricing = []
-  if (priceDay) pricing.push({ product_id: prod.id, period: '1 day', price: priceDay })
-  if (priceWeek) pricing.push({ product_id: prod.id, period: '7 days', price: priceWeek })
-  if (priceMonth) pricing.push({ product_id: prod.id, period: '30 days', price: priceMonth })
-  if (pricing.length) {
-    const { error: perr2 } = await supabase.from('rental_pricing').insert(pricing)
-    if (perr2) throw perr2
-  }
-  if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+  await undoOnError(prod.id, async () => {
+    const { error: upd } = await supabase.from('rental_products').update({ stock_qty }).eq('product_id', prod.id)
+    if (upd) throw upd
+    const pricing = []
+    if (priceDay) pricing.push({ product_id: prod.id, period: '1 day', price: priceDay })
+    if (priceWeek) pricing.push({ product_id: prod.id, period: '7 days', price: priceWeek })
+    if (priceMonth) pricing.push({ product_id: prod.id, period: '30 days', price: priceMonth })
+    if (pricing.length) {
+      const { error: perr2 } = await supabase.from('rental_pricing').insert(pricing)
+      if (perr2) throw perr2
+    }
+    if (imageFile) await uploadNewProductImage(ownerId, prod.id, imageFile, name)
+  })
+
   clearCache('services:active')
   clearCache('products:active')
   return prod.id

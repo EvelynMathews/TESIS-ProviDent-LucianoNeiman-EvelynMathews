@@ -9,7 +9,7 @@ import { listMyProducts, updateProduct, deleteProductById } from '../services/pr
 import { clearCache } from '../services/cache'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import { formatPrice } from '../services/format'
+import { formatPrice, rentalPrice } from '../services/format'
 
 const TYPE_LABELS = {
   SUPPLY: 'Insumo',
@@ -43,7 +43,7 @@ export default {
     },
     price(p) {
       if (p.product_type === 'PROSTHESIS') return 'Precio según trabajo'
-      if (p.product_type === 'RENTAL') return `$${formatPrice(p.price_day)} /día`
+      if (p.product_type === 'RENTAL') return `$${formatPrice(rentalPrice(p).amount)} /${rentalPrice(p).unit}`
       if (p.product_type === 'PLASTER_SERVICE') return `$${formatPrice(p.price)} precio base`
       return `$${formatPrice(p.price)} por ${p.unit || 'unidad'}`
     },
@@ -154,8 +154,8 @@ export default {
               <p class="text-xs font-semibold text-secondary-800 mb-0.5">{{ typeLabel(p.product_type) }}</p>
               <h2 class="font-sans text-base font-semibold text-gray-800 mb-1 line-clamp-2">{{ p.name }}</h2>
               <p class="text-sm text-gray-700 font-medium mb-1 tabular-nums">{{ price(p) }}</p>
-              <p v-if="p.product_type === 'SUPPLY' && p.stock !== null" class="text-xs m-0" :class="p.stock > 0 ? 'text-gray-600' : 'text-red-700 font-semibold'">
-                {{ p.stock > 0 ? `Stock: ${p.stock}` : 'Sin stock' }}
+              <p v-if="['SUPPLY', 'RENTAL'].includes(p.product_type)" class="text-xs m-0" :class="p.stock > 0 ? 'text-gray-600' : 'text-red-700 font-semibold'">
+                {{ p.stock === null ? 'Stock sin cargar: no se ve en el catálogo' : p.stock > 0 ? `Stock: ${p.stock}` : 'Sin stock' }}
               </p>
 
               <div class="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2">
