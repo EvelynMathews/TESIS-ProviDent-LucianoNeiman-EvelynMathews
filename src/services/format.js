@@ -15,6 +15,13 @@ export function formatMoney(value) {
   return '$' + formatPrice(value)
 }
 
+// Precio de alquiler que se muestra: el del período más corto que tenga el producto
+export function rentalPrice(product) {
+  if (Number(product.price_day) > 0) return { amount: product.price_day, unit: 'día' }
+  if (Number(product.price_week) > 0) return { amount: product.price_week, unit: 'semana' }
+  return { amount: product.price_month || 0, unit: 'mes' }
+}
+
 function toDate(value) {
   if (!value) return null
   const isDateOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)

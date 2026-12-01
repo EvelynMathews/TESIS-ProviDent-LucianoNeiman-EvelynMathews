@@ -1,7 +1,13 @@
 import { supabase } from './supabase'
-import { getCached, setCached } from './cache'
+import { getCached, setCached, CATALOG_TTL } from './cache'
 import { resolveProductImage } from './product-images'
 import { fetchOwnerNames } from './product-owners'
+import { fetchSellerStats, EMPTY_STATS } from './ratings'
+
+// Insumos y alquileres sin stock cargado no se muestran (con stock 0 sí, como "Sin stock")
+function hasStockLoaded(product) {
+  return !['SUPPLY', 'RENTAL'].includes(product.product_type) || product.stock !== null
+}
 
 export async function listActiveProducts() {
   const cacheKey = 'products:active'
@@ -23,7 +29,7 @@ export async function listActiveProducts() {
   if (error) throw error
 
   const ownerIds = data.map(p => p.owner_user_id)
-  const owners = await fetchOwnerNames(ownerIds)
+  const [owners, stats] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds)])
 
   // Precios de alquiler en una sola consulta (antes era una por producto)
   const rentalIds = data.filter(p => p.product_type === 'RENTAL').map(p => p.id)
@@ -50,7 +56,7 @@ export async function listActiveProducts() {
       product_type: p.product_type,
       created_at: p.created_at,
       image: image,
-      seller: { id: p.owner_user_id, username: owner.name, rating: 0, sales_count: 0, avatar_url: owner.avatar_url },
+      seller: { id: p.owner_user_id, username: owner.name, ...(stats[p.owner_user_id] || EMPTY_STATS), avatar_url: owner.avatar_url },
     }
 
     if (p.product_type === 'SUPPLY') {
@@ -64,8 +70,7 @@ export async function listActiveProducts() {
     } else if (p.product_type === 'RENTAL') {
       const pricing = rentalPrices[p.id] || []
       const byPeriod = (period) => pricing.find(pr => pr.period === period)?.price || null
-      const cheapest = pricing.length ? Math.min(...pricing.map(pr => Number(pr.price) || 0)) : 0
-      result.price_day = byPeriod('1 day') || cheapest
+      result.price_day = byPeriod('1 day')
       result.price_week = byPeriod('7 days')
       result.price_month = byPeriod('30 days')
       result.stock = p.rental_products?.stock_qty ?? null
@@ -74,8 +79,9 @@ export async function listActiveProducts() {
     return result
   }))
 
-  setCached(cacheKey, results)
-  return results
+  const visible = results.filter(hasStockLoaded)
+  setCached(cacheKey, visible, CATALOG_TTL)
+  return visible
 }
 
 export async function listActiveServices() {
@@ -99,7 +105,7 @@ export async function listActiveServices() {
   if (error) throw error
 
   const ownerIds = data.map(p => p.owner_user_id)
-  const owners = await fetchOwnerNames(ownerIds)
+  const [owners, stats] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds)])
 
   const results = await Promise.all(data.map(async (p) => {
     const image = await resolveProductImage(p)
@@ -114,8 +120,7 @@ export async function listActiveServices() {
       seller: {
         id: p.owner_user_id,
         username: owner.name,
-        rating: 0,
-        sales_count: 0,
+        ...(stats[p.owner_user_id] || EMPTY_STATS),
         avatar_url: owner.avatar_url
       }
     }
@@ -155,7 +160,7 @@ export async function listActiveServices() {
         const weekPrice = pricing.find(pr => pr.period === '7 days')
         const monthPrice = pricing.find(pr => pr.period === '30 days')
 
-        base.price_day = dayPrice?.price || 0
+        base.price_day = dayPrice?.price || null
         base.price_week = weekPrice?.price || null
         base.price_month = monthPrice?.price || null
       }
@@ -164,8 +169,9 @@ export async function listActiveServices() {
     return base
   }))
 
-  setCached(cacheKey, results)
-  return results
+  const visible = results.filter(hasStockLoaded)
+  setCached(cacheKey, visible, CATALOG_TTL)
+  return visible
 }
 
 export async function listMyProducts() {
@@ -211,9 +217,11 @@ export async function listMyProducts() {
         .from('rental_pricing')
         .select('period, price')
         .eq('product_id', p.id)
-        .order('price', { ascending: true })
-        .limit(1)
-      result.price_day = pricing?.[0]?.price || 0
+      const byPeriod = (period) => pricing?.find(pr => pr.period === period)?.price || null
+      result.price_day = byPeriod('1 day')
+      result.price_week = byPeriod('7 days')
+      result.price_month = byPeriod('30 days')
+      result.stock = p.rental_products?.stock_qty ?? null
     }
 
     return result
@@ -239,7 +247,7 @@ export async function getProductById(id) {
   const p = data[0]
   const image = await resolveProductImage(p)
 
-  const owners = await fetchOwnerNames([p.owner_user_id])
+  const [owners, stats] = await Promise.all([fetchOwnerNames([p.owner_user_id]), fetchSellerStats([p.owner_user_id])])
   const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
 
   const result = {
@@ -252,8 +260,7 @@ export async function getProductById(id) {
     seller: {
       id: p.owner_user_id,
       username: owner.name,
-      rating: 0,
-      sales_count: 0,
+      ...(stats[p.owner_user_id] || EMPTY_STATS),
       avatar_url: owner.avatar_url,
       location: ''
     },
@@ -294,12 +301,10 @@ export async function getProductById(id) {
 
     result.rental_pricing = pricing || []
 
-    if (pricing && pricing.length > 0) {
-      const dayPrice = pricing.find(pr => pr.period === '1 day')
-      result.daily_price = dayPrice?.price || (pricing[0]?.price || 0)
-    } else {
-      result.daily_price = 0
-    }
+    const byPeriod = (period) => result.rental_pricing.find(pr => pr.period === period)?.price || null
+    result.price_day = byPeriod('1 day')
+    result.price_week = byPeriod('7 days')
+    result.price_month = byPeriod('30 days')
   }
 
   return result

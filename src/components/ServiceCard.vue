@@ -4,6 +4,9 @@
             <img :src="imageSrc" :alt="service.name" loading="lazy" decoding="async"
                 class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 @error="imageFailed = true" />
+            <span v-if="isOutOfStock" class="absolute top-2 left-2 bg-gray-900/85 text-white text-xs font-semibold px-2 py-1 rounded-md">
+                Sin stock
+            </span>
             <span v-if="service.category" class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-md text-white" :class="badgeClass">
                 {{ service.category }}
             </span>
@@ -14,14 +17,7 @@
                 <RouterLink :to="`/productos/${service.id}`" class="card-link outline-none">{{ service.name }}</RouterLink>
             </h3>
 
-            <p v-if="hasRating" class="flex items-center gap-1 text-xs text-gray-600 mb-2">
-                <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-                <span>{{ service.seller.rating }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ service.seller.sales_count }} servicios</span>
-            </p>
+            <SellerRating :seller="service.seller" class="mb-2" />
 
             <p v-if="service.material" class="text-xs text-gray-600 mb-1">
                 <span class="font-semibold">Material:</span> {{ service.material }}
@@ -37,9 +33,9 @@
             <div class="mt-1 mb-3">
                 <template v-if="isRental">
                     <p class="text-lg sm:text-xl font-bold text-gray-900 tabular-nums leading-tight">
-                        ${{ formatPrice(service.price_day) }}<span class="text-sm font-medium text-gray-600"> /día</span>
+                        ${{ formatPrice(rental.amount) }}<span class="text-sm font-medium text-gray-600"> /{{ rental.unit }}</span>
                     </p>
-                    <p v-if="service.price_week || service.price_month" class="text-xs text-gray-600 mt-0.5">
+                    <p v-if="service.price_day && (service.price_week || service.price_month)" class="text-xs text-gray-600 mt-0.5">
                         <span v-if="service.price_week">${{ formatPrice(service.price_week) }}/sem</span>
                         <span v-if="service.price_week && service.price_month"> · </span>
                         <span v-if="service.price_month">${{ formatPrice(service.price_month) }}/mes</span>
@@ -60,7 +56,7 @@
             <div class="mt-auto space-y-3">
                 <RouterLink :to="`/productos/${service.id}`" tabindex="-1" aria-hidden="true"
                     class="relative z-10 w-full h-10 inline-flex items-center justify-center text-sm font-semibold rounded-lg border-2 border-primary text-primary hover:bg-primary-50 transition">
-                    {{ isRental ? 'Elegir fechas' : 'Configurar' }}
+                    {{ isOutOfStock ? 'Ver detalle' : isRental ? 'Elegir fechas' : 'Configurar' }}
                 </RouterLink>
                 <p class="text-xs text-gray-600 truncate">
                     Por
@@ -77,9 +73,11 @@
  * Tarjeta de servicio (prótesis, modelado en yeso, alquiler) para la home.
  * Toda la tarjeta lleva al detalle, donde se configura el pedido.
  */
-import { formatPrice } from '../services/format'
+import { formatPrice, rentalPrice } from '../services/format'
+import SellerRating from './SellerRating.vue'
 export default {
     name: 'ServiceCard',
+    components: { SellerRating },
     props: {
         service: {
             type: Object,
@@ -90,17 +88,20 @@ export default {
         return { imageFailed: false }
     },
     computed: {
+        rental() {
+            return rentalPrice(this.service)
+        },
         imageSrc() {
             return (!this.imageFailed && this.service.image) || '/placeholder-product.svg'
         },
         isRental() {
             return this.service.product_type === 'RENTAL' || this.service.service_type === 'equipment_rental'
         },
+        isOutOfStock() {
+            return this.isRental && this.service.stock !== null && this.service.stock <= 0
+        },
         isProsthesis() {
             return this.service.product_type === 'PROSTHESIS' || this.service.service_type === 'prosthesis'
-        },
-        hasRating() {
-            return Number(this.service.seller?.rating) > 0 || Number(this.service.seller?.sales_count) > 0
         },
         minPrice() {
             if (!this.service.pricing_matrix) return this.service.price || 0

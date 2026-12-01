@@ -19,21 +19,14 @@
                 </RouterLink>
             </component>
 
-            <p v-if="hasRating" class="flex items-center gap-1 text-xs text-gray-600 mb-2">
-                <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-                <span>{{ product.seller.rating }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ product.seller.sales_count }} ventas</span>
-            </p>
+            <SellerRating :seller="product.seller" class="mb-2" />
 
             <div class="mt-1 mb-3">
                 <template v-if="product.product_type === 'RENTAL'">
                     <p class="text-lg sm:text-xl font-bold text-gray-900 tabular-nums leading-tight">
-                        ${{ formatPrice(product.price_day) }}<span class="text-sm font-medium text-gray-600"> /día</span>
+                        ${{ formatPrice(rental.amount) }}<span class="text-sm font-medium text-gray-600"> /{{ rental.unit }}</span>
                     </p>
-                    <p v-if="product.price_week || product.price_month" class="text-xs text-gray-600 mt-0.5">
+                    <p v-if="product.price_day && (product.price_week || product.price_month)" class="text-xs text-gray-600 mt-0.5">
                         <span v-if="product.price_week">${{ formatPrice(product.price_week) }}/sem</span>
                         <span v-if="product.price_week && product.price_month"> · </span>
                         <span v-if="product.price_month">${{ formatPrice(product.price_month) }}/mes</span>
@@ -76,7 +69,7 @@
                 </button>
                 <RouterLink v-else :to="detailPath" tabindex="-1" aria-hidden="true"
                     class="relative z-10 w-full h-10 inline-flex items-center justify-center text-sm font-semibold rounded-lg border-2 border-primary text-primary hover:bg-primary-50 transition">
-                    {{ product.product_type === 'RENTAL' ? 'Elegir fechas' : 'Configurar' }}
+                    {{ isOutOfStock ? 'Ver detalle' : product.product_type === 'RENTAL' ? 'Elegir fechas' : 'Configurar' }}
                 </RouterLink>
 
                 <div class="flex items-center gap-2 min-w-0">
@@ -102,7 +95,8 @@
  */
 import { addToCart } from '../services/cart'
 import { showToast } from '../services/toast'
-import { formatPrice } from '../services/format'
+import { formatPrice, rentalPrice } from '../services/format'
+import SellerRating from './SellerRating.vue'
 
 const TYPE_LABELS = {
     RENTAL: 'Alquiler',
@@ -112,6 +106,7 @@ const TYPE_LABELS = {
 
 export default {
     name: 'ProductCard',
+    components: { SellerRating },
     props: {
         product: {
             type: Object,
@@ -133,14 +128,14 @@ export default {
         }
     },
     computed: {
+        rental() {
+            return rentalPrice(this.product)
+        },
         imageSrc() {
             return (!this.imageFailed && this.product.image) || '/placeholder-product.svg'
         },
         isOutOfStock() {
-            return this.product.product_type === 'SUPPLY' && this.product.stock === 0
-        },
-        hasRating() {
-            return Number(this.product.seller?.rating) > 0 || Number(this.product.seller?.sales_count) > 0
+            return ['SUPPLY', 'RENTAL'].includes(this.product.product_type) && this.product.stock !== null && this.product.stock <= 0
         },
         typeLabel() {
             return TYPE_LABELS[this.product.product_type] || ''
