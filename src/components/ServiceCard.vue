@@ -7,7 +7,7 @@
             <span v-if="isOutOfStock" class="absolute top-2 left-2 bg-gray-900/85 text-white text-xs font-semibold px-2 py-1 rounded-md">
                 Sin stock
             </span>
-            <span v-if="service.category" class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-md text-white" :class="badgeClass">
+            <span v-if="service.category" class="absolute right-2 text-xs font-semibold px-2 py-1 rounded-md text-white" :class="[badgeClass, isOutOfStock ? 'top-10' : 'top-2']">
                 {{ service.category }}
             </span>
         </div>

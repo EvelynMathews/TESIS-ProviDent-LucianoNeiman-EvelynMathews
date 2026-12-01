@@ -168,6 +168,7 @@ export default {
 }
 
 .footer-link {
+    overflow-wrap: anywhere;
     color: #C7EFE7;
     text-decoration: underline;
     text-decoration-color: transparent;

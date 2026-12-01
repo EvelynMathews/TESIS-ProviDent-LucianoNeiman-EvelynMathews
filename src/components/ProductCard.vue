@@ -7,7 +7,7 @@
             <span v-if="isOutOfStock" class="absolute top-2 left-2 bg-gray-900/85 text-white text-xs font-semibold px-2 py-1 rounded-md">
                 Sin stock
             </span>
-            <span v-if="typeLabel" class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-md" :class="typeBadgeClass">
+            <span v-if="typeLabel" class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-md" :class="[typeBadgeClass, { 'max-[359px]:top-10': isOutOfStock }]">
                 {{ typeLabel }}
             </span>
         </div>

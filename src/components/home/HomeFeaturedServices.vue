@@ -44,7 +44,7 @@ export default {
 <template>
   <section class="py-12 bg-white relative z-10">
     <div class="max-w-7xl mx-auto px-4">
-      <div class="flex items-end justify-between gap-4 mb-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <h2 class="font-heading text-2xl font-bold mb-1 text-secondary-700">Servicios profesionales</h2>
           <p class="text-gray-600">Prótesis, modelado en yeso y alquiler de equipos</p>

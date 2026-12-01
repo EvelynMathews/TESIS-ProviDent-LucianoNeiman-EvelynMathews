@@ -151,7 +151,7 @@ export default {
         <div class="max-w-screen-xl mx-auto px-4 h-16 flex items-center gap-4">
             <RouterLink to="/" class="flex items-center gap-2 shrink-0 rounded-lg" aria-label="ProviDent, ir al inicio">
                 <BrandLogo class="w-10 h-10 text-primary" />
-                <span class="font-heading text-xl font-bold text-primary tracking-tight">ProviDent</span>
+                <span class="max-[279px]:hidden font-heading text-xl font-bold text-primary tracking-tight">ProviDent</span>
             </RouterLink>
 
             <form class="hidden md:block flex-1 max-w-xl" role="search" @submit.prevent="handleSearch">
@@ -259,7 +259,7 @@ export default {
         </div>
 
         <!-- Menú móvil -->
-        <div v-show="mobileMenuOpen" id="mobile-menu" class="md:hidden border-t border-gray-200 bg-white max-h-[calc(100dvh-4rem)] overflow-y-auto">
+        <div id="mobile-menu" :class="{ hidden: !mobileMenuOpen }" class="md:hidden border-t border-gray-200 bg-white max-h-[calc(100dvh-4rem)] overflow-y-auto">
             <div class="px-4 py-4 space-y-4">
                 <form role="search" @submit.prevent="handleSearch">
                     <label for="mobile-search" class="sr-only">Buscar en el catálogo</label>

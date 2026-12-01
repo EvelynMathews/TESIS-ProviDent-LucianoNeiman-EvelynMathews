@@ -50,7 +50,7 @@ export default {
     <OrganicShapes variant="products" :count="5" />
 
     <div class="max-w-7xl mx-auto px-4 relative z-10">
-      <div class="flex items-end justify-between gap-4 mb-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
         <h2 class="font-heading text-2xl font-bold m-0 text-primary">Productos destacados</h2>
         <RouterLink to="/productos"
           class="shrink-0 font-semibold text-primary-700 hover:underline underline-offset-4">
