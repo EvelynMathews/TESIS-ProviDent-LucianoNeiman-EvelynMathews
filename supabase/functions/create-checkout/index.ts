@@ -9,7 +9,7 @@
 //  5. Crea la preferencia de Checkout Pro y devuelve la URL de pago.
 import { corsHeaders, json, fail } from '../_shared/cors.ts'
 import { adminClient, userFromRequest, round2, APP_FEE_RATE } from '../_shared/orders.ts'
-import { createPreference, checkoutUrl, type PreferenceItem } from '../_shared/mercadopago.ts'
+import { createPreference, expirePreference, checkoutUrl, type PreferenceItem } from '../_shared/mercadopago.ts'
 
 const TYPE_LABELS: Record<string, string> = {
   SUPPLY: 'Insumo',
@@ -140,13 +140,16 @@ Deno.serve(async (req) => {
     // Pedidos anteriores que quedaron sin pagar se cancelan para no acumular pedidos fantasma.
     const { data: stale } = await admin
       .from('orders')
-      .select('id, payments(status, provider_pay_id)')
+      .select('id, payments(status, provider_pay_id, provider_pref_id)')
       .eq('buyer_user_id', user.id)
       .eq('status', 'CREATED')
-    const staleIds = (stale || [])
+    const staleOrders = (stale || [])
       .filter((o: any) => !(o.payments || []).some((p: any) => p.provider_pay_id && p.status !== 'REJECTED'))
-      .map((o: any) => o.id)
+    const staleIds = staleOrders.map((o: any) => o.id)
     if (staleIds.length) {
+      // Si un link no se puede vencer y se paga igual, la base reactiva el pedido
+      const prefs = staleOrders.flatMap((o: any) => o.payments || []).map((p: any) => p.provider_pref_id).filter(Boolean)
+      await Promise.all(prefs.map((id: string) => expirePreference(id).catch(e => console.error('No se pudo vencer la preferencia', id, e))))
       await admin.from('orders').update({ status: 'CANCELED', updated_at: new Date().toISOString() }).in('id', staleIds)
     }
 
@@ -186,7 +189,10 @@ Deno.serve(async (req) => {
       total_days: l.rental.total_days,
       calculated_price: l.rental.calculated_price ?? l.subtotal,
     }))
-    if (rentalRows.length) await admin.from('rental_order_items').insert(rentalRows)
+    if (rentalRows.length) {
+      const { error: rentalError } = await admin.from('rental_order_items').insert(rentalRows)
+      if (rentalError) throw rentalError
+    }
 
     const plasterRows = lines.filter(l => l.product_type === 'PLASTER_SERVICE' && l.plaster?.custom_description).map(l => ({
       order_item_id: l.order_item_id,
@@ -200,7 +206,14 @@ Deno.serve(async (req) => {
       .insert({ order_id: order.id, provider: 'MERCADOPAGO', status: 'PENDING', amount: total, payer_user_id: user.id })
       .select('id')
       .single()
-    if (paymentError) throw paymentError
+    if (paymentError) {
+      await admin.from('orders').update({ status: 'CANCELED' }).eq('id', order.id)
+      // La base valida precio y disponibilidad al crear el pago
+      if (/rental_not_available|rental_past_date|order_price_mismatch/.test(paymentError.message)) {
+        return fail('CART_PROBLEMS', 'Cambió el precio o la disponibilidad de algo de tu carrito. Revisalo e intentá de nuevo.', 409, { problems: [] })
+      }
+      throw paymentError
+    }
 
     const { error: splitsError } = await admin.from('payment_splits').insert(lines.map(l => {
       const fee = round2(l.subtotal * APP_FEE_RATE)

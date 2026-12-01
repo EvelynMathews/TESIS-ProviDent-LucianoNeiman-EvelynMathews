@@ -46,6 +46,14 @@ export function createPreference(body: Record<string, unknown>, idempotencyKey: 
   })
 }
 
+/** Vence una preferencia para que ya no se pueda pagar ese link. */
+export function expirePreference(preferenceId: string) {
+  return mpFetch(`/checkout/preferences/${encodeURIComponent(preferenceId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ expires: true, expiration_date_to: new Date().toISOString() }),
+  })
+}
+
 export function getPayment(paymentId: string | number) {
   return mpFetch(`/v1/payments/${encodeURIComponent(String(paymentId))}`)
 }
