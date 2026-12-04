@@ -2,7 +2,7 @@
 /**
  * Propósito: Detalle de una compra para el comprador.
  * Muestra el estado del pedido, cada producto agrupado por vendedor con su estado de envío,
- * cómo se pagó, a dónde se entrega y cómo contactar a cada vendedor para coordinar el envío.
+ * cómo se pagó, a dónde se entrega y cómo contactar a cada vendedor para coordinar la entrega.
  * Cómo funciona: `getMyOrder` (RPC `get_my_order`) devuelve el pedido solo si es del usuario logueado.
  */
 import { getMyOrder, confirmReceived, FULFILLMENT_LABELS, ORDER_STATUS_LABELS, shortOrderId } from '../services/sales'
@@ -14,6 +14,7 @@ import { showToast } from '../services/toast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { formatMoney, formatDate } from '../services/format'
+import { etaLabel } from '../services/shipping'
 
 const TYPE_LABELS = { SUPPLY: 'Insumo', PROSTHESIS: 'Prótesis', PLASTER_SERVICE: 'Modelado en yeso', RENTAL: 'Alquiler' }
 
@@ -109,6 +110,16 @@ export default {
                 this.confirming = false
                 this.itemToConfirm = null
             }
+        },
+        shippingFor(sellerId) {
+            return (this.order?.shipping || []).filter(s => s.seller_id === sellerId)
+        },
+        hasServices(group) {
+            return group.items.some(i => i.product_type !== 'SUPPLY')
+        },
+        shippingLine(ship) {
+            const name = ship.price || ship.eta_days ? `Envío: ${ship.method}` : ship.method
+            return ship.eta_days ? `${name} · ${etaLabel(ship.eta_days)}` : name
         },
         canConfirm(item) {
             return item.fulfillment_status === 'SHIPPED' && this.order.status !== 'CANCELED'
@@ -206,6 +217,14 @@ export default {
                                 role="vendedor"
                                 :order-label="orderLabel" />
 
+                            <ul v-if="shippingFor(group.seller.id).length || hasServices(group)" class="mb-4 space-y-1 text-sm text-gray-700">
+                                <li v-for="ship in shippingFor(group.seller.id)" :key="ship.method + ship.price" class="flex flex-wrap justify-between gap-x-3">
+                                    <span>{{ shippingLine(ship) }}</span>
+                                    <span class="tabular-nums font-semibold">{{ ship.price ? formatMoney(ship.price) : 'Sin costo' }}</span>
+                                </li>
+                                <li v-if="hasServices(group)" class="text-gray-600">Prótesis, yeso y alquileres: la entrega se coordina con el vendedor.</li>
+                            </ul>
+
                             <ul class="space-y-5">
                                 <li v-for="item in group.items" :key="item.id" class="flex gap-4">
                                     <img :src="thumbs[item.product_id] || '/placeholder-product.svg'" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
@@ -257,8 +276,8 @@ export default {
                         <section class="bg-white rounded-2xl border border-gray-200 p-6" aria-labelledby="summary-title">
                             <h2 id="summary-title" class="font-heading text-lg font-bold text-gray-800 mb-4">Resumen</h2>
                             <dl class="space-y-3 text-gray-700">
-                                <div class="flex justify-between gap-3"><dt>Productos</dt><dd class="m-0 tabular-nums">{{ formatMoney(order.total) }}</dd></div>
-                                <div class="flex justify-between gap-3"><dt>Envío</dt><dd class="m-0 text-sm text-gray-600 text-right">A coordinar con el vendedor</dd></div>
+                                <div class="flex justify-between gap-3"><dt>Productos</dt><dd class="m-0 tabular-nums">{{ formatMoney(order.total - (order.shipping_total || 0)) }}</dd></div>
+                                <div class="flex justify-between gap-3"><dt>Envío</dt><dd class="m-0 tabular-nums">{{ order.shipping_total ? formatMoney(order.shipping_total) : 'Sin costo' }}</dd></div>
                                 <div class="flex justify-between gap-3 pt-3 border-t border-gray-200">
                                     <dt class="font-heading font-bold text-gray-800">Total pagado</dt>
                                     <dd class="m-0 font-heading text-xl font-bold text-gray-900 tabular-nums">{{ formatMoney(order.total) }}</dd>
@@ -280,7 +299,7 @@ export default {
                             <p class="m-0 font-semibold text-gray-800 break-words">{{ order.address.street }}</p>
                             <p class="m-0 text-sm text-gray-600">{{ [order.address.city, order.address.province, order.address.postal_code ? `CP ${order.address.postal_code}` : ''].filter(Boolean).join(' · ') }}</p>
                             <p v-if="order.address.recipient_name" class="m-0 text-sm text-gray-600">Recibe: {{ order.address.recipient_name }}</p>
-                            <p class="mt-3 mb-0 text-sm text-gray-600">Cada vendedor te contacta para acordar el costo y la fecha del envío.</p>
+                            <p class="mt-3 mb-0 text-sm text-gray-600">El envío de los insumos ya está pago. Cada vendedor te avisa cuando lo despacha.</p>
                         </section>
 
                         <p class="text-sm text-gray-600 m-0">

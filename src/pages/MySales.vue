@@ -1,7 +1,7 @@
 <script>
 /**
  * Propósito: "Mis ventas" del vendedor. Lista lo vendido y pagado, con los datos del comprador
- * para coordinar el envío, el avance de cada envío y cuánto le corresponde cobrar.
+ * para coordinar la entrega, el envío cobrado, el avance de cada envío y cuánto le corresponde cobrar.
  * Cómo funciona:
  *  - `getSellerSales` (RPC) trae una fila por producto vendido; acá se agrupan por pedido.
  *  - El vendedor avanza el envío: Pendiente -> Enviado (`updateFulfillment`). La entrega la confirma el comprador.
@@ -64,8 +64,9 @@ export default {
             const list = this.filter === 'ALL' ? this.sales : this.sales.filter(s => s.fulfillment_status === this.filter)
             const map = {}
             for (const s of list) {
-                if (!map[s.order_id]) map[s.order_id] = { id: s.order_id, created_at: s.created_at, buyer: s.buyer, address: s.address, items: [] }
+                if (!map[s.order_id]) map[s.order_id] = { id: s.order_id, created_at: s.created_at, buyer: s.buyer, address: s.address, items: [], shipping: {} }
                 map[s.order_id].items.push(s)
+                if (s.shipping) map[s.order_id].shipping[s.shipping.method] = s.shipping
             }
             return Object.values(map).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         },
@@ -162,7 +163,7 @@ export default {
             <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
                 <div>
                     <h1 class="font-heading text-3xl font-bold text-gray-800 mb-1">Mis ventas</h1>
-                    <p class="text-gray-600 m-0">Coordiná los envíos y seguí lo que te corresponde cobrar.</p>
+                    <p class="text-gray-600 m-0">Despachá tus ventas y seguí lo que te corresponde cobrar.</p>
                 </div>
                 <RouterLink to="/mis-productos" class="text-sm font-semibold text-primary-700 hover:underline">Ver mis publicaciones</RouterLink>
             </div>
@@ -233,6 +234,11 @@ export default {
                                     <template v-if="order.address.recipient_name"> · Recibe {{ order.address.recipient_name }}</template>
                                 </p>
                             </div>
+                            <p v-for="ship in order.shipping" :key="ship.method" class="m-0 text-sm text-gray-700">
+                                <span class="font-semibold">{{ ship.price ? `Envío cobrado: ${ship.method}` : ship.method }}</span>
+                                <template v-if="ship.price"> · {{ formatMoney(ship.price) }}, va entero para vos</template>
+                                <template v-if="ship.eta_days"> · prometido en {{ ship.eta_days }} {{ ship.eta_days === 1 ? 'día hábil' : 'días hábiles' }}</template>
+                            </p>
                             <ContactBlock :name="order.buyer?.name" :phone="order.buyer?.phone"
                                 role="comprador" :order-label="shortOrderId(order.id)" />
                         </div>
@@ -261,6 +267,7 @@ export default {
                                     <dl class="text-sm space-y-1">
                                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Venta</dt><dd class="m-0 tabular-nums text-gray-800">{{ formatMoney(item.gross ?? item.subtotal) }}</dd></div>
                                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Comisión 5%</dt><dd class="m-0 tabular-nums text-gray-800">− {{ formatMoney(item.fee) }}</dd></div>
+                                        <div v-if="Number(item.shipping_amount) > 0" class="flex justify-between gap-3"><dt class="text-gray-600">Envío</dt><dd class="m-0 tabular-nums text-gray-800">+ {{ formatMoney(item.shipping_amount) }}</dd></div>
                                         <div class="flex justify-between gap-3 pt-1 border-t border-gray-100"><dt class="font-semibold text-gray-800">Te queda</dt><dd class="m-0 font-bold tabular-nums text-gray-900">{{ formatMoney(item.net) }}</dd></div>
                                     </dl>
                                     <p class="m-0 text-xs font-medium" :class="payoutStatus(item).cls">{{ payoutStatus(item).label }}</p>

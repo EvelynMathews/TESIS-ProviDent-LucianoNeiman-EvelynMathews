@@ -16,6 +16,7 @@ import {
     loadToothGroups
 } from '../services/products'
 import { supabase } from '../services/supabase'
+import { listMyShippingMethods, setProductShippingMethod, shippingSummary } from '../services/shipping'
 import { emptyForms, missingFields, supplyUnitLabel, SUPPLY_UNITS } from '../components/product-forms/listing-form'
 import SupplyForm from '../components/product-forms/SupplyForm.vue'
 import ProsthesisForm from '../components/product-forms/ProsthesisForm.vue'
@@ -43,7 +44,10 @@ export default {
             loading: true,
             saving: false,
             errorMessage: null,
-            successMessage: null
+            successMessage: null,
+            shippingMethods: [],
+            shippingMethodId: null,
+            originalMethodId: null
         }
     },
     computed: {
@@ -91,6 +95,12 @@ export default {
                 form.price = product.price
                 form.stock = product.stock
                 form.sku = product.sku || ''
+                const [methods, link] = await Promise.all([
+                    listMyShippingMethods(),
+                    supabase.from('product_shipping_methods').select('method_id').eq('product_id', product.id).maybeSingle()
+                ])
+                this.shippingMethods = methods.filter(m => m.active && m.configured)
+                this.shippingMethodId = this.originalMethodId = link.data?.method_id || null
                 if (SUPPLY_UNITS.some(u => u.value === product.unit)) {
                     form.unit = product.unit
                 } else {
@@ -198,6 +208,9 @@ export default {
                 this.saving = true
                 this.errorMessage = null
                 await this.updateListing(this.product.id, this.formType, this.form)
+                if (this.formType === 'supply' && this.shippingMethodId !== this.originalMethodId) {
+                    await setProductShippingMethod(this.product.id, this.shippingMethodId)
+                }
                 this.successMessage = 'Cambios guardados. Volviendo a tus publicaciones…'
                 setTimeout(() => {
                     this.$router.push('/mis-productos')
@@ -210,6 +223,9 @@ export default {
             }
         },
 
+        shippingOptionLabel(method) {
+            return `${method.name} — ${shippingSummary(method)}`
+        },
         showError(message) {
             this.errorMessage = message
         },
@@ -250,8 +266,18 @@ export default {
                     <p class="text-green-800">{{ successMessage }}</p>
                 </div>
 
-                <SupplyForm v-if="formType === 'supply'" :form="form" @invalid="showError" />
-                <ProsthesisForm v-else-if="formType === 'prosthesis'" :form="form" @invalid="showError" />
+                <template v-if="formType === 'supply'">
+                    <SupplyForm :form="form" @invalid="showError" />
+                    <div class="mt-6">
+                        <label for="edit-shipping" class="field-label">Método de envío</label>
+                        <select id="edit-shipping" v-model="shippingMethodId" class="field-input">
+                            <option :value="null">Sin envío: retiro o entrega a coordinar</option>
+                            <option v-for="m in shippingMethods" :key="m.id" :value="m.id">{{ shippingOptionLabel(m) }}</option>
+                        </select>
+                        <p class="field-hint">El comprador paga este envío al comprar, según la provincia de su domicilio. <RouterLink to="/seller-setup" class="font-semibold text-primary-700 hover:underline">Configurar métodos</RouterLink></p>
+                    </div>
+                </template>
+                <ProsthesisForm v-if="formType === 'prosthesis'" :form="form" @invalid="showError" />
                 <PlasterForm v-else-if="formType === 'plaster'" :form="form" @invalid="showError" />
                 <RentalForm v-else-if="formType === 'rental'" :form="form" @invalid="showError" />
 

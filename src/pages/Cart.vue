@@ -215,12 +215,12 @@ export default {
                         </div>
                         <div class="flex justify-between">
                             <dt>Envío</dt>
-                            <dd class="text-sm text-gray-600 m-0 text-right">A coordinar con el vendedor</dd>
+                            <dd class="text-sm text-gray-600 m-0 text-right">Se calcula al elegir el domicilio</dd>
                         </div>
                     </dl>
 
                     <div class="flex justify-between items-baseline mb-6">
-                        <span class="font-heading text-lg font-bold text-gray-800">Total</span>
+                        <span class="font-heading text-lg font-bold text-gray-800">Total sin envío</span>
                         <span class="font-heading text-2xl font-bold text-gray-900 tabular-nums">${{ formatPrice(cartTotal) }}</span>
                     </div>
 

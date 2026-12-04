@@ -11,6 +11,7 @@ import { verifyPayment, getOrderStatus, getPendingOrder, clearPendingOrder } fro
 import { syncCartWithSupabase } from '../services/cart'
 import { clearCatalogCache } from '../services/cache'
 import { formatMoney } from '../services/format'
+import { getMyOrder } from '../services/sales'
 
 const POLL_MS = 6000
 const MAX_POLLS = 20 // ~2 minutos
@@ -42,6 +43,7 @@ export default {
         return {
             state: 'checking', // checking | approved | pending | unpaid | rejected | canceled | refund | not-found | error
             result: null,
+            shippingTotal: null,
             orderId: null,
             resumeUrl: null,
             polls: 0,
@@ -60,6 +62,10 @@ export default {
         },
         pendingReason() {
             return PENDING_REASONS[this.result?.status_detail] || 'Mercado Pago todavía no confirmó el pago. Te avisamos apenas se acredite.'
+        },
+        shippingLabel() {
+            if (this.shippingTotal === null) return 'Incluido en el total'
+            return this.shippingTotal ? formatMoney(this.shippingTotal) : 'Sin costo'
         },
         heading() {
             return {
@@ -106,6 +112,7 @@ export default {
             }
             if (r.order_status === 'PAID' || r.payment_status === 'APPROVED') {
                 this.state = 'approved'
+                getMyOrder(this.orderId).then(o => { this.shippingTotal = Number(o?.shipping_total) || 0 }).catch(() => {})
                 clearPendingOrder()
                 clearCatalogCache()
                 syncCartWithSupabase() // el servidor ya quitó lo comprado del carrito
@@ -197,11 +204,11 @@ export default {
 
                 <!-- Aprobado -->
                 <template v-else-if="state === 'approved'">
-                    <p class="text-gray-600 mb-6">Le avisamos a los vendedores. Te van a contactar para coordinar el envío.</p>
+                    <p class="text-gray-600 mb-6">Le avisamos a los vendedores. Te van a avisar cuando despachen tu pedido.</p>
                     <dl class="text-left bg-gray-50 rounded-xl p-4 mb-6 space-y-2 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Pedido</dt><dd class="m-0 font-semibold text-gray-800 tabular-nums">#{{ shortOrder }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Total pagado</dt><dd class="m-0 font-semibold text-gray-800 tabular-nums">{{ totalLabel }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-600">Envío</dt><dd class="m-0 text-gray-800">A coordinar con el vendedor</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-600">Envío</dt><dd class="m-0 text-gray-800 tabular-nums">{{ shippingLabel }}</dd></div>
                     </dl>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
                         <RouterLink :to="`/mis-compras/${orderId}`" class="btn-primary">Ver detalle de la compra</RouterLink>

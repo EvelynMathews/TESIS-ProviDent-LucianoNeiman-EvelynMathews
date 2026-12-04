@@ -429,6 +429,7 @@ export default {
                         <ShippingIcon icon="truck" class="w-4 h-4 text-primary" />
                         Método de envío para este producto *
                     </label>
+                    <p class="field-hint mt-0 mb-2">El comprador lo paga al comprar, según la provincia de su domicilio. El monto va entero para vos.</p>
                     <div class="flex flex-col sm:flex-row gap-3">
                         <select v-if="shippingMethods.length" id="supply-shipping" v-model="forms.supply.shippingMethodId"
                             class="field-input flex-1">
@@ -529,7 +530,7 @@ export default {
 
             <PhonePromptModal v-if="askPhone"
                 title="Cargá tu teléfono para publicar"
-                message="Lo necesitan los compradores de esta publicación para coordinar el envío cuando paguen. Solo lo ven ellos, y solo para esa compra."
+                message="Lo necesitan los compradores de esta publicación para coordinar la entrega cuando paguen. Solo lo ven ellos, y solo para esa compra."
                 submit-text="Guardar y publicar"
                 :initial-phone="userPhone"
                 @saved="onPhoneSaved"

@@ -114,7 +114,7 @@ export default {
         <div class="page-header">
             <div>
                 <h1 class="page-title">Liquidaciones</h1>
-                <p class="page-subtitle">Transferí a cada vendedor lo de sus ventas entregadas (ya descontada la comisión del 5%).</p>
+                <p class="page-subtitle">Transferí a cada vendedor lo de sus ventas entregadas: productos menos la comisión del 5%, más el envío cobrado.</p>
             </div>
         </div>
 

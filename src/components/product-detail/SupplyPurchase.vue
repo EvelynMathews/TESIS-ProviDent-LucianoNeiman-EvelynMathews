@@ -1,5 +1,6 @@
 <script>
 import { formatPrice } from '../../services/format'
+import { getProductShipping, etaLabel } from '../../services/shipping'
 
 export default {
   name: 'SupplyPurchase',
@@ -10,7 +11,8 @@ export default {
   emits: ['add-to-cart'],
   data() {
     return {
-      quantity: 1
+      quantity: 1,
+      shipping: null
     }
   },
   computed: {
@@ -19,9 +21,24 @@ export default {
     },
     totalPrice() {
       return this.product.price * this.quantity
+    },
+    shippingPrice() {
+      const s = this.shipping
+      if (!s) return ''
+      if (Number(s.min_price) === Number(s.max_price)) return Number(s.min_price) ? `$${formatPrice(s.min_price)}` : 'Sin costo'
+      return `Desde $${formatPrice(s.min_price)}`
+    },
+    shippingCoverage() {
+      const s = this.shipping
+      if (!s) return ''
+      return s.all_country ? 'a todo el país' : `a ${s.provinces} ${s.provinces === 1 ? 'provincia' : 'provincias'}`
     }
   },
+  async mounted() {
+    this.shipping = await getProductShipping(this.product.id)
+  },
   methods: {
+    etaLabel,
     formatPrice,
     increaseQuantity() {
       if (this.quantity < this.product.stock) {
@@ -70,6 +87,14 @@ export default {
       <p class="text-lg text-gray-700">
         Total: <span class="font-bold text-2xl text-gray-900 tabular-nums">${{ formatPrice(totalPrice) }}</span>
       </p>
+    </div>
+
+    <div class="mb-6 p-3 rounded-lg bg-gray-50 text-sm text-gray-700">
+      <template v-if="shipping">
+        <p class="m-0 font-semibold text-gray-800">Envío: {{ shipping.method }} · {{ shippingPrice }}</p>
+        <p class="m-0">Llega {{ shippingCoverage }}<template v-if="shipping.max_eta"> · {{ etaLabel(shipping.max_eta) }}</template>. El costo exacto se calcula en el checkout según tu domicilio.</p>
+      </template>
+      <p v-else class="m-0">Retiro o entrega a coordinar con el vendedor, sin costo de envío.</p>
     </div>
 
     <button @click="$emit('add-to-cart')" type="button" :disabled="adding"

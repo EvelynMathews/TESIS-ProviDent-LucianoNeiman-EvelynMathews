@@ -16,7 +16,9 @@ import { subscribeToAuthStateChanges } from '../services/auth'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import AddressForm from '../components/AddressForm.vue'
 import PhonePromptModal from '../components/PhonePromptModal.vue'
+import ShippingIcon from '../components/ShippingIcon.vue'
 import { formatPrice, formatDate } from '../services/format'
+import { quoteMyShipping, etaLabel } from '../services/shipping'
 
 const TYPE_LABELS = {
     SUPPLY: 'Insumo',
@@ -27,7 +29,7 @@ const TYPE_LABELS = {
 
 export default {
     name: 'Checkout',
-    components: { LoadingSpinner, AddressForm, PhonePromptModal },
+    components: { LoadingSpinner, AddressForm, PhonePromptModal, ShippingIcon },
     data() {
         return {
             loading: true,
@@ -35,6 +37,9 @@ export default {
             addresses: [],
             provinces: [],
             selectedAddressId: null,
+            shipping: [],
+            shippingLoading: false,
+            shippingError: '',
             showAddressForm: false,
             paying: false,
             payError: '',
@@ -53,6 +58,18 @@ export default {
         },
         total() {
             return getCartTotal()
+        },
+        shippingTotal() {
+            return this.shipping.reduce((sum, g) => sum + g.price, 0)
+        },
+        grandTotal() {
+            return this.total + this.shippingTotal
+        },
+        shippingReady() {
+            return !this.shippingLoading && !this.shippingError && !!this.selectedAddressId
+        },
+        uncovered() {
+            return this.shipping.filter(g => !g.covered)
         },
         itemCount() {
             return this.cartItems.reduce((n, i) => n + (i.quantity || 0), 0)
@@ -73,23 +90,55 @@ export default {
         },
         problemsByProduct() {
             const own = this.ownItems.map(i => [i.product_id, 'Es una publicación tuya: quitala del carrito para pagar'])
-            return Object.fromEntries([...own, ...this.problems.map(p => [p.product_id, p.reason])])
+            const noShipping = this.uncovered.flatMap(g => g.product_ids.map(id => [id, 'El vendedor no hace envíos a la provincia de este domicilio']))
+            return Object.fromEntries([...own, ...noShipping, ...this.problems.map(p => [p.product_id, p.reason])])
         },
         canPay() {
             return !this.paying && this.cartItems.length > 0 && !!this.selectedAddressId && !this.showAddressForm && !this.ownItems.length
+                && this.shippingReady && !this.uncovered.length
         },
         payHint() {
             if (this.ownItems.length) return 'Tu carrito tiene publicaciones tuyas. Quitalas para poder pagar.'
             if (!this.selectedAddressId) return 'Elegí o agregá un domicilio de entrega para continuar.'
             if (this.showAddressForm) return 'Guardá el domicilio para continuar.'
+            if (this.shippingLoading) return 'Calculando el envío…'
+            if (this.shippingError) return this.shippingError
+            if (this.uncovered.length) return 'Algunos productos no se envían a este domicilio. Elegí otro o quitalos del carrito.'
             return ''
         }
+    },
+    watch: {
+        selectedAddressId: 'loadShipping',
+        cartItems: 'loadShipping'
     },
     methods: {
         formatPrice,
         formatDate,
         typeLabel(type) {
             return TYPE_LABELS[type] || ''
+        },
+        etaLabel,
+        shippingFor(sellerId) {
+            return this.shipping.filter(g => g.seller_id === sellerId)
+        },
+        hasServices(group) {
+            return group.items.some(i => i.product_type !== 'SUPPLY')
+        },
+        async loadShipping() {
+            this.shipping = []
+            this.shippingError = ''
+            if (!this.selectedAddressId) return
+            const addressId = this.selectedAddressId
+            this.shippingLoading = true
+            try {
+                const result = await quoteMyShipping(addressId)
+                if (addressId === this.selectedAddressId) this.shipping = result
+            } catch (e) {
+                console.error('Error calculando el envío', e)
+                if (addressId === this.selectedAddressId) this.shippingError = 'No pudimos calcular el envío. Probá de nuevo.'
+            } finally {
+                if (addressId === this.selectedAddressId) this.shippingLoading = false
+            }
         },
         addressLine(a) {
             return [a.city, a.province_name, a.postal_code ? `CP ${a.postal_code}` : ''].filter(Boolean).join(' · ')
@@ -246,7 +295,7 @@ export default {
                             <svg class="w-5 h-5 flex-shrink-0 text-secondary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10h10zm0 0h5l3-4V9a1 1 0 00-1-1h-4v8M6.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
                             </svg>
-                            <span>El envío se coordina con cada vendedor después del pago. Te van a contactar para acordar costo y fecha.</span>
+                            <span>El envío de los insumos se calcula según la provincia del domicilio y se paga junto con la compra.</span>
                         </p>
                     </section>
 
@@ -280,6 +329,22 @@ export default {
                                         <p class="font-bold text-gray-900 tabular-nums m-0 whitespace-nowrap">${{ formatPrice(item.price * item.quantity) }}</p>
                                     </li>
                                 </ul>
+                                <ul class="mt-2 space-y-1 text-sm">
+                                    <li v-for="ship in shippingFor(group.sellerId)" :key="ship.method_id || 'retiro'"
+                                        class="flex flex-wrap items-baseline justify-between gap-x-3 px-1"
+                                        :class="ship.covered ? 'text-gray-700' : 'text-red-800 font-semibold'">
+                                        <span>
+                                            <ShippingIcon icon="truck" class="inline w-4 h-4 mr-1 text-primary align-[-2px]" />
+                                            {{ ship.method_id ? `Envío: ${ship.method_name}` : 'Retiro / a coordinar con el vendedor' }}
+                                            <span v-if="ship.covered && ship.eta_days" class="text-gray-600"> · {{ etaLabel(ship.eta_days) }}</span>
+                                            <span v-if="!ship.covered"> · no llega a la provincia de este domicilio</span>
+                                        </span>
+                                        <span v-if="ship.covered" class="tabular-nums font-semibold">{{ ship.price ? `$${formatPrice(ship.price)}` : 'Sin costo' }}</span>
+                                    </li>
+                                    <li v-if="hasServices(group)" class="px-1 text-gray-600">
+                                        Prótesis, yeso y alquileres: la entrega se coordina con el vendedor después del pago.
+                                    </li>
+                                </ul>
                             </div>
                         </div>
                     </section>
@@ -298,13 +363,15 @@ export default {
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt>Envío</dt>
-                            <dd class="text-sm text-gray-600 m-0 text-right">A coordinar con el vendedor</dd>
+                            <dd v-if="shippingLoading" class="text-sm text-gray-600 m-0 text-right">Calculando…</dd>
+                            <dd v-else-if="!selectedAddressId" class="text-sm text-gray-600 m-0 text-right">Elegí un domicilio</dd>
+                            <dd v-else class="tabular-nums m-0">{{ shippingTotal ? `$${formatPrice(shippingTotal)}` : 'Sin costo' }}</dd>
                         </div>
                     </dl>
 
                     <div class="flex justify-between items-baseline mb-6">
                         <span class="font-heading text-lg font-bold text-gray-800">Total a pagar</span>
-                        <span class="font-heading text-2xl font-bold text-gray-900 tabular-nums">${{ formatPrice(total) }}</span>
+                        <span class="font-heading text-2xl font-bold text-gray-900 tabular-nums">${{ formatPrice(grandTotal) }}</span>
                     </div>
 
                     <div v-if="payError" ref="payErrorBox" tabindex="-1" class="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 outline-none" role="alert">
@@ -348,7 +415,7 @@ export default {
 
         <PhonePromptModal v-if="askPhone"
             title="Cargá tu teléfono para pagar"
-            message="Cuando se confirme el pago, los vendedores necesitan tu número para coordinar el envío. Solo lo ven ellos, y solo para esta compra."
+            message="Cuando se confirme el pago, los vendedores necesitan tu número para coordinar la entrega. Solo lo ven ellos, y solo para esta compra."
             submit-text="Guardar y continuar"
             :initial-phone="userPhone"
             @saved="onPhoneSaved"

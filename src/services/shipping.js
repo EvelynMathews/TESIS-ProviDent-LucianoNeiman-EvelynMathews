@@ -159,6 +159,34 @@ export async function deleteShippingMethod(id) {
   if (!data?.length) throw new Error('No tenés permiso para eliminar este método.')
 }
 
+/** Envío del carrito al domicilio elegido: uno por vendedor y método. Lo calcula la base. */
+export async function quoteMyShipping(addressId) {
+  const { data, error } = await supabase.rpc('quote_my_shipping', { p_address_id: addressId })
+  if (error) throw error
+  return (data || []).map(g => ({ ...g, price: Number(g.price) }))
+}
+
+/** Resumen del envío de un insumo para su detalle (null si no tiene método). */
+export async function getProductShipping(productId) {
+  const { data, error } = await supabase.rpc('get_product_shipping', { p_product_id: productId })
+  if (error) return null
+  return data
+}
+
+/** Cambia el método de envío de un insumo propio. */
+export async function setProductShippingMethod(productId, methodId) {
+  const { error: delError } = await supabase.from('product_shipping_methods').delete().eq('product_id', productId)
+  if (delError) throw delError
+  if (!methodId) return
+  const { error } = await supabase.from('product_shipping_methods').insert({ product_id: productId, method_id: methodId })
+  if (error) throw error
+}
+
+export function etaLabel(days) {
+  if (!days) return ''
+  return days === 1 ? 'llega en 1 día hábil' : `llega en ${days} días hábiles`
+}
+
 export function formatShippingPrice(price) {
   if (price === null || price === undefined) return 'Sin precio'
   if (Number(price) === 0) return 'Gratis'

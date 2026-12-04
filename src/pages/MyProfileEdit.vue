@@ -216,7 +216,7 @@ export default {
                                 <input id="phone" v-model="formData.phone" type="tel" autocomplete="tel"
                                     inputmode="tel" placeholder="+5491123456789" class="field-input"
                                     :aria-invalid="!!phoneError" aria-describedby="phone-hint phone-error" />
-                                <p id="phone-hint" class="field-hint">Formato internacional, con el signo +. Se lo compartimos solo con quien compró o te vendió para coordinar el envío.</p>
+                                <p id="phone-hint" class="field-hint">Formato internacional, con el signo +. Se lo compartimos solo con quien compró o te vendió para coordinar la entrega.</p>
                                 <p v-if="phoneError" id="phone-error" class="field-error" role="alert">{{ phoneError }}</p>
                             </div>
                         </div>

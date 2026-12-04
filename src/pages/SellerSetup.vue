@@ -299,7 +299,7 @@ export default {
           <div class="flex items-start justify-between gap-4 mb-4">
             <div>
               <h2 class="text-lg font-semibold text-gray-800 mb-1">3. Métodos de envío</h2>
-              <p class="text-sm text-gray-600 m-0">Definí cuánto cuesta, cuánto tarda y a qué provincias llega cada envío.</p>
+              <p class="text-sm text-gray-600 m-0">Definí cuánto cuesta, cuánto tarda y a qué provincias llega cada envío. El comprador lo paga al comprar y te lo transferimos entero.</p>
             </div>
             <span v-if="hasShipping" class="text-sm font-semibold text-secondary-800 whitespace-nowrap inline-flex items-center gap-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>Listo</span>
           </div>
@@ -407,7 +407,7 @@ export default {
 
     <PhonePromptModal v-if="askPhone"
       title="Cargá tu teléfono de contacto"
-      message="Los compradores lo van a necesitar para coordinar el envío cuando paguen. Solo lo ven ellos, y solo para esa compra."
+      message="Los compradores lo van a necesitar para coordinar la entrega cuando paguen. Solo lo ven ellos, y solo para esa compra."
       submit-text="Guardar y activar"
       :initial-phone="userPhone"
       @saved="onPhoneSaved"
