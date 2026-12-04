@@ -214,6 +214,7 @@ export default {
                             <ContactBlock v-if="canShowContact()" class="mb-4"
                                 :name="group.seller.name"
                                 :phone="group.seller.phone"
+                                :email="group.seller.email"
                                 role="vendedor"
                                 :order-label="orderLabel" />
 

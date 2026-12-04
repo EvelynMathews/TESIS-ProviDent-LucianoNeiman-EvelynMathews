@@ -239,7 +239,7 @@ export default {
                                 <template v-if="ship.price"> · {{ formatMoney(ship.price) }}, va entero para vos</template>
                                 <template v-if="ship.eta_days"> · prometido en {{ ship.eta_days }} {{ ship.eta_days === 1 ? 'día hábil' : 'días hábiles' }}</template>
                             </p>
-                            <ContactBlock :name="order.buyer?.name" :phone="order.buyer?.phone"
+                            <ContactBlock :name="order.buyer?.name" :phone="order.buyer?.phone" :email="order.buyer?.email"
                                 role="comprador" :order-label="shortOrderId(order.id)" />
                         </div>
 

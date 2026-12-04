@@ -1,8 +1,8 @@
 <script>
 /**
  * Bloque de contacto directo para una orden pagada.
- * Muestra el nombre y el teléfono de la contraparte (comprador o vendedor), con acciones rápidas:
- * WhatsApp, llamar y copiar. El backend solo devuelve el teléfono cuando la orden está en un
+ * Muestra el nombre, el teléfono y el email de la contraparte (comprador o vendedor), con acciones rápidas:
+ * WhatsApp, llamar, enviar email y copiar. El backend solo devuelve el teléfono cuando la orden está en un
  * estado permitido y quien pide es el comprador o el vendedor; acá solo rendereamos lo que recibimos.
  */
 import { showToast } from '../services/toast'
@@ -12,6 +12,7 @@ export default {
     props: {
         name: { type: String, default: '' },
         phone: { type: String, default: '' },
+        email: { type: String, default: '' },
         role: { type: String, default: 'contraparte' }, // 'vendedor' | 'comprador'
         orderLabel: { type: String, default: '' },
     },
@@ -33,17 +34,23 @@ export default {
         phoneDisplay() {
             return this.phone || ''
         },
+        mailUrl() {
+            if (!this.email) return ''
+            const subject = this.orderLabel ? `Pedido ${this.orderLabel} de ProviDent` : 'Pedido de ProviDent'
+            return `mailto:${this.email}?subject=${encodeURIComponent(subject)}`
+        },
         missingMessage() {
-            if (this.role === 'vendedor') return 'El vendedor todavía no cargó su teléfono. Mientras tanto podés escribirle por email.'
-            if (this.role === 'comprador') return 'El comprador todavía no cargó su teléfono. Mientras tanto podés escribirle por email.'
-            return 'Todavía no hay un teléfono cargado.'
+            const who = this.role === 'vendedor' ? 'El vendedor' : (this.role === 'comprador' ? 'El comprador' : 'Esta persona')
+            return this.email
+                ? `${who} todavía no cargó su teléfono. Mientras tanto podés escribirle por email.`
+                : `${who} todavía no cargó su teléfono.`
         }
     },
     methods: {
-        async copyPhone() {
+        async copy(text, label) {
             try {
-                await navigator.clipboard.writeText(this.phone)
-                showToast('Teléfono copiado')
+                await navigator.clipboard.writeText(text)
+                showToast(`${label} copiado`)
             } catch {
                 showToast('No pudimos copiar. Copialo a mano.', 'error')
             }
@@ -75,7 +82,7 @@ export default {
                     </svg>
                     Llamar
                 </a>
-                <button type="button" @click="copyPhone"
+                <button type="button" @click="copy(phone, 'Teléfono')"
                     class="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-white transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -84,9 +91,25 @@ export default {
                 </button>
             </div>
 
-            <p class="m-0 mt-3 text-xs text-gray-600">Usá este contacto solo para coordinar esta compra.</p>
         </template>
 
         <p v-else class="m-0 mt-2 text-sm text-gray-600">{{ missingMessage }}</p>
+
+        <div v-if="email" class="mt-3 flex flex-wrap items-center gap-2">
+            <a :href="mailUrl"
+                class="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border-2 border-primary text-primary hover:bg-primary-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Enviar email
+            </a>
+            <button type="button" @click="copy(email, 'Email')"
+                class="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-white transition max-w-full">
+                <span class="truncate">{{ email }}</span>
+                <span class="sr-only">(copiar)</span>
+            </button>
+        </div>
+
+        <p v-if="hasPhone || email" class="m-0 mt-3 text-xs text-gray-600">Usá este contacto solo para coordinar esta compra.</p>
     </div>
 </template>
