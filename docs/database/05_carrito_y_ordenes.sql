@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
     shipping_address_id uuid NOT NULL,
-    billing_address_id uuid NOT NULL
+    billing_address_id uuid NOT NULL,
+    buyer_phone_snapshot text
 );
 
 CREATE TABLE IF NOT EXISTS public.order_items (
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
     fulfillment_status text DEFAULT 'PENDING'::text NOT NULL,
     shipped_at timestamp with time zone,
     delivered_at timestamp with time zone,
+    seller_phone_snapshot text,
     CONSTRAINT order_items_fulfillment_status_check CHECK ((fulfillment_status = ANY (ARRAY['PENDING'::text, 'SHIPPED'::text, 'DELIVERED'::text])))
 );
 

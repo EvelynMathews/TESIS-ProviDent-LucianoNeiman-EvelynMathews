@@ -182,8 +182,15 @@ CREATE OR REPLACE FUNCTION private.get_my_order(p_order_id uuid) RETURNS jsonb
                              FROM public.rental_order_items r WHERE r.order_item_id = oi.id),
                   'plaster_description', (SELECT ps.custom_description FROM public.plaster_service_order_items ps
                                           WHERE ps.order_item_id = oi.id),
-                  'seller', jsonb_build_object('id', p.owner_user_id,
-                              'name', trim(su.first_name || ' ' || su.last_name), 'email', su.email)
+                  'seller', jsonb_build_object(
+                              'id', p.owner_user_id,
+                              'name', trim(su.first_name || ' ' || su.last_name),
+                              'email', su.email,
+                              'phone', CASE
+                                WHEN o.status::text IN ('PAID','FULFILLING','SHIPPED','DELIVERED','COMPLETED')
+                                  THEN COALESCE(su.phone, oi.seller_phone_snapshot)
+                                ELSE NULL
+                              END)
                 ) ORDER BY su.first_name, oi.id), '[]'::jsonb)
               FROM public.order_items oi
               JOIN public.products p ON p.id = oi.product_id
@@ -221,7 +228,10 @@ CREATE OR REPLACE FUNCTION private.get_seller_sales() RETURNS jsonb
                    FROM public.rental_order_items r WHERE r.order_item_id = oi.id),
         'plaster_description', (SELECT ps.custom_description FROM public.plaster_service_order_items ps
                                 WHERE ps.order_item_id = oi.id),
-        'buyer', jsonb_build_object('name', trim(u.first_name || ' ' || u.last_name), 'email', u.email),
+        'buyer', jsonb_build_object(
+                   'name', trim(u.first_name || ' ' || u.last_name),
+                   'email', u.email,
+                   'phone', COALESCE(u.phone, o.buyer_phone_snapshot)),
         'address', (SELECT jsonb_build_object('street', a.street, 'city', a.city, 'postal_code', a.postal_code,
                       'province', pr.name, 'recipient_name', a.recipient_name)
                     FROM public.addresses a LEFT JOIN public.provinces pr ON pr.id = a.province_id
@@ -895,13 +905,24 @@ BEGIN
     LEFT JOIN public.rental_order_items r ON r.order_item_id = oi.id
    WHERE oi.order_id = NEW.order_id;
 
-  -- Sin disponibilidad: queda cancelado con el pago aprobado, para devolverlo
   IF NOT v_ok THEN
     UPDATE public.orders SET status = 'CANCELED', updated_at = now() WHERE id = NEW.order_id AND status = 'CREATED';
     RETURN NULL;
   END IF;
 
-  UPDATE public.orders SET status = 'PAID', updated_at = now() WHERE id = NEW.order_id;
+  UPDATE public.orders o
+     SET status = 'PAID',
+         updated_at = now(),
+         buyer_phone_snapshot = COALESCE(o.buyer_phone_snapshot, (SELECT u.phone FROM public.users u WHERE u.id = o.buyer_user_id))
+   WHERE o.id = NEW.order_id;
+
+  UPDATE public.order_items oi
+     SET seller_phone_snapshot = COALESCE(oi.seller_phone_snapshot, u.phone)
+    FROM public.products p, public.users u
+   WHERE oi.order_id = NEW.order_id
+     AND p.id = oi.product_id
+     AND u.id = p.owner_user_id;
+
   UPDATE public.supply_products s SET stock_qty = s.stock_qty - oi.quantity
     FROM public.order_items oi
    WHERE oi.order_id = NEW.order_id AND oi.product_id = s.product_id AND s.stock_qty IS NOT NULL;

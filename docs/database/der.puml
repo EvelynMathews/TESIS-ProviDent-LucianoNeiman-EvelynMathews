@@ -19,6 +19,7 @@ package "Usuarios & Roles" #E8F0FE {
     first_name : TEXT NOT NULL
     last_name  : TEXT NOT NULL
     email      : TEXT <<UNIQUE>>
+    phone : TEXT            ' E.164, opcional
     is_active  : BOOLEAN NOT NULL = TRUE   ' FALSE = dado de baja por un admin
     created_at : TIMESTAMPTZ = now()
   }
@@ -405,6 +406,7 @@ package "Carrito & Órdenes" #FDEEF4 {
     billing_address_id  : UUID NOT NULL <<FK>> ' -> addresses.id
     status : ENUM(order_status) NOT NULL = 'CREATED'  ' CREATED | PAID | FULFILLING | SHIPPED | DELIVERED | COMPLETED | CANCELED
     total_amount : NUMERIC(12,2) NOT NULL
+    buyer_phone_snapshot : TEXT   ' teléfono del comprador al pagar
     created_at : TIMESTAMPTZ = now()
     updated_at : TIMESTAMPTZ = now()
   }
@@ -424,6 +426,7 @@ package "Carrito & Órdenes" #FDEEF4 {
     fulfillment_status : TEXT = 'PENDING'   ' PENDING | SHIPPED | DELIVERED
     shipped_at : TIMESTAMPTZ
     delivered_at : TIMESTAMPTZ
+    seller_phone_snapshot : TEXT  ' teléfono del vendedor al pagar
   }
   orders ||--|{ order_items
   products ||--o{ order_items

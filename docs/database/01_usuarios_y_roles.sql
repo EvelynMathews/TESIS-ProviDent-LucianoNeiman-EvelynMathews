@@ -100,7 +100,9 @@ CREATE TABLE IF NOT EXISTS public.users (
     email text,
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
-    CONSTRAINT users_names_not_empty CHECK (((length(TRIM(BOTH FROM first_name)) > 0) AND (length(TRIM(BOTH FROM last_name)) > 0)))
+    phone text,
+    CONSTRAINT users_names_not_empty CHECK (((length(TRIM(BOTH FROM first_name)) > 0) AND (length(TRIM(BOTH FROM last_name)) > 0))),
+    CONSTRAINT users_phone_e164_check CHECK (((phone IS NULL) OR (phone ~ '^\+[1-9]\d{6,14}$'::text)))
 );
 
 CREATE TABLE IF NOT EXISTS public.user_profiles (

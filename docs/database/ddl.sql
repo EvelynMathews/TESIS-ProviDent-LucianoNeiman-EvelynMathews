@@ -163,6 +163,7 @@ CREATE TABLE public.order_items (
     fulfillment_status text DEFAULT 'PENDING'::text NOT NULL,
     shipped_at timestamp with time zone,
     delivered_at timestamp with time zone,
+    seller_phone_snapshot text,
     CONSTRAINT order_items_fulfillment_status_check CHECK ((fulfillment_status = ANY (ARRAY['PENDING'::text, 'SHIPPED'::text, 'DELIVERED'::text])))
 );
 
@@ -174,7 +175,8 @@ CREATE TABLE public.orders (
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
     shipping_address_id uuid NOT NULL,
-    billing_address_id uuid NOT NULL
+    billing_address_id uuid NOT NULL,
+    buyer_phone_snapshot text
 );
 
 CREATE TABLE public.payment_accounts (
@@ -478,7 +480,9 @@ CREATE TABLE public.users (
     email text,
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
-    CONSTRAINT users_names_not_empty CHECK (((length(TRIM(BOTH FROM first_name)) > 0) AND (length(TRIM(BOTH FROM last_name)) > 0)))
+    phone text,
+    CONSTRAINT users_names_not_empty CHECK (((length(TRIM(BOTH FROM first_name)) > 0) AND (length(TRIM(BOTH FROM last_name)) > 0))),
+    CONSTRAINT users_phone_e164_check CHECK (((phone IS NULL) OR (phone ~ '^\+[1-9]\d{6,14}$'::text)))
 );
 
 CREATE TABLE public.work_type_tooth_group_combinations (
