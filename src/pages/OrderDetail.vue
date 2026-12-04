@@ -9,6 +9,7 @@ import { getMyOrder, confirmReceived, FULFILLMENT_LABELS, ORDER_STATUS_LABELS, s
 import { getProductThumbnails } from '../services/products'
 import { getMyRatings } from '../services/ratings'
 import OrderItemRating from '../components/OrderItemRating.vue'
+import ContactBlock from '../components/ContactBlock.vue'
 import { showToast } from '../services/toast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
@@ -35,7 +36,7 @@ const PAYMENT_STATUS = {
 
 export default {
     name: 'OrderDetail',
-    components: { LoadingSpinner, ConfirmModal, OrderItemRating },
+    components: { LoadingSpinner, ConfirmModal, OrderItemRating, ContactBlock },
     data() {
         return {
             order: null,
@@ -115,9 +116,8 @@ export default {
         canRate(item) {
             return item.fulfillment_status === 'DELIVERED' && this.order.payment?.status === 'APPROVED'
         },
-        contactLink(group) {
-            const subject = encodeURIComponent(`Pedido ${this.orderLabel} en ProviDent`)
-            return `mailto:${group.seller.email}?subject=${subject}`
+        canShowContact() {
+            return ['PAID', 'FULFILLING', 'SHIPPED', 'DELIVERED', 'COMPLETED'].includes(this.order?.status)
         },
         piecesLabel(item) {
             const opt = item.options
@@ -198,12 +198,13 @@ export default {
                                     Vendido por
                                     <RouterLink :to="`/usuario/${group.seller.id}`" class="font-semibold text-gray-900 hover:underline">{{ group.seller.name }}</RouterLink>
                                 </p>
-                                <a v-if="group.seller.email" :href="contactLink(group)"
-                                    class="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                    Contactar al vendedor
-                                </a>
                             </div>
+
+                            <ContactBlock v-if="canShowContact()" class="mb-4"
+                                :name="group.seller.name"
+                                :phone="group.seller.phone"
+                                role="vendedor"
+                                :order-label="orderLabel" />
 
                             <ul class="space-y-5">
                                 <li v-for="item in group.items" :key="item.id" class="flex gap-4">

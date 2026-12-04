@@ -43,6 +43,10 @@ export async function getUserProfileById(id) {
     // Perfil inexistente (ej. enlace viejo): lo informa quien llama, no es un error de red
     if (!profileData) return null
 
+    // El teléfono vive en users y RLS solo deja al dueño leerlo. Si lo pide otro usuario, devuelve null.
+    const { data: ownRow } = await supabase.from('users').select('phone').eq('id', id).maybeSingle()
+    const phone = ownRow?.phone || ''
+
     const username = `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim() || 'Usuario'
 
     // El bucket de avatares es privado: se usa URL firmada (la URL pública devuelve 400)
@@ -60,7 +64,21 @@ export async function getUserProfileById(id) {
         avatar_url: avatarUrl,
         bio: profileData.bio || '',
         location: profileData.location || '',
+        phone: phone,
     }
+}
+
+const E164_RE = /^\+[1-9]\d{6,14}$/
+
+export function normalizePhone(raw) {
+    if (!raw) return ''
+    const trimmed = String(raw).replace(/[^\d+]/g, '')
+    if (!trimmed) return ''
+    return trimmed.startsWith('+') ? trimmed : `+${trimmed}`
+}
+
+export function isValidPhone(raw) {
+    return E164_RE.test(normalizePhone(raw))
 }
 
 /**
@@ -74,6 +92,13 @@ export async function updateUserData(userId, data) {
     // Campos de la tabla users
     if (data.first_name !== undefined) usersData.first_name = data.first_name
     if (data.last_name !== undefined) usersData.last_name = data.last_name
+    if (data.phone !== undefined) {
+        const normalized = normalizePhone(data.phone)
+        if (normalized && !isValidPhone(normalized)) {
+            throw new Error('El teléfono debe estar en formato internacional, por ejemplo +5491123456789.')
+        }
+        usersData.phone = normalized || null
+    }
 
     // Campos de la tabla user_profiles
     if (data.bio !== undefined) profilesData.bio = data.bio

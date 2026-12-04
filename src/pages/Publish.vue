@@ -9,6 +9,7 @@
 import { createSupplyProduct, createProsthesisProduct, createPlasterServiceProduct, createRentalProduct } from '../services/products'
 import { listMyShippingMethods, shippingSummary } from '../services/shipping'
 import { isCurrentUserSeller } from '../services/sellers'
+import { subscribeToAuthStateChanges } from '../services/auth'
 import { emptyForms, missingFields, supplyUnitLabel } from '../components/product-forms/listing-form'
 import SupplyForm from '../components/product-forms/SupplyForm.vue'
 import ProsthesisForm from '../components/product-forms/ProsthesisForm.vue'
@@ -17,6 +18,7 @@ import RentalForm from '../components/product-forms/RentalForm.vue'
 import ListingPreview from '../components/product-forms/ListingPreview.vue'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
+import PhonePromptModal from '../components/PhonePromptModal.vue'
 
 const FORM_HEADERS = {
     supply: { title: 'Datos del Producto', subtitle: 'Completá la información de tu producto', box: 'bg-primary-50', text: 'text-primary' },
@@ -41,7 +43,7 @@ function newForms() {
 
 export default {
     name: 'Publish',
-    components: { SupplyForm, ProsthesisForm, PlasterForm, RentalForm, ListingPreview, ShippingMethodModal, ShippingIcon },
+    components: { SupplyForm, ProsthesisForm, PlasterForm, RentalForm, ListingPreview, ShippingMethodModal, ShippingIcon, PhonePromptModal },
     data() {
         return {
             currentStep: 1,
@@ -53,7 +55,9 @@ export default {
             shippingModal: null,
             previewMode: false,
             published: false,
-            errorMessage: null
+            errorMessage: null,
+            userPhone: '',
+            askPhone: false,
         }
     },
     computed: {
@@ -200,6 +204,10 @@ export default {
                 this.showError(`Para publicar completá: ${this.missingFields.join(', ')}.`)
                 return
             }
+            if (!this.userPhone) {
+                this.askPhone = true
+                return
+            }
             try {
                 await this.createListing(this.formType, this.currentForm)
                 this.published = true
@@ -208,6 +216,12 @@ export default {
                 this.showError('No se pudo publicar. Revisá los datos e intentá nuevamente.')
                 console.error(e)
             }
+        },
+
+        onPhoneSaved(phone) {
+            this.userPhone = phone
+            this.askPhone = false
+            this.$nextTick(() => this.publishListing())
         },
 
         async loadShippingMethods(selectId = null) {
@@ -237,7 +251,11 @@ export default {
             this.$router.push('/seller-setup')
             return
         }
+        this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userPhone = user.phone || '' })
         this.loadShippingMethods()
+    },
+    beforeUnmount() {
+        this.unsubscribeAuth?.()
     }
 }
 </script>
@@ -508,6 +526,14 @@ export default {
 
             <ShippingMethodModal v-if="shippingModal" :method="shippingModal.method"
                 @saved="onShippingSaved" @close="shippingModal = null" />
+
+            <PhonePromptModal v-if="askPhone"
+                title="Cargá tu teléfono para publicar"
+                message="Lo necesitan los compradores de esta publicación para coordinar el envío cuando paguen. Solo lo ven ellos, y solo para esa compra."
+                submit-text="Guardar y publicar"
+                :initial-phone="userPhone"
+                @saved="onPhoneSaved"
+                @cancel="askPhone = false" />
         </div>
     </section>
 </template>

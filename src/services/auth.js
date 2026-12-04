@@ -22,6 +22,7 @@ const EMPTY_USER = {
     bio: null,
     avatar_url: null,
     location: null,
+    phone: null,
 }
 
 // Estado local del usuario (inicialmente vacío)

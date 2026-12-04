@@ -9,15 +9,17 @@
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod, shippingSummary } from '../services/shipping'
 import { isCurrentUserSeller, grantSellerSelf, revokeSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
+import { subscribeToAuthStateChanges } from '../services/auth'
 import { clearCatalogCache } from '../services/cache'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import PayoutInfoForm from '../components/PayoutInfoForm.vue'
+import PhonePromptModal from '../components/PhonePromptModal.vue'
 
 export default {
   name: 'SellerSetup',
-  components: { ShippingMethodModal, ShippingIcon, ConfirmModal, PayoutInfoForm },
+  components: { ShippingMethodModal, ShippingIcon, ConfirmModal, PayoutInfoForm, PhonePromptModal },
   data() {
     return {
       loading: false,
@@ -37,6 +39,10 @@ export default {
       deleting: false,
       confirmQuit: false,
       quitting: false,
+      userPhone: '',
+      askPhone: false,
+      confirmLeaveIncomplete: false,
+      pendingLeaveTo: null,
     }
   },
   computed: {
@@ -80,6 +86,10 @@ export default {
       } finally { this.loading = false }
     },
     async activateSeller() {
+      if (!this.userPhone) {
+        this.askPhone = true
+        return
+      }
       this.busy = true
       try {
         await grantSellerSelf()
@@ -89,6 +99,12 @@ export default {
       } catch {
         this.notify('No pudimos activar tu cuenta de vendedor. Intentá de nuevo.', 'error')
       } finally { this.busy = false }
+    },
+
+    onPhoneSaved(phone) {
+      this.userPhone = phone
+      this.askPhone = false
+      this.$nextTick(() => this.activateSeller())
     },
     async quitSelling() {
       this.quitting = true
@@ -165,12 +181,48 @@ export default {
         this.methodToDelete = null
       }
     },
+    async leaveIncomplete() {
+      // Activó vendedor pero no cargó datos de cobro: revocamos para no dejar cuentas "vendedoras" vacías.
+      this.quitting = true
+      try {
+        await revokeSellerSelf()
+        clearCatalogCache()
+        window.dispatchEvent(new Event('seller:changed'))
+        this.confirmLeaveIncomplete = false
+        const target = this.pendingLeaveTo || '/'
+        this.pendingLeaveTo = null
+        this.$router.push(target)
+      } catch (error) {
+        this.notify(error.message, 'error')
+        this.confirmLeaveIncomplete = false
+      } finally {
+        this.quitting = false
+      }
+    },
+    stayAndFinish() {
+      this.confirmLeaveIncomplete = false
+      this.pendingLeaveTo = null
+    },
   },
   async mounted() {
+    this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userPhone = user.phone || '' })
     await this.refreshStatus()
     if (this.isSeller && this.hasPayment) {
       await this.load()
     }
+  },
+  beforeUnmount() {
+    this.unsubscribeAuth?.()
+  },
+  beforeRouteLeave(to, from, next) {
+    // Bug: si el usuario activó vendedor pero no completó datos de cobro, no debería quedarse como vendedor.
+    if (this.isSeller && !this.payoutInfo && !this.confirmLeaveIncomplete) {
+      this.pendingLeaveTo = to.fullPath
+      this.confirmLeaveIncomplete = true
+      next(false)
+      return
+    }
+    next()
   }
 }
 </script>
@@ -344,5 +396,21 @@ export default {
       :loading="deleting"
       @confirm="confirmDelete"
       @cancel="methodToDelete = null" />
+
+    <ConfirmModal v-if="confirmLeaveIncomplete"
+      title="¿Dejar la configuración incompleta?"
+      message="Activaste tu cuenta de vendedor pero todavía no cargaste tus datos de cobro. Si te vas ahora, la cuenta queda sin usar y la vamos a desactivar. Podés volver a activarla cuando quieras."
+      confirm-text="Salir y desactivar"
+      :loading="quitting"
+      @confirm="leaveIncomplete"
+      @cancel="stayAndFinish" />
+
+    <PhonePromptModal v-if="askPhone"
+      title="Cargá tu teléfono de contacto"
+      message="Los compradores lo van a necesitar para coordinar el envío cuando paguen. Solo lo ven ellos, y solo para esa compra."
+      submit-text="Guardar y activar"
+      :initial-phone="userPhone"
+      @saved="onPhoneSaved"
+      @cancel="askPhone = false" />
   </section>
 </template>

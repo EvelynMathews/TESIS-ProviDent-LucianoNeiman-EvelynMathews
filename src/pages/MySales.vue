@@ -15,6 +15,7 @@ import { showToast } from '../services/toast'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import PayoutInfoForm from '../components/PayoutInfoForm.vue'
+import ContactBlock from '../components/ContactBlock.vue'
 import { formatMoney, formatDate } from '../services/format'
 
 const TYPE_LABELS = { SUPPLY: 'Insumo', PROSTHESIS: 'Prótesis', PLASTER_SERVICE: 'Modelado en yeso', RENTAL: 'Alquiler' }
@@ -28,7 +29,7 @@ const FILTERS = [
 
 export default {
     name: 'MySales',
-    components: { LoadingSpinner, ConfirmModal, PayoutInfoForm },
+    components: { LoadingSpinner, ConfirmModal, PayoutInfoForm, ContactBlock },
     data() {
         return {
             sales: [],
@@ -106,10 +107,6 @@ export default {
         piecesLabel(item) {
             const n = item.options?.teeth?.length || item.options?.combinations?.length || 0
             return n ? `${n} ${n === 1 ? 'pieza' : 'piezas'} configuradas` : ''
-        },
-        mailto(order) {
-            const subject = encodeURIComponent(`Tu compra ${shortOrderId(order.id)} en ProviDent`)
-            return `mailto:${order.buyer.email}?subject=${subject}`
         },
         askShipped(item) {
             this.pendingAction = { item }
@@ -227,7 +224,7 @@ export default {
                 <ul v-else class="space-y-5">
                     <li v-for="order in orders" :key="order.id" class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
                         <!-- Comprador y entrega -->
-                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 p-5 border-b border-gray-100 bg-gray-50/60">
+                        <div class="p-5 border-b border-gray-100 bg-gray-50/60 space-y-3">
                             <div class="min-w-0">
                                 <p class="m-0 text-sm text-gray-600">Pedido {{ shortOrderId(order.id) }} · {{ formatDate(order.created_at, true) }}</p>
                                 <p class="m-0 font-semibold text-gray-900">{{ order.buyer?.name }}</p>
@@ -236,11 +233,8 @@ export default {
                                     <template v-if="order.address.recipient_name"> · Recibe {{ order.address.recipient_name }}</template>
                                 </p>
                             </div>
-                            <a v-if="order.buyer?.email" :href="mailto(order)"
-                                class="self-start inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                Coordinar envío
-                            </a>
+                            <ContactBlock :name="order.buyer?.name" :phone="order.buyer?.phone"
+                                role="comprador" :order-label="shortOrderId(order.id)" />
                         </div>
 
                         <!-- Productos -->

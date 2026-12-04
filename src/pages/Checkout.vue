@@ -15,6 +15,7 @@ import { startCheckout } from '../services/checkout'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import AddressForm from '../components/AddressForm.vue'
+import PhonePromptModal from '../components/PhonePromptModal.vue'
 import { formatPrice, formatDate } from '../services/format'
 
 const TYPE_LABELS = {
@@ -26,7 +27,7 @@ const TYPE_LABELS = {
 
 export default {
     name: 'Checkout',
-    components: { LoadingSpinner, AddressForm },
+    components: { LoadingSpinner, AddressForm, PhonePromptModal },
     data() {
         return {
             loading: true,
@@ -39,6 +40,8 @@ export default {
             payError: '',
             problems: [],
             userId: null,
+            userPhone: '',
+            askPhone: false,
         }
     },
     computed: {
@@ -125,6 +128,10 @@ export default {
         },
         async pay() {
             if (!this.canPay) return
+            if (!this.userPhone) {
+                this.askPhone = true
+                return
+            }
             this.paying = true
             this.payError = ''
             this.problems = []
@@ -146,10 +153,18 @@ export default {
         onPageShow(event) {
             // Al volver con "Atrás" desde Mercado Pago la página puede restaurarse congelada en "cargando"
             if (event.persisted) this.paying = false
+        },
+        onPhoneSaved(phone) {
+            this.userPhone = phone
+            this.askPhone = false
+            this.$nextTick(() => this.pay())
         }
     },
     mounted() {
-        this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userId = user.id })
+        this.unsubscribeAuth = subscribeToAuthStateChanges(user => {
+            this.userId = user.id
+            this.userPhone = user.phone || ''
+        })
         window.addEventListener('pageshow', this.onPageShow)
         this.load()
     },
@@ -330,6 +345,14 @@ export default {
                 </aside>
             </div>
         </div>
+
+        <PhonePromptModal v-if="askPhone"
+            title="Cargá tu teléfono para pagar"
+            message="Cuando se confirme el pago, los vendedores necesitan tu número para coordinar el envío. Solo lo ven ellos, y solo para esta compra."
+            submit-text="Guardar y continuar"
+            :initial-phone="userPhone"
+            @saved="onPhoneSaved"
+            @cancel="askPhone = false" />
     </div>
 </template>
 

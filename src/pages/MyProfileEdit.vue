@@ -9,7 +9,7 @@
  */
 import { updateAuthUser, changePassword } from '../services/auth'
 import { showToast } from '../services/toast'
-import { getUserProfileById } from '../services/user-profiles'
+import { getUserProfileById, normalizePhone, isValidPhone } from '../services/user-profiles'
 import { supabase } from '../services/supabase'
 import { clearCache } from '../services/cache'
 
@@ -24,6 +24,7 @@ export default {
                 first_name: '',
                 last_name: '',
                 email: '',
+                phone: '',
                 bio: '',
                 location: '',
             },
@@ -50,6 +51,12 @@ export default {
         },
         lastNameError() {
             return this.touched && !this.formData.last_name.trim() ? 'El apellido no puede quedar vacío.' : ''
+        },
+        phoneError() {
+            if (!this.touched) return ''
+            const v = (this.formData.phone || '').trim()
+            if (!v) return ''
+            return isValidPhone(v) ? '' : 'Usá formato internacional, por ejemplo +5491123456789.'
         },
         initials() {
             return ((this.formData.first_name[0] || '') + (this.formData.last_name[0] || '')).toUpperCase() || '?'
@@ -92,13 +99,14 @@ export default {
         async handleSubmit() {
             this.touched = true
             this.error = ''
-            if (this.nameError || this.lastNameError) return
+            if (this.nameError || this.lastNameError || this.phoneError) return
 
             this.loading = true
             try {
                 const dataToUpdate = {
                     first_name: this.formData.first_name.trim(),
                     last_name: this.formData.last_name.trim(),
+                    phone: normalizePhone(this.formData.phone),
                     bio: this.formData.bio.trim(),
                     location: this.formData.location.trim(),
                 }
@@ -138,6 +146,7 @@ export default {
                 first_name: profile?.first_name || '',
                 last_name: profile?.last_name || '',
                 email: profile?.email || data.user.email || '',
+                phone: profile?.phone || '',
                 bio: profile?.bio || '',
                 location: profile?.location || '',
             }
@@ -201,6 +210,14 @@ export default {
                                 <input id="email" :value="formData.email" type="email" readonly aria-describedby="email-hint"
                                     class="field-input bg-gray-100 text-gray-700" />
                                 <p id="email-hint" class="field-hint">El email es tu usuario para ingresar. Para cambiarlo, escribinos desde Soporte.</p>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="phone" class="field-label">Teléfono de contacto</label>
+                                <input id="phone" v-model="formData.phone" type="tel" autocomplete="tel"
+                                    inputmode="tel" placeholder="+5491123456789" class="field-input"
+                                    :aria-invalid="!!phoneError" aria-describedby="phone-hint phone-error" />
+                                <p id="phone-hint" class="field-hint">Formato internacional, con el signo +. Se lo compartimos solo con quien compró o te vendió para coordinar el envío.</p>
+                                <p v-if="phoneError" id="phone-error" class="field-error" role="alert">{{ phoneError }}</p>
                             </div>
                         </div>
                     </fieldset>
