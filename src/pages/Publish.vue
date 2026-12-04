@@ -8,7 +8,7 @@
  */
 import { createSupplyProduct, createProsthesisProduct, createPlasterServiceProduct, createRentalProduct } from '../services/products'
 import { listMyShippingMethods, shippingSummary } from '../services/shipping'
-import { isCurrentUserSeller } from '../services/sellers'
+import { isCurrentUserSeller, hasPaymentAccount } from '../services/sellers'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import { emptyForms, missingFields, supplyUnitLabel } from '../components/product-forms/listing-form'
 import SupplyForm from '../components/product-forms/SupplyForm.vue'
@@ -28,8 +28,8 @@ const FORM_HEADERS = {
 }
 
 const PROGRESS_WIDTHS = {
-    4: ['w-1/4', 'w-2/4', 'w-3/4', 'w-full'],
-    5: ['w-1/5', 'w-2/5', 'w-3/5', 'w-4/5', 'w-full']
+    3: ['w-1/3', 'w-2/3', 'w-full'],
+    4: ['w-1/4', 'w-2/4', 'w-3/4', 'w-full']
 }
 
 function newForms() {
@@ -47,7 +47,6 @@ export default {
     data() {
         return {
             currentStep: 1,
-            totalSteps: 4,
             publicationType: null,
             serviceType: null,
             forms: newForms(),
@@ -73,11 +72,17 @@ export default {
         selectedShippingMethod() {
             return this.shippingMethods.find(m => m.id === this.forms.supply.shippingMethodId) || null
         },
-        progressPercentage() {
-            return (this.currentStep / this.totalSteps) * 100
+        // Producto: tipo, datos, vista previa. Servicio suma la elección del servicio.
+        totalSteps() {
+            return this.publicationType === 'service' ? 4 : 3
+        },
+        displayStep() {
+            if (this.previewMode) return this.totalSteps
+            if (this.currentStep === 3) return this.totalSteps - 1
+            return this.currentStep
         },
         progressWidth() {
-            return PROGRESS_WIDTHS[this.totalSteps][this.currentStep - 1]
+            return PROGRESS_WIDTHS[this.totalSteps][this.displayStep - 1]
         },
         missingFields() {
             if (this.currentStep !== 3 || !this.formType) return []
@@ -109,10 +114,8 @@ export default {
         selectPublicationType(type) {
             this.publicationType = type
             if (type === 'product') {
-                this.totalSteps = 4
                 this.currentStep = 3
             } else {
-                this.totalSteps = 5
                 this.currentStep = 2
             }
         },
@@ -246,8 +249,8 @@ export default {
         }
     },
     async mounted() {
-        const isSeller = await isCurrentUserSeller()
-        if (!isSeller) {
+        const [isSeller, hasPayment] = await Promise.all([isCurrentUserSeller(), hasPaymentAccount()])
+        if (!isSeller || !hasPayment) {
             this.$router.push('/seller-setup')
             return
         }
@@ -279,15 +282,10 @@ export default {
                 </div>
             </div>
 
-            <div v-if="!published && !previewMode" class="mb-8">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-semibold text-primary">
-                        Paso {{ currentStep }} de {{ totalSteps }}
-                    </span>
-                    <span class="text-sm font-semibold text-secondary">
-                        {{ Math.round(progressPercentage) }}% completado
-                    </span>
-                </div>
+            <div v-if="!published" class="mb-8">
+                <p class="mb-2 text-sm font-semibold text-primary">
+                    Paso {{ displayStep }} de {{ totalSteps }}
+                </p>
                 <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
                     <div class="h-full transition-all duration-300 rounded-full bg-linear-90 from-primary to-secondary"
                         :class="progressWidth">

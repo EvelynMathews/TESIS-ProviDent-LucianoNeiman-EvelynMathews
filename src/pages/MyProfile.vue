@@ -6,11 +6,13 @@
  * Cómo funciona: `loadProfile` carga en paralelo el perfil (`getUserProfileById`: nombre, avatar, bio y ubicación), el rol de vendedor,
  * la cuenta de cobro, los domicilios y los pedidos reales del usuario. Todo lo que se muestra viene de
  * Supabase; cuando no hay datos se muestra un estado vacío con la acción siguiente.
+ * "Dejar de vender" quita el rol de vendedor y pausa sus publicaciones (la base lo impide si hay ventas en curso).
  * "Eliminar cuenta" deriva al email de soporte: el alta/baja se hace a mano desde el panel de administración, no desde el cliente.
  */
 import { logout } from '../services/auth'
 import { SUPPORT } from '../config/support'
-import { isCurrentUserSeller, hasPaymentAccount } from '../services/sellers'
+import { isCurrentUserSeller, hasPaymentAccount, revokeSellerSelf } from '../services/sellers'
+import { clearCatalogCache } from '../services/cache'
 import { supabase } from '../services/supabase'
 import { listMyProducts, listProvinces } from '../services/products'
 import { getUserProfileById } from '../services/user-profiles'
@@ -53,6 +55,10 @@ export default {
             loading: true,
             loadError: '',
             showDeleteAccount: false,
+            confirmQuit: false,
+            quitting: false,
+            sellerNotice: '',
+            sellerNoticeError: false,
             addressToDelete: null,
             showAddressEdit: false,
             editingAddress: { ...EMPTY_ADDRESS },
@@ -134,6 +140,23 @@ export default {
             if (p.product_type === 'PROSTHESIS') return 'Precio según trabajo'
             if (p.product_type === 'RENTAL') return `$${this.formatPrice(rentalPrice(p).amount)}/${rentalPrice(p).unit}`
             return `$${this.formatPrice(p.price)}`
+        },
+        async quitSelling() {
+            this.quitting = true
+            try {
+                await revokeSellerSelf()
+                clearCatalogCache()
+                window.dispatchEvent(new Event('seller:changed'))
+                this.sellerNotice = 'Ya no sos vendedor. Tus publicaciones quedaron pausadas y podés volver cuando quieras.'
+                this.sellerNoticeError = false
+                await this.loadProfile()
+            } catch (error) {
+                this.sellerNotice = error.message
+                this.sellerNoticeError = true
+            } finally {
+                this.quitting = false
+                this.confirmQuit = false
+            }
         },
         openDeleteSupport() {
             window.location.href = `mailto:${SUPPORT.email}?subject=${encodeURIComponent('Baja de mi cuenta en ProviDent')}&body=${encodeURIComponent('Hola, quiero dar de baja mi cuenta. Mi email es: ')}`
@@ -402,6 +425,20 @@ export default {
                 <!-- Cuenta -->
                 <div class="bg-white rounded-2xl border border-gray-200 p-6">
                     <h2 class="font-heading text-xl font-bold text-gray-800 mb-4">Cuenta</h2>
+                    <p v-if="sellerNotice" class="mb-4 px-4 py-3 rounded-lg border text-sm" role="status"
+                        :class="sellerNoticeError ? 'border-red-200 bg-red-50 text-red-800' : 'border-secondary-200 bg-secondary-50 text-secondary-800'">
+                        {{ sellerNotice }}
+                    </p>
+                    <div v-if="isSeller" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-gray-100">
+                        <div>
+                            <p class="m-0 font-semibold text-gray-800">Dejar de vender</p>
+                            <p class="m-0 text-sm text-gray-600">Tu cuenta sigue activa para comprar. Tus publicaciones se pausan y conservás tu historial de ventas.</p>
+                        </div>
+                        <button type="button" @click="confirmQuit = true"
+                            class="h-11 px-5 shrink-0 border border-red-300 text-red-700 font-semibold rounded-lg hover:bg-red-50 transition">
+                            Dejar de vender
+                        </button>
+                    </div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <button type="button" @click="handleLogout"
                             class="h-11 px-5 border-2 border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50 transition">
@@ -431,6 +468,14 @@ export default {
             confirm-text="Eliminar"
             @confirm="removeAddress"
             @cancel="addressToDelete = null" />
+
+        <ConfirmModal v-if="confirmQuit"
+            title="¿Dejar de vender?"
+            message="Se pausan todas tus publicaciones y ya no vas a poder publicar. Podés volver a activar tu cuenta de vendedor cuando quieras."
+            confirm-text="Dejar de vender"
+            :loading="quitting"
+            @confirm="quitSelling"
+            @cancel="confirmQuit = false" />
 
         <ConfirmModal v-if="showDeleteAccount"
             title="Eliminar cuenta"

@@ -8,9 +8,8 @@
  * (`ShippingMethodModal`), se pausan (con aviso si los usan publicaciones) y se eliminan con confirmación.
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod, shippingSummary } from '../services/shipping'
-import { isCurrentUserSeller, grantSellerSelf, revokeSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
+import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
 import { subscribeToAuthStateChanges } from '../services/auth'
-import { clearCatalogCache } from '../services/cache'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
@@ -37,12 +36,8 @@ export default {
       shippingModal: null,
       methodToDelete: null,
       deleting: false,
-      confirmQuit: false,
-      quitting: false,
       userPhone: '',
       askPhone: false,
-      confirmLeaveIncomplete: false,
-      pendingLeaveTo: null,
     }
   },
   computed: {
@@ -106,22 +101,6 @@ export default {
       this.askPhone = false
       this.$nextTick(() => this.activateSeller())
     },
-    async quitSelling() {
-      this.quitting = true
-      try {
-        await revokeSellerSelf()
-        clearCatalogCache()
-        await this.refreshStatus()
-        window.dispatchEvent(new Event('seller:changed'))
-        this.notify('Ya no sos vendedor. Tus publicaciones quedaron pausadas y podés volver cuando quieras.')
-      } catch (error) {
-        this.notify(error.message, 'error')
-      } finally {
-        this.quitting = false
-        this.confirmQuit = false
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-    },
     async onPayoutSaved() {
       const wasReady = this.ready
       this.editingPayout = false
@@ -181,28 +160,6 @@ export default {
         this.methodToDelete = null
       }
     },
-    async leaveIncomplete() {
-      // Activó vendedor pero no cargó datos de cobro: revocamos para no dejar cuentas "vendedoras" vacías.
-      this.quitting = true
-      try {
-        await revokeSellerSelf()
-        clearCatalogCache()
-        window.dispatchEvent(new Event('seller:changed'))
-        this.confirmLeaveIncomplete = false
-        const target = this.pendingLeaveTo || '/'
-        this.pendingLeaveTo = null
-        this.$router.push(target)
-      } catch (error) {
-        this.notify(error.message, 'error')
-        this.confirmLeaveIncomplete = false
-      } finally {
-        this.quitting = false
-      }
-    },
-    stayAndFinish() {
-      this.confirmLeaveIncomplete = false
-      this.pendingLeaveTo = null
-    },
   },
   async mounted() {
     this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userPhone = user.phone || '' })
@@ -213,16 +170,6 @@ export default {
   },
   beforeUnmount() {
     this.unsubscribeAuth?.()
-  },
-  beforeRouteLeave(to, from, next) {
-    // Bug: si el usuario activó vendedor pero no completó datos de cobro, no debería quedarse como vendedor.
-    if (this.isSeller && !this.payoutInfo && !this.confirmLeaveIncomplete) {
-      this.pendingLeaveTo = to.fullPath
-      this.confirmLeaveIncomplete = true
-      next(false)
-      return
-    }
-    next()
   }
 }
 </script>
@@ -231,7 +178,7 @@ export default {
   <section class="bg-gray-50 min-h-screen pb-16">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
       <h1 class="text-3xl font-bold text-gray-800 mb-1">Configurar ventas</h1>
-      <p class="text-gray-600 mb-6">Tres pasos y ya podés publicar.</p>
+      <p class="text-gray-600 mb-6">Tres pasos y ya podés publicar. Si no terminás ahora, lo que cargaste queda guardado y podés seguir cuando quieras.</p>
 
       <p v-if="message" class="mb-6 px-4 py-3 rounded-lg border" role="status"
         :class="messageType === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-secondary-200 bg-secondary-50 text-secondary-800'">
@@ -368,26 +315,11 @@ export default {
           </RouterLink>
         </div>
 
-        <div v-if="isSeller" class="mt-10 pt-6 border-t border-gray-200">
-          <h2 class="text-lg font-semibold text-gray-800 mb-1">Dejar de vender</h2>
-          <p class="text-sm text-gray-600 mb-3">Tu cuenta sigue activa para comprar. Tus publicaciones se pausan y conservás tu historial de ventas.</p>
-          <button type="button" @click="confirmQuit = true" class="h-11 px-5 border border-red-300 text-red-700 font-semibold rounded-lg hover:bg-red-50">
-            Dejar de vender
-          </button>
-        </div>
       </template>
     </div>
 
     <ShippingMethodModal v-if="shippingModal" :method="shippingModal.method"
       @saved="onShippingSaved" @close="shippingModal = null" />
-
-    <ConfirmModal v-if="confirmQuit"
-      title="¿Dejar de vender?"
-      message="Se pausan todas tus publicaciones y ya no vas a poder publicar. Podés volver a activar tu cuenta de vendedor cuando quieras."
-      confirm-text="Dejar de vender"
-      :loading="quitting"
-      @confirm="quitSelling"
-      @cancel="confirmQuit = false" />
 
     <ConfirmModal v-if="methodToDelete"
       title="Eliminar método de envío"
@@ -396,14 +328,6 @@ export default {
       :loading="deleting"
       @confirm="confirmDelete"
       @cancel="methodToDelete = null" />
-
-    <ConfirmModal v-if="confirmLeaveIncomplete"
-      title="¿Dejar la configuración incompleta?"
-      message="Activaste tu cuenta de vendedor pero todavía no cargaste tus datos de cobro. Si te vas ahora, la cuenta queda sin usar y la vamos a desactivar. Podés volver a activarla cuando quieras."
-      confirm-text="Salir y desactivar"
-      :loading="quitting"
-      @confirm="leaveIncomplete"
-      @cancel="stayAndFinish" />
 
     <PhonePromptModal v-if="askPhone"
       title="Cargá tu teléfono de contacto"
