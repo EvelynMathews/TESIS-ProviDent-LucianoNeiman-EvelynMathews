@@ -167,6 +167,19 @@ CREATE TABLE public.order_items (
     CONSTRAINT order_items_fulfillment_status_check CHECK ((fulfillment_status = ANY (ARRAY['PENDING'::text, 'SHIPPED'::text, 'DELIVERED'::text])))
 );
 
+CREATE TABLE public.order_shipping (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    seller_user_id uuid NOT NULL,
+    method_id uuid,
+    method_name text NOT NULL,
+    price numeric(12,2) DEFAULT 0 NOT NULL,
+    eta_days integer,
+    product_ids uuid[] NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_shipping_price_check CHECK ((price >= (0)::numeric))
+);
+
 CREATE TABLE public.orders (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     buyer_user_id uuid NOT NULL,
@@ -176,7 +189,8 @@ CREATE TABLE public.orders (
     updated_at timestamp with time zone DEFAULT now(),
     shipping_address_id uuid NOT NULL,
     billing_address_id uuid NOT NULL,
-    buyer_phone_snapshot text
+    buyer_phone_snapshot text,
+    shipping_total numeric(12,2) DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.payment_accounts (
@@ -201,7 +215,8 @@ CREATE TABLE public.payment_splits (
     escrow_status public.escrow_status DEFAULT 'HELD'::public.escrow_status NOT NULL,
     provider_split_id text,
     created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now()
+    updated_at timestamp with time zone DEFAULT now(),
+    shipping_amount numeric(12,2) DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.payments (
@@ -532,6 +547,9 @@ ALTER TABLE ONLY public.news
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_pkey PRIMARY KEY (id);
+
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
 
@@ -708,6 +726,15 @@ ALTER TABLE ONLY public.order_items
 
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id);
+
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_method_id_fkey FOREIGN KEY (method_id) REFERENCES public.shipping_methods(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_seller_user_id_fkey FOREIGN KEY (seller_user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT orders_billing_address_id_fkey FOREIGN KEY (billing_address_id) REFERENCES public.addresses(id);

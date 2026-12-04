@@ -2,7 +2,8 @@
 
 ProviDent cobra con **Mercado Pago Checkout Pro**. El comprador paga el total del carrito a la cuenta de
 ProviDent; la app registra cuánto le corresponde a cada vendedor (`payment_splits`), descontando una
-comisión del **5 %**. El envío no se cobra en el pago: se coordina con cada vendedor.
+comisión del **5 %** sobre los productos. El envío de los insumos se calcula en la base según la provincia
+del domicilio, se cobra en el mismo pago y va entero al vendedor (`order_shipping`, `payment_splits.shipping_amount`).
 
 ## Cómo funciona
 
@@ -141,7 +142,7 @@ El **nombre del titular** define el resultado (documento DNI `12345678`):
 1. **Comprador → Mis compras** (`/mis-compras`): ve cada pedido y su detalle (`/mis-compras/:id`): productos por
    vendedor, estado del envío (Pagado → Enviado → Entregado), cómo pagó, domicilio de entrega y un botón para
    escribirle a cada vendedor.
-2. **Vendedor → Mis ventas** (`/mis-ventas`): ve lo vendido con los datos del comprador para coordinar el envío.
+2. **Vendedor → Mis ventas** (`/mis-ventas`): ve lo vendido, el envío cobrado y los datos del comprador.
    Marca cada producto como **Enviado**. Ve cuánto le queda de cada venta
    (venta − 5 % de comisión).
 3. El comprador toca **Lo recibí** (o pasan 7 días desde el envío) y la parte del vendedor pasa de *retenida* a *lista para transferir* (`payment_splits.escrow_status`:

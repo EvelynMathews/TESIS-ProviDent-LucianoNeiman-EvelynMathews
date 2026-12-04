@@ -101,6 +101,23 @@ BEGIN
   PERFORM private.set_item_fulfillment(p_order_item_id, 'DELIVERED');
 END $$;
 
+CREATE OR REPLACE FUNCTION private.cart_shipping(p_buyer uuid, p_address_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_province uuid;
+BEGIN
+  SELECT a.province_id INTO v_province FROM public.addresses a WHERE a.id = p_address_id AND a.user_id = p_buyer;
+  IF v_province IS NULL THEN
+    RAISE EXCEPTION 'address_invalid';
+  END IF;
+  RETURN QUERY SELECT * FROM private.shipping_groups(
+    (SELECT COALESCE(jsonb_agg(DISTINCT ci.product_id), '[]'::jsonb)
+       FROM public.cart_items ci JOIN public.carts c ON c.id = ci.cart_id
+      WHERE c.buyer_user_id = p_buyer), v_province);
+END $$;
+
 CREATE OR REPLACE FUNCTION private.delete_own_account() RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -150,6 +167,10 @@ CREATE OR REPLACE FUNCTION private.get_my_order(p_order_id uuid) RETURNS jsonb
     'id', o.id,
     'status', o.status,
     'total', o.total_amount,
+    'shipping_total', o.shipping_total,
+    'shipping', (SELECT COALESCE(jsonb_agg(jsonb_build_object('seller_id', os.seller_user_id, 'method', os.method_name,
+                   'price', os.price, 'eta_days', os.eta_days, 'product_ids', os.product_ids) ORDER BY os.created_at), '[]'::jsonb)
+                 FROM public.order_shipping os WHERE os.order_id = o.id),
     'created_at', o.created_at,
     'address', (SELECT jsonb_build_object('street', a.street, 'city', a.city, 'postal_code', a.postal_code,
                   'province', pr.name, 'recipient_name', a.recipient_name)
@@ -236,6 +257,10 @@ CREATE OR REPLACE FUNCTION private.get_seller_sales() RETURNS jsonb
                       'province', pr.name, 'recipient_name', a.recipient_name)
                     FROM public.addresses a LEFT JOIN public.provinces pr ON pr.id = a.province_id
                     WHERE a.id = o.shipping_address_id),
+        'shipping', (SELECT jsonb_build_object('method', os.method_name, 'price', os.price, 'eta_days', os.eta_days)
+                     FROM public.order_shipping os
+                     WHERE os.order_id = o.id AND os.seller_user_id = p.owner_user_id AND oi.product_id = ANY(os.product_ids)),
+        'shipping_amount', COALESCE(s.shipping_amount, 0),
         'gross', s.gross_amount,
         'fee', s.app_fee_amount,
         'net', s.net_amount,
@@ -297,6 +322,51 @@ CREATE OR REPLACE FUNCTION private.is_user_active(_uid uuid) RETURNS boolean
     SET search_path TO 'public'
     AS $$
   SELECT COALESCE((SELECT is_active FROM public.users WHERE id = _uid), false);
+$$;
+
+CREATE OR REPLACE FUNCTION private.method_rate(p_method_id uuid, p_province_id uuid) RETURNS TABLE(price numeric, eta_days integer)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT r.price, r.eta_days
+    FROM public.shipping_rates r
+    JOIN public.shipping_zones z ON z.id = r.zone_id
+    JOIN public.shipping_methods m ON m.id = r.method_id AND m.active
+   WHERE r.method_id = p_method_id AND z.province_id = p_province_id AND COALESCE(r.active, true)
+   ORDER BY r.price, r.eta_days NULLS LAST
+   LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION private.order_shipping_quote(p_order_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT * FROM private.shipping_groups(
+    (SELECT COALESCE(jsonb_agg(DISTINCT oi.product_id), '[]'::jsonb) FROM public.order_items oi WHERE oi.order_id = p_order_id),
+    (SELECT a.province_id FROM public.orders o JOIN public.addresses a ON a.id = o.shipping_address_id WHERE o.id = p_order_id));
+$$;
+
+CREATE OR REPLACE FUNCTION private.product_shipping(p_product_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT jsonb_build_object(
+           'method', m.name,
+           'min_price', min(r.price),
+           'max_price', max(r.price),
+           'min_eta', min(r.eta_days),
+           'max_eta', max(r.eta_days),
+           'provinces', count(DISTINCT z.province_id),
+           'all_country', count(DISTINCT z.province_id) >= (SELECT count(*) FROM public.provinces))
+    FROM public.products p
+    JOIN public.product_shipping_methods psm ON psm.product_id = p.id
+    JOIN public.shipping_methods m ON m.id = psm.method_id AND m.active
+    JOIN public.shipping_rates r ON r.method_id = m.id AND COALESCE(r.active, true)
+    JOIN public.shipping_zones z ON z.id = r.zone_id
+   WHERE p.id = p_product_id AND p.is_active AND p.product_type::text = 'SUPPLY'
+   GROUP BY m.id, m.name
+   ORDER BY m.id
+   LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION private.public_user_profiles() RETURNS TABLE(id uuid, first_name text, last_name text, avatar_url text, bio text, location text)
@@ -420,6 +490,36 @@ BEGIN
    WHERE o.id = v_order;
 END $$;
 
+CREATE OR REPLACE FUNCTION private.shipping_groups(p_items jsonb, p_province_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  WITH items AS (
+    -- Un método pausado o sin tarifas cargadas cuenta como "Retiro / a coordinar"
+    SELECT DISTINCT p.id AS product_id, p.owner_user_id AS seller_id,
+           (SELECT psm.method_id FROM public.product_shipping_methods psm
+              JOIN public.shipping_methods sm ON sm.id = psm.method_id AND sm.active
+             WHERE psm.product_id = p.id
+               AND EXISTS (SELECT 1 FROM public.shipping_rates r WHERE r.method_id = sm.id AND COALESCE(r.active, true))
+             ORDER BY psm.method_id LIMIT 1) AS method_id
+      FROM jsonb_array_elements_text(p_items) x
+      JOIN public.products p ON p.id = x::uuid AND p.product_type::text = 'SUPPLY'
+  ), groups AS (
+    SELECT i.seller_id, i.method_id, array_agg(i.product_id ORDER BY i.product_id) AS product_ids
+      FROM items i GROUP BY i.seller_id, i.method_id
+  )
+  SELECT g.seller_id, g.method_id,
+         COALESCE(m.name, 'Retiro / a coordinar'),
+         COALESCE(r.price, 0),
+         r.eta_days,
+         g.method_id IS NULL OR r.price IS NOT NULL,
+         g.product_ids
+    FROM groups g
+    LEFT JOIN public.shipping_methods m ON m.id = g.method_id
+    LEFT JOIN LATERAL private.method_rate(g.method_id, p_province_id) r ON true
+   ORDER BY g.seller_id, g.method_id;
+$$;
+
 CREATE OR REPLACE FUNCTION public.admin_get_settlements() RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -438,6 +538,13 @@ CREATE OR REPLACE FUNCTION public.buyer_confirm_received(p_order_item_id uuid) R
     LANGUAGE sql
     SET search_path TO ''
     AS $$ select private.buyer_confirm_received(p_order_item_id) $$;
+
+CREATE OR REPLACE FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT * FROM private.cart_shipping(p_buyer, p_address_id);
+$$;
 
 CREATE OR REPLACE FUNCTION public.check_order_before_payment() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -476,6 +583,22 @@ BEGIN
       END IF;
     END IF;
   END LOOP;
+
+  -- Envío: un renglón por vendedor y método con el precio vigente para la provincia del domicilio,
+  -- y el total del pedido = productos + envíos
+  IF EXISTS (
+       SELECT 1 FROM private.order_shipping_quote(NEW.order_id) q
+        WHERE NOT q.covered
+           OR NOT EXISTS (SELECT 1 FROM public.order_shipping os
+                           WHERE os.order_id = NEW.order_id AND os.seller_user_id = q.seller_id
+                             AND os.method_id IS NOT DISTINCT FROM q.method_id AND os.price = q.price))
+     OR (SELECT count(*) FROM public.order_shipping WHERE order_id = NEW.order_id)
+        <> (SELECT count(*) FROM private.order_shipping_quote(NEW.order_id))
+     OR (SELECT o.total_amount FROM public.orders o WHERE o.id = NEW.order_id)
+        <> (SELECT COALESCE(sum(subtotal), 0) FROM public.order_items WHERE order_id = NEW.order_id)
+         + (SELECT COALESCE(sum(price), 0) FROM public.order_shipping WHERE order_id = NEW.order_id) THEN
+    RAISE EXCEPTION 'order_shipping_mismatch';
+  END IF;
 
   RETURN NEW;
 END $$;
@@ -567,6 +690,13 @@ CREATE OR REPLACE FUNCTION public.get_my_order(p_order_id uuid) RETURNS jsonb
     LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$ select private.get_my_order(p_order_id) $$;
+
+CREATE OR REPLACE FUNCTION public.get_product_shipping(p_product_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT private.product_shipping(p_product_id);
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_seller_sales() RETURNS jsonb
     LANGUAGE plpgsql
@@ -833,6 +963,13 @@ BEGIN
   RETURN NEW;
 END $$;
 
+CREATE OR REPLACE FUNCTION public.quote_my_shipping(p_address_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT * FROM private.cart_shipping(auth.uid(), p_address_id);
+$$;
+
 CREATE OR REPLACE FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) RETURNS TABLE(total_days integer, total numeric, available integer)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -978,39 +1115,6 @@ CREATE OR REPLACE FUNCTION public.rental_price(p_product_id uuid, p_days integer
    CROSS JOIN LATERAL generate_series(0, CASE WHEN p.w IS NULL THEN 0 ELSE ceil(greatest(p_days - 30 * mm, 0) / 7.0)::int END) AS ww
    CROSS JOIN LATERAL (SELECT greatest(p_days - 30 * mm - 7 * ww, 0) AS dd) r
    WHERE p_days BETWEEN 1 AND 366 AND (r.dd = 0 OR p.d IS NOT NULL);
-$$;
-
-CREATE OR REPLACE FUNCTION public.resolve_shipping_rate(_product_id uuid, _province_id uuid, _postal_code text, _weight_kg numeric) RETURNS TABLE(rate_id uuid, price numeric, carrier text, service text, eta_days integer)
-    LANGUAGE sql
-    SET search_path TO 'public'
-    AS $$
-  with prof as (
-    select profile_id
-    from product_shipping_profiles
-    where product_id = _product_id
-  ),
-  zones as (
-    select z.id as zone_id
-    from shipping_zones z
-    join prof p on z.profile_id = p.profile_id
-    where z.province_id = _province_id
-      and (_postal_code ~ z.postal_code_pattern)
-  ),
-  rates as (
-    select r.*
-    from shipping_rates r
-    join prof p on r.profile_id = p.profile_id
-    left join zones z on r.zone_id = z.zone_id
-    where (r.zone_id is null or z.zone_id is not null)
-      and (_weight_kg is null
-           or (r.weight_min is null or _weight_kg >= r.weight_min))
-      and (_weight_kg is null
-           or (r.weight_max is null or _weight_kg <= r.weight_max))
-      and r.active = true
-    order by coalesce(r.weight_min,0) asc, r.price asc
-    limit 1
-  )
-  select id, price, carrier, service, eta_days from rates;
 $$;
 
 CREATE OR REPLACE FUNCTION public.revoke_seller(p_user uuid) RETURNS void

@@ -105,6 +105,9 @@ CREATE POLICY "Admins can read all order items" ON public.order_items FOR SELECT
    FROM public.user_roles r
   WHERE ((r.user_id = auth.uid()) AND (r.role = 'ADMIN'::public.role_code)))));
 
+DROP POLICY IF EXISTS "Admins can read all order shipping" ON public.order_shipping;
+CREATE POLICY "Admins can read all order shipping" ON public.order_shipping FOR SELECT USING (private.is_admin(auth.uid()));
+
 DROP POLICY IF EXISTS "Admins can read all orders" ON public.orders;
 CREATE POLICY "Admins can read all orders" ON public.orders FOR SELECT USING ((EXISTS ( SELECT 1
    FROM public.user_roles r
@@ -295,6 +298,9 @@ CREATE POLICY "Buyers can read shipments of own orders" ON public.shipments FOR 
    FROM (public.order_items oi
      JOIN public.orders o ON ((o.id = oi.order_id)))
   WHERE ((oi.id = shipments.order_item_id) AND (o.buyer_user_id = auth.uid())))));
+
+DROP POLICY IF EXISTS "Buyers can read shipping of own orders" ON public.order_shipping;
+CREATE POLICY "Buyers can read shipping of own orders" ON public.order_shipping FOR SELECT USING (private.is_order_buyer(order_id));
 
 DROP POLICY IF EXISTS "Buyers can update address of own orders" ON public.orders;
 CREATE POLICY "Buyers can update address of own orders" ON public.orders FOR UPDATE TO authenticated USING (((buyer_user_id = auth.uid()) AND ((status)::text = ANY (ARRAY['CREATED'::text, 'PAID'::text])))) WITH CHECK (((buyer_user_id = auth.uid()) AND public.is_own_address(shipping_address_id) AND public.is_own_address(billing_address_id)));
@@ -527,6 +533,9 @@ CREATE POLICY "Sellers can read own refunds" ON public.refunds FOR SELECT USING 
    FROM (public.payment_splits ps
      JOIN public.payment_accounts pa ON ((pa.id = ps.seller_account_id)))
   WHERE ((ps.id = refunds.split_id) AND (pa.user_id = auth.uid())))));
+
+DROP POLICY IF EXISTS "Sellers can read own shipping" ON public.order_shipping;
+CREATE POLICY "Sellers can read own shipping" ON public.order_shipping FOR SELECT USING ((seller_user_id = auth.uid()));
 
 DROP POLICY IF EXISTS "Sellers can read plaster service order items of own products" ON public.plaster_service_order_items;
 CREATE POLICY "Sellers can read plaster service order items of own products" ON public.plaster_service_order_items FOR SELECT USING ((EXISTS ( SELECT 1

@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS public.payment_splits (
     escrow_status public.escrow_status DEFAULT 'HELD'::public.escrow_status NOT NULL,
     provider_split_id text,
     created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now()
+    updated_at timestamp with time zone DEFAULT now(),
+    shipping_amount numeric(12,2) DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.payouts (

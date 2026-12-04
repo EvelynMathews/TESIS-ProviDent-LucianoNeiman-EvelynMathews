@@ -48,7 +48,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     updated_at timestamp with time zone DEFAULT now(),
     shipping_address_id uuid NOT NULL,
     billing_address_id uuid NOT NULL,
-    buyer_phone_snapshot text
+    buyer_phone_snapshot text,
+    shipping_total numeric(12,2) DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.order_items (
@@ -87,6 +88,19 @@ CREATE TABLE IF NOT EXISTS public.plaster_service_order_items (
     CONSTRAINT description_not_empty CHECK ((length(TRIM(BOTH FROM custom_description)) > 0))
 );
 
+CREATE TABLE IF NOT EXISTS public.order_shipping (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    seller_user_id uuid NOT NULL,
+    method_id uuid,
+    method_name text NOT NULL,
+    price numeric(12,2) DEFAULT 0 NOT NULL,
+    eta_days integer,
+    product_ids uuid[] NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_shipping_price_check CHECK ((price >= (0)::numeric))
+);
+
 DO $do$ BEGIN
 ALTER TABLE ONLY public.cart_items
     ADD CONSTRAINT cart_items_pkey PRIMARY KEY (id);
@@ -100,6 +114,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
 DO $do$ BEGIN
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_pkey PRIMARY KEY (id);
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
 
 DO $do$ BEGIN
@@ -137,6 +156,8 @@ CREATE INDEX IF NOT EXISTS idx_rental_order_items_dates ON public.rental_order_i
 
 CREATE INDEX IF NOT EXISTS order_items_order_id_idx ON public.order_items USING btree (order_id);
 
+CREATE INDEX IF NOT EXISTS order_shipping_order_idx ON public.order_shipping USING btree (order_id);
+
 DO $do$ BEGIN
 ALTER TABLE ONLY public.cart_items
     ADD CONSTRAINT cart_items_cart_id_fkey FOREIGN KEY (cart_id) REFERENCES public.carts(id) ON DELETE CASCADE;
@@ -160,6 +181,21 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
 DO $do$ BEGIN
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id);
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_method_id_fkey FOREIGN KEY (method_id) REFERENCES public.shipping_methods(id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
+
+DO $do$ BEGIN
+ALTER TABLE ONLY public.order_shipping
+    ADD CONSTRAINT order_shipping_seller_user_id_fkey FOREIGN KEY (seller_user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL; END $do$;
 
 DO $do$ BEGIN
@@ -202,6 +238,8 @@ ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_shipping ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 

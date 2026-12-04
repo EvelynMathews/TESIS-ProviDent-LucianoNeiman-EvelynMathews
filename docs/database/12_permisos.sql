@@ -23,6 +23,10 @@ REVOKE ALL ON FUNCTION private.buyer_confirm_received(p_order_item_id uuid) FROM
 GRANT ALL ON FUNCTION private.buyer_confirm_received(p_order_item_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION private.buyer_confirm_received(p_order_item_id uuid) TO service_role;
 
+REVOKE ALL ON FUNCTION private.cart_shipping(p_buyer uuid, p_address_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.cart_shipping(p_buyer uuid, p_address_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.cart_shipping(p_buyer uuid, p_address_id uuid) TO service_role;
+
 REVOKE ALL ON FUNCTION private.delete_own_account() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.delete_own_account() TO authenticated;
 GRANT ALL ON FUNCTION private.delete_own_account() TO service_role;
@@ -59,6 +63,15 @@ GRANT ALL ON FUNCTION private.is_user_active(_uid uuid) TO anon;
 GRANT ALL ON FUNCTION private.is_user_active(_uid uuid) TO authenticated;
 GRANT ALL ON FUNCTION private.is_user_active(_uid uuid) TO service_role;
 
+REVOKE ALL ON FUNCTION private.method_rate(p_method_id uuid, p_province_id uuid) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.order_shipping_quote(p_order_id uuid) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.product_shipping(p_product_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.product_shipping(p_product_id uuid) TO anon;
+GRANT ALL ON FUNCTION private.product_shipping(p_product_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.product_shipping(p_product_id uuid) TO service_role;
+
 REVOKE ALL ON FUNCTION private.public_user_profiles() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.public_user_profiles() TO anon;
 GRANT ALL ON FUNCTION private.public_user_profiles() TO authenticated;
@@ -73,6 +86,8 @@ GRANT ALL ON FUNCTION private.seller_update_fulfillment(p_order_item_id uuid, p_
 
 REVOKE ALL ON FUNCTION private.set_item_fulfillment(p_order_item_id uuid, p_status text) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION private.shipping_groups(p_items jsonb, p_province_id uuid) FROM PUBLIC;
+
 REVOKE ALL ON FUNCTION public.admin_get_settlements() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_get_settlements() TO service_role;
 GRANT ALL ON FUNCTION public.admin_get_settlements() TO authenticated;
@@ -84,6 +99,9 @@ GRANT ALL ON FUNCTION public.admin_mark_payouts(p_split_ids uuid[], p_reference 
 REVOKE ALL ON FUNCTION public.buyer_confirm_received(p_order_item_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.buyer_confirm_received(p_order_item_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.buyer_confirm_received(p_order_item_id uuid) TO service_role;
+
+REVOKE ALL ON FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.check_order_before_payment() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.check_order_before_payment() TO service_role;
@@ -107,6 +125,10 @@ GRANT ALL ON FUNCTION public.delete_own_account() TO authenticated;
 REVOKE ALL ON FUNCTION public.get_my_order(p_order_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_my_order(p_order_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.get_my_order(p_order_id uuid) TO authenticated;
+
+GRANT ALL ON FUNCTION public.get_product_shipping(p_product_id uuid) TO anon;
+GRANT ALL ON FUNCTION public.get_product_shipping(p_product_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.get_product_shipping(p_product_id uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.get_seller_sales() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_seller_sales() TO service_role;
@@ -181,6 +203,10 @@ GRANT ALL ON FUNCTION public.prepare_my_cart() TO service_role;
 REVOKE ALL ON FUNCTION public.protect_user_update() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.protect_user_update() TO service_role;
 
+REVOKE ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) TO service_role;
+
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO anon;
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO authenticated;
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO service_role;
@@ -200,10 +226,6 @@ GRANT ALL ON FUNCTION public.rental_available(p_product_id uuid, p_start date, p
 
 REVOKE ALL ON FUNCTION public.rental_price(p_product_id uuid, p_days integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.rental_price(p_product_id uuid, p_days integer) TO service_role;
-
-GRANT ALL ON FUNCTION public.resolve_shipping_rate(_product_id uuid, _province_id uuid, _postal_code text, _weight_kg numeric) TO anon;
-GRANT ALL ON FUNCTION public.resolve_shipping_rate(_product_id uuid, _province_id uuid, _postal_code text, _weight_kg numeric) TO authenticated;
-GRANT ALL ON FUNCTION public.resolve_shipping_rate(_product_id uuid, _province_id uuid, _postal_code text, _weight_kg numeric) TO service_role;
 
 REVOKE ALL ON FUNCTION public.revoke_seller(p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.revoke_seller(p_user uuid) TO service_role;
@@ -261,6 +283,10 @@ GRANT ALL ON TABLE public.news_images TO service_role;
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_items TO anon;
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_items TO authenticated;
 GRANT ALL ON TABLE public.order_items TO service_role;
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_shipping TO anon;
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_shipping TO authenticated;
+GRANT ALL ON TABLE public.order_shipping TO service_role;
 
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.orders TO anon;
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.orders TO authenticated;

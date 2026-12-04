@@ -407,6 +407,7 @@ package "Carrito & Órdenes" #FDEEF4 {
     status : ENUM(order_status) NOT NULL = 'CREATED'  ' CREATED | PAID | FULFILLING | SHIPPED | DELIVERED | COMPLETED | CANCELED
     total_amount : NUMERIC(12,2) NOT NULL
     buyer_phone_snapshot : TEXT   ' teléfono del comprador al pagar
+    shipping_total : NUMERIC(12,2) = 0   ' suma de los envíos cobrados
     created_at : TIMESTAMPTZ = now()
     updated_at : TIMESTAMPTZ = now()
   }
@@ -475,6 +476,21 @@ package "Carrito & Órdenes" #FDEEF4 {
     created_at : TIMESTAMPTZ = now()
   }
   order_items ||--o| plaster_service_order_items
+
+  ' Envío cobrado: uno por vendedor y método en cada pedido
+  entity "order_shipping" as order_shipping {
+    + id : UUID <<PK>>
+    --
+    order_id : UUID NOT NULL <<FK>>
+    seller_user_id : UUID NOT NULL <<FK>>   ' -> users.id
+    method_id : UUID <<FK>>                 ' -> shipping_methods.id (NULL = retiro / a coordinar)
+    method_name : TEXT NOT NULL
+    price : NUMERIC(12,2) = 0
+    eta_days : INTEGER
+    product_ids : UUID[] NOT NULL
+    created_at : TIMESTAMPTZ = now()
+  }
+  orders ||--o{ order_shipping
 }
 
 ' =========================
@@ -596,6 +612,7 @@ package "Pagos & Splits" #E0E7FF {
     seller_account_id : UUID <<FK>> ' -> payment_accounts.id
     gross_amount : NUMERIC(12,2) NOT NULL
     app_fee_amount : NUMERIC(12,2) = 0
+    shipping_amount : NUMERIC(12,2) = 0  ' envío, entero para el vendedor
     net_amount : NUMERIC(12,2) NOT NULL
     escrow_status : ENUM(escrow_status) = 'HELD' ' HELD | RELEASED | REFUNDED
     provider_split_id : TEXT
