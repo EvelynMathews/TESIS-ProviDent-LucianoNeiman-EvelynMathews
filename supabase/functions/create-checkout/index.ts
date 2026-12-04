@@ -5,8 +5,10 @@
 //  2. Relee el carrito desde la base (no confía en precios enviados por el navegador).
 //  3. Valida: productos activos, stock de insumos, que no compre lo propio, domicilio propio
 //     y que cada vendedor tenga cuenta de cobro.
-//  4. Crea orders + order_items (+ detalle de alquiler / yeso), payments (PENDING) y payment_splits (5% comisión).
-//  5. Crea la preferencia de Checkout Pro y devuelve la URL de pago.
+//  4. Calcula el envío en la base (por vendedor y método, según la provincia del domicilio).
+//  5. Crea orders + order_items (+ detalle de alquiler / yeso), order_shipping, payments (PENDING) y
+//     payment_splits (5% de comisión sobre los productos; el envío va entero al vendedor).
+//  6. Crea la preferencia de Checkout Pro y devuelve la URL de pago.
 import { corsHeaders, json, fail } from '../_shared/cors.ts'
 import { adminClient, userFromRequest, round2, APP_FEE_RATE } from '../_shared/orders.ts'
 import { createPreference, expirePreference, checkoutUrl, type PreferenceItem } from '../_shared/mercadopago.ts'
@@ -135,7 +137,19 @@ Deno.serve(async (req) => {
       })
     }
 
-    const total = round2(lines.reduce((sum, l) => sum + l.subtotal, 0))
+    // --- Envío (lo calcula la base; no se confía en el navegador) ---
+    const { data: shipping, error: shippingError } = await admin.rpc('cart_shipping_for', { p_buyer: user.id, p_address_id: address.id })
+    if (shippingError) throw shippingError
+    const groups = (shipping || []) as any[]
+    const uncovered = groups.filter(g => !g.covered)
+    if (uncovered.length) {
+      const ids = new Set(uncovered.flatMap(g => g.product_ids))
+      return fail('CART_PROBLEMS', 'Algunos productos no se envían a tu domicilio.', 409, {
+        problems: lines.filter(l => ids.has(l.product_id)).map(l => ({ product_id: l.product_id, name: l.name, reason: 'El vendedor no hace envíos a tu provincia' })),
+      })
+    }
+    const shippingTotal = round2(groups.reduce((sum, g) => sum + Number(g.price), 0))
+    const total = round2(lines.reduce((sum, l) => sum + l.subtotal, 0) + shippingTotal)
 
     // Pedidos anteriores que quedaron sin pagar se cancelan para no acumular pedidos fantasma.
     const { data: stale } = await admin
@@ -162,6 +176,7 @@ Deno.serve(async (req) => {
         billing_address_id: address.id,
         status: 'CREATED',
         total_amount: total,
+        shipping_total: shippingTotal,
       })
       .select('id')
       .single()
@@ -200,6 +215,19 @@ Deno.serve(async (req) => {
     }))
     if (plasterRows.length) await admin.from('plaster_service_order_items').insert(plasterRows)
 
+    if (groups.length) {
+      const { error: shippingRowsError } = await admin.from('order_shipping').insert(groups.map(g => ({
+        order_id: order.id,
+        seller_user_id: g.seller_id,
+        method_id: g.method_id,
+        method_name: g.method_name,
+        price: g.price,
+        eta_days: g.eta_days,
+        product_ids: g.product_ids,
+      })))
+      if (shippingRowsError) throw shippingRowsError
+    }
+
     // --- Pago pendiente + reparto por vendedor ---
     const { data: payment, error: paymentError } = await admin
       .from('payments')
@@ -209,21 +237,29 @@ Deno.serve(async (req) => {
     if (paymentError) {
       await admin.from('orders').update({ status: 'CANCELED' }).eq('id', order.id)
       // La base valida precio y disponibilidad al crear el pago
-      if (/rental_not_available|rental_past_date|order_price_mismatch/.test(paymentError.message)) {
-        return fail('CART_PROBLEMS', 'Cambió el precio o la disponibilidad de algo de tu carrito. Revisalo e intentá de nuevo.', 409, { problems: [] })
+      if (/rental_not_available|rental_past_date|order_price_mismatch|order_shipping_mismatch/.test(paymentError.message)) {
+        return fail('CART_PROBLEMS', 'Cambió el precio, el envío o la disponibilidad de algo de tu carrito. Revisalo e intentá de nuevo.', 409, { problems: [] })
       }
       throw paymentError
     }
 
+    // El envío de cada grupo se le suma al primer producto del grupo, sin comisión
+    const shippingByItem: Record<string, number> = {}
+    for (const g of groups) {
+      const first = lines.find(l => g.product_ids.includes(l.product_id))
+      if (first && Number(g.price) > 0) shippingByItem[first.order_item_id] = round2(Number(g.price))
+    }
     const { error: splitsError } = await admin.from('payment_splits').insert(lines.map(l => {
       const fee = round2(l.subtotal * APP_FEE_RATE)
+      const shippingAmount = shippingByItem[l.order_item_id] || 0
       return {
         payment_id: payment.id,
         order_item_id: l.order_item_id,
         seller_account_id: accountBySeller[l.seller_id],
         gross_amount: l.subtotal,
         app_fee_amount: fee,
-        net_amount: round2(l.subtotal - fee),
+        shipping_amount: shippingAmount,
+        net_amount: round2(l.subtotal - fee + shippingAmount),
         escrow_status: 'HELD',
       }
     }))
@@ -239,6 +275,11 @@ Deno.serve(async (req) => {
       unit_price: l.unit_price,
       currency_id: 'ARS',
     }))
+    for (const g of groups) {
+      if (Number(g.price) > 0) {
+        items.push({ id: `envio-${g.method_id}`, title: `Envío: ${g.method_name}`.slice(0, 250), description: 'Envío', quantity: 1, unit_price: round2(Number(g.price)), currency_id: 'ARS' })
+      }
+    }
 
     const expiration = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
     const preferenceBody: Record<string, unknown> = {
