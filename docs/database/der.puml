@@ -143,6 +143,7 @@ package "Productos & Catálogos" #F0F5FF {
     description : TEXT
     product_type : ENUM(product_type) NOT NULL  ' PROSTHESIS | SUPPLY | PLASTER_SERVICE | RENTAL
     is_active : BOOLEAN = TRUE
+    deleted_at : TIMESTAMPTZ   ' eliminada con pedidos: se archiva
     created_at : TIMESTAMPTZ = now()
     weight_kg : NUMERIC(12,3)
     length_cm : NUMERIC(12,2)

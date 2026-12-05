@@ -115,7 +115,32 @@ BEGIN
   RETURN QUERY SELECT * FROM private.shipping_groups(
     (SELECT COALESCE(jsonb_agg(DISTINCT ci.product_id), '[]'::jsonb)
        FROM public.cart_items ci JOIN public.carts c ON c.id = ci.cart_id
+       JOIN public.products p ON p.id = ci.product_id AND p.is_active AND p.deleted_at IS NULL
       WHERE c.buyer_user_id = p_buyer), v_province);
+END $$;
+
+CREATE OR REPLACE FUNCTION private.delete_my_product(p_product_id uuid) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_owner uuid;
+BEGIN
+  SELECT owner_user_id INTO v_owner FROM public.products
+   WHERE id = p_product_id AND deleted_at IS NULL FOR UPDATE;
+  IF v_owner IS NULL OR (v_owner IS DISTINCT FROM auth.uid() AND NOT private.is_admin(auth.uid())) THEN
+    RAISE EXCEPTION 'product_not_found';
+  END IF;
+
+  -- Si está en pedidos o en carritos se archiva: el comprador la sigue viendo como "no disponible"
+  IF EXISTS (SELECT 1 FROM public.order_items WHERE product_id = p_product_id)
+     OR EXISTS (SELECT 1 FROM public.cart_items WHERE product_id = p_product_id) THEN
+    UPDATE public.products SET is_active = false, deleted_at = now() WHERE id = p_product_id;
+    RETURN 'archived';
+  END IF;
+
+  DELETE FROM public.products WHERE id = p_product_id;
+  RETURN 'deleted';
 END $$;
 
 CREATE OR REPLACE FUNCTION private.delete_own_account() RETURNS void
@@ -520,6 +545,21 @@ CREATE OR REPLACE FUNCTION private.shipping_groups(p_items jsonb, p_province_id 
    ORDER BY g.seller_id, g.method_id;
 $$;
 
+CREATE OR REPLACE FUNCTION private.unavailable_products(p_ids uuid[]) RETURNS TABLE(id uuid, name text, description text, product_type text, owner_user_id uuid, image_path text, reason text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT p.id, p.name::text, p.description, p.product_type::text, p.owner_user_id,
+         (SELECT i.path FROM public.product_images i WHERE i.product_id = p.id
+           ORDER BY i.is_primary DESC NULLS LAST, i.position NULLS LAST LIMIT 1),
+         CASE WHEN p.deleted_at IS NOT NULL THEN 'deleted'
+              WHEN NOT p.is_active THEN 'paused'
+              ELSE 'seller_inactive' END
+    FROM public.products p
+   WHERE p.id = ANY (p_ids[1:100])
+     AND (p.deleted_at IS NOT NULL OR NOT p.is_active OR NOT private.is_user_active(p.owner_user_id));
+$$;
+
 CREATE OR REPLACE FUNCTION public.admin_get_settlements() RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -621,6 +661,9 @@ CREATE OR REPLACE FUNCTION public.check_product_activation() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 BEGIN
+  IF NEW.is_active AND NEW.deleted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'product_deleted';
+  END IF;
   IF auth.uid() IS NOT NULL AND NEW.is_active AND NOT COALESCE(OLD.is_active, false)
      AND NOT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = NEW.owner_user_id AND r.role = 'SELLER') THEN
     RAISE EXCEPTION 'owner_is_not_seller';
@@ -681,6 +724,11 @@ BEGIN
   DELETE FROM public.user_profiles        WHERE user_id = p_user;
 END $$;
 
+CREATE OR REPLACE FUNCTION public.delete_my_product(p_product_id uuid) RETURNS text
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select private.delete_my_product(p_product_id) $$;
+
 CREATE OR REPLACE FUNCTION public.delete_own_account() RETURNS void
     LANGUAGE sql
     SET search_path TO ''
@@ -722,6 +770,11 @@ CREATE OR REPLACE FUNCTION public.get_seller_stats(p_seller_ids uuid[]) RETURNS 
     (SELECT count(*) FROM public.seller_ratings r WHERE r.seller_user_id = s.id)
   FROM (SELECT DISTINCT unnest(p_seller_ids) AS id) s;
 $$;
+
+CREATE OR REPLACE FUNCTION public.get_unavailable_products(p_ids uuid[]) RETURNS TABLE(id uuid, name text, description text, product_type text, owner_user_id uuid, image_path text, reason text)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$ select * from private.unavailable_products(p_ids) $$;
 
 CREATE OR REPLACE FUNCTION public.grant_seller(p_user uuid) RETURNS void
     LANGUAGE sql SECURITY DEFINER
@@ -1029,7 +1082,9 @@ BEGIN
     WHERE r.product_id IN (SELECT oi.product_id FROM public.order_items oi WHERE oi.order_id = NEW.order_id)
     ORDER BY r.product_id FOR UPDATE;
 
+  -- Una publicación pausada o eliminada mientras el comprador pagaba cancela el pedido (el pago se devuelve)
   SELECT COALESCE(bool_and(
+           p.is_active AND p.deleted_at IS NULL AND
            CASE p.product_type::text
              WHEN 'SUPPLY' THEN s.stock_qty IS NULL OR s.stock_qty >= oi.quantity
              WHEN 'RENTAL' THEN r.order_item_id IS NOT NULL

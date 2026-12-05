@@ -299,7 +299,8 @@ CREATE TABLE public.products (
     weight_kg numeric(12,3),
     length_cm numeric(12,2),
     width_cm numeric(12,2),
-    height_cm numeric(12,2)
+    height_cm numeric(12,2),
+    deleted_at timestamp with time zone
 );
 
 CREATE TABLE public.prosthesis_products (

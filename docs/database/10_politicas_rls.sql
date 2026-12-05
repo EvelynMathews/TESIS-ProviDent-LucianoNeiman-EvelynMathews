@@ -427,7 +427,7 @@ DROP POLICY IF EXISTS "Public can read active classifieds" ON public.classifieds
 CREATE POLICY "Public can read active classifieds" ON public.classifieds FOR SELECT USING ((is_active = true));
 
 DROP POLICY IF EXISTS "Public can read active or owner sees own products" ON public.products;
-CREATE POLICY "Public can read active or owner sees own products" ON public.products FOR SELECT USING (((is_active AND private.is_user_active(owner_user_id)) OR (owner_user_id = auth.uid())));
+CREATE POLICY "Public can read active or owner sees own products" ON public.products FOR SELECT USING (((deleted_at IS NULL) AND ((is_active AND private.is_user_active(owner_user_id)) OR (owner_user_id = auth.uid()))));
 
 DROP POLICY IF EXISTS "Public can read materials catalog" ON public.materials;
 CREATE POLICY "Public can read materials catalog" ON public.materials FOR SELECT USING (true);
