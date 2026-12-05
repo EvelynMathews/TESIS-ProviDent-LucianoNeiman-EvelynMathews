@@ -8,10 +8,12 @@
  * Estados: verificando, aprobado, pendiente, sin pagar, rechazado, cancelado y error.
  */
 import { verifyPayment, getOrderStatus, getPendingOrder, clearPendingOrder } from '../services/checkout'
+import { orderHasUnavailableProducts } from '../services/unavailable-products'
 import { syncCartWithSupabase } from '../services/cart'
 import { clearCatalogCache } from '../services/cache'
 import { formatMoney } from '../services/format'
 import { getMyOrder } from '../services/sales'
+import { freeShippingLabel } from '../services/shipping'
 
 const POLL_MS = 6000
 const MAX_POLLS = 20 // ~2 minutos
@@ -44,6 +46,8 @@ export default {
             state: 'checking', // checking | approved | pending | unpaid | rejected | canceled | refund | not-found | error
             result: null,
             shippingTotal: null,
+            shippingLines: [],
+            unavailableCancel: false,
             orderId: null,
             resumeUrl: null,
             polls: 0,
@@ -63,9 +67,14 @@ export default {
         pendingReason() {
             return PENDING_REASONS[this.result?.status_detail] || 'Mercado Pago todavía no confirmó el pago. Te avisamos apenas se acredite.'
         },
+        approvedNote() {
+            return this.shippingTotal
+                ? 'Le avisamos a los vendedores. Te van a avisar cuando despachen tu pedido.'
+                : 'Le avisamos a los vendedores. Te van a contactar para coordinar la entrega.'
+        },
         shippingLabel() {
             if (this.shippingTotal === null) return 'Incluido en el total'
-            return this.shippingTotal ? formatMoney(this.shippingTotal) : 'Sin costo'
+            return this.shippingTotal ? formatMoney(this.shippingTotal) : freeShippingLabel(this.shippingLines)
         },
         heading() {
             return {
@@ -112,7 +121,10 @@ export default {
             }
             if (r.order_status === 'PAID' || r.payment_status === 'APPROVED') {
                 this.state = 'approved'
-                getMyOrder(this.orderId).then(o => { this.shippingTotal = Number(o?.shipping_total) || 0 }).catch(() => {})
+                getMyOrder(this.orderId).then(o => {
+                    this.shippingLines = o?.shipping || []
+                    this.shippingTotal = Number(o?.shipping_total) || 0
+                }).catch(() => {})
                 clearPendingOrder()
                 clearCatalogCache()
                 syncCartWithSupabase() // el servidor ya quitó lo comprado del carrito
@@ -120,6 +132,7 @@ export default {
             }
             if (r.order_status === 'CANCELED') {
                 this.state = 'canceled'
+                orderHasUnavailableProducts(this.orderId).then(v => { this.unavailableCancel = v }).catch(() => {})
                 clearPendingOrder()
                 return
             }
@@ -204,7 +217,7 @@ export default {
 
                 <!-- Aprobado -->
                 <template v-else-if="state === 'approved'">
-                    <p class="text-gray-600 mb-6">Le avisamos a los vendedores. Te van a avisar cuando despachen tu pedido.</p>
+                    <p class="text-gray-600 mb-6">{{ approvedNote }}</p>
                     <dl class="text-left bg-gray-50 rounded-xl p-4 mb-6 space-y-2 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Pedido</dt><dd class="m-0 font-semibold text-gray-800 tabular-nums">#{{ shortOrder }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Total pagado</dt><dd class="m-0 font-semibold text-gray-800 tabular-nums">{{ totalLabel }}</dd></div>
@@ -257,7 +270,8 @@ export default {
 
                 <!-- Cancelado -->
                 <template v-else-if="state === 'canceled'">
-                    <p class="text-gray-600 mb-6">Si pagaste, el dinero se devuelve al mismo medio de pago. Si tenés dudas, escribinos.</p>
+                    <p v-if="unavailableCancel" class="text-gray-600 mb-6">Un producto de este pedido dejó de estar disponible (el vendedor lo pausó o lo eliminó), así que cancelamos el pago antes de que se cobrara. No se te cobró nada. En tu carrito vas a ver cuál es.</p>
+                    <p v-else class="text-gray-600 mb-6">Si pagaste, el dinero se devuelve al mismo medio de pago. Si tenés dudas, escribinos.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
                         <RouterLink to="/soporte" class="btn-primary">Ir a Soporte</RouterLink>
                         <RouterLink to="/carrito" class="btn-secondary">Ver carrito</RouterLink>

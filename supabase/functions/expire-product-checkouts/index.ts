@@ -1,5 +1,6 @@
 // expire-product-checkouts: vence los links de pago abiertos de pedidos que incluyen publicaciones
-// pausadas o eliminadas, para que el comprador ya no pueda pagarlas en Mercado Pago.
+// pausadas o eliminadas, para que el comprador ya no pueda pagarlas en Mercado Pago, y cancela esos
+// pedidos: al volver a ProviDent el comprador ve que se cancelaron y por qué.
 // Si igual llega un pago (por ejemplo, ya estaba pagando), la base cancela el pedido y queda para devolver.
 //
 // Recibe { product_ids?: string[] }. Sin ids toma todas las publicaciones pausadas del usuario
@@ -44,8 +45,12 @@ Deno.serve(async (req) => {
     if (itemsError) throw itemsError
 
     const prefs = new Set<string>()
+    const orderIds = new Set<string>()
     for (const item of items || []) {
-      for (const p of (item as any).orders?.payments || []) {
+      const payments = (item as any).orders?.payments || []
+      if (payments.some((p: any) => p.status === 'APPROVED')) continue
+      orderIds.add((item as any).order_id)
+      for (const p of payments) {
         if (p.provider_pref_id && p.status === 'PENDING') prefs.add(p.provider_pref_id)
       }
     }
@@ -54,7 +59,12 @@ Deno.serve(async (req) => {
     results.forEach((r, i) => {
       if (r.status === 'rejected') console.error('No se pudo vencer la preferencia', [...prefs][i], r.reason)
     })
-    return json({ expired: results.filter(r => r.status === 'fulfilled').length })
+    // Si igual llega un pago, reactivate_paid_order no lo confirma porque la publicación no está activa
+    if (orderIds.size) {
+      await admin.from('orders').update({ status: 'CANCELED', updated_at: new Date().toISOString() })
+        .in('id', [...orderIds]).eq('status', 'CREATED')
+    }
+    return json({ expired: results.filter(r => r.status === 'fulfilled').length, canceled: orderIds.size })
   } catch (e) {
     console.error('expire-product-checkouts', e)
     return fail('INTERNAL', 'No pudimos vencer los links de pago.', 500)

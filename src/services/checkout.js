@@ -46,12 +46,16 @@ async function invoke(name, body) {
     throw new CheckoutError(code, message, payload?.error?.problems || [])
 }
 
-/** Vence los links de pago abiertos de publicaciones pausadas o eliminadas. Sin ids: todas las mías. */
+/**
+ * Vence los links de pago abiertos de publicaciones pausadas o eliminadas y cancela esos pedidos.
+ * Sin ids: todas las mías. Devuelve { expired, canceled } (o null si falló; la base igual cancela al pagar).
+ */
 export async function expireProductCheckouts(productIds) {
     try {
-        await invoke('expire-product-checkouts', productIds ? { product_ids: productIds } : {})
+        return await invoke('expire-product-checkouts', productIds ? { product_ids: productIds } : {})
     } catch (e) {
         console.error('No se pudieron vencer los links de pago', e)
+        return null
     }
 }
 

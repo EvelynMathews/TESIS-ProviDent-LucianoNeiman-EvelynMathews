@@ -13,10 +13,11 @@ import Footer from './components/Footer.vue';
 import Navbar from './components/Navbar.vue';
 import ToastContainer from './components/ToastContainer.vue';
 import WhatsAppButton from './components/WhatsAppButton.vue';
+import PendingOrderNotice from './components/PendingOrderNotice.vue';
 
 export default {
   name: 'App',
-  components: { Navbar, Footer, ToastContainer, WhatsAppButton },
+  components: { Navbar, Footer, ToastContainer, WhatsAppButton, PendingOrderNotice },
   computed: {
     isAdminRoute() {
       return this.$route.path.startsWith('/admin')
@@ -35,6 +36,7 @@ export default {
       <Navbar />
     </header>
     <main id="main-content" tabindex="-1" class="flex-1 pt-16 outline-none">
+      <PendingOrderNotice />
       <RouterView />
     </main>
     <Footer />

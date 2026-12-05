@@ -65,13 +65,21 @@ export default {
         this.busyId = p.id
         await updateProduct(p.id, { is_active: !p.is_active })
         p.is_active = !p.is_active
-        if (!p.is_active) expireProductCheckouts([p.id])
         clearCache('products:active')
         clearCache('services:active')
         this.notice = p.is_active ? `“${p.name}” está visible otra vez en el catálogo.` : `“${p.name}” quedó pausada: no aparece en el catálogo y nadie la puede comprar.`
+        if (!p.is_active) this.noticeCanceled(p, await expireProductCheckouts([p.id]))
       } catch (e) {
         this.notice = 'No pudimos cambiar el estado. Intentá de nuevo.'
       } finally { this.busyId = null }
+    },
+    // Si alguien estaba por pagarla, se le avisa al vendedor que ese pago se canceló sin cobrar
+    noticeCanceled(p, result) {
+      const n = result?.canceled || 0
+      if (!n) return
+      this.notice += n === 1
+        ? ' Había 1 compra en curso: la cancelamos y al comprador no se le cobró nada.'
+        : ` Había ${n} compras en curso: las cancelamos y a los compradores no se les cobró nada.`
     },
     async remove() {
       const p = this.productToDelete
@@ -80,11 +88,11 @@ export default {
       try {
         this.busyId = p.id
         await deleteProductById(p.id)
-        expireProductCheckouts([p.id])
         this.items = this.items.filter(i => i.id !== p.id)
         clearCache('products:active')
         clearCache('services:active')
         this.notice = `“${p.name}” se eliminó.`
+        this.noticeCanceled(p, await expireProductCheckouts([p.id]))
       } catch (e) {
         this.notice = 'No pudimos eliminarla. Intentá de nuevo.'
       } finally { this.busyId = null }
