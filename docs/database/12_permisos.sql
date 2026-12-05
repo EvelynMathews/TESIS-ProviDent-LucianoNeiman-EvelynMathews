@@ -438,6 +438,8 @@ GRANT UPDATE(last_name) ON TABLE public.users TO authenticated;
 
 GRANT UPDATE(is_active) ON TABLE public.users TO authenticated;
 
+GRANT UPDATE(phone) ON TABLE public.users TO authenticated;
+
 GRANT ALL ON TABLE public.work_type_tooth_group_combinations TO anon;
 GRANT ALL ON TABLE public.work_type_tooth_group_combinations TO authenticated;
 GRANT ALL ON TABLE public.work_type_tooth_group_combinations TO service_role;
