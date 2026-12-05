@@ -10,6 +10,7 @@
 
 import { ref } from 'vue'
 import { supabase } from './supabase'
+import { fetchUnavailableProducts, unavailableLabel } from './unavailable-products'
 import { pickPrimaryImage, signedImageUrl } from './product-images'
 import { fetchOwnerNames } from './product-owners'
 
@@ -155,24 +156,12 @@ export async function fetchCartItems(userId) {
   }
 }
 
-const UNAVAILABLE_LABELS = {
-  paused: 'El vendedor pausó esta publicación',
-  deleted: 'Esta publicación ya no existe',
-  seller_inactive: 'El vendedor no está vendiendo por ahora'
-}
-
-/** Publicaciones que el comprador ya no puede leer: se devuelven con lo mínimo para mostrarlas en gris. */
+/** Lo pausado o eliminado vuelve con lo mínimo para mostrarlo en gris (no se puede comprar). */
 async function unavailableProducts(ids) {
-  if (!ids.length) return []
-  const { data, error } = await supabase.rpc('get_unavailable_products', { p_ids: ids })
-  if (error) {
-    console.error('Error loading unavailable products:', error)
-    return []
-  }
-  return (data || []).map(p => ({
+  return (await fetchUnavailableProducts(ids)).map(p => ({
     ...p,
     product_images: p.image_path ? [{ path: p.image_path, is_primary: true }] : [],
-    unavailable: UNAVAILABLE_LABELS[p.reason] || 'No disponible'
+    unavailable: unavailableLabel(p.reason)
   }))
 }
 

@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { getCached, setCached, CATALOG_TTL } from './cache'
 import { resolveProductImage, signedImageUrl } from './product-images'
 import { fetchOwnerNames } from './product-owners'
+import { fetchUnavailableProducts } from './unavailable-products'
 import { fetchSellerStats, EMPTY_STATS } from './ratings'
 
 // Insumos y alquileres sin stock cargado no se muestran (con stock 0 sí, como "Sin stock")
@@ -230,8 +231,7 @@ export async function listMyProducts() {
 
 /** Link viejo a una publicación pausada o eliminada: lo mínimo para mostrarla como no disponible. */
 async function unavailableProductById(id) {
-  const { data, error } = await supabase.rpc('get_unavailable_products', { p_ids: [id] })
-  const p = !error && data?.[0]
+  const [p] = await fetchUnavailableProducts([id])
   if (!p) return null
   const [image, owners] = await Promise.all([signedImageUrl(p.image_path), fetchOwnerNames([p.owner_user_id])])
   const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }

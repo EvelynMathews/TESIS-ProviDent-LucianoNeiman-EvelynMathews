@@ -12,9 +12,10 @@
 import { getCartItems, updateQuantity, removeFromCart, getCartTotal, syncCartWithSupabase } from '../services/cart'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import { showToast } from '../services/toast'
-import { getPendingOrder } from '../services/checkout'
+import { getPendingOrder, getOrderStatus } from '../services/checkout'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import UnavailableBadge from '../components/UnavailableBadge.vue'
 import { formatPrice, formatDate } from '../services/format'
 
 const TYPE_LABELS = {
@@ -28,7 +29,8 @@ export default {
     name: 'Cart',
     components: {
         LoadingSpinner,
-        ConfirmModal
+        ConfirmModal,
+        UnavailableBadge
     },
     data() {
         return {
@@ -98,7 +100,8 @@ export default {
     },
     async mounted() {
         this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userId = user.id })
-        this.pendingOrderId = getPendingOrder()?.orderId || null
+        const pending = getPendingOrder()?.orderId || null
+        if (pending) getOrderStatus(pending).then(status => { if (status === 'CREATED') this.pendingOrderId = pending })
         try {
             await syncCartWithSupabase()
         } finally {
@@ -159,7 +162,7 @@ export default {
                                             <RouterLink :to="detailPath(item)" class="hover:underline">{{ item.name }}</RouterLink>
                                         </h2>
                                         <p class="text-xs text-gray-600 m-0">Vendido por {{ item.seller?.username }}</p>
-                                        <p v-if="item.unavailable" class="inline-block mt-1 mb-0 px-2 py-0.5 rounded-md bg-gray-200 text-gray-800 text-xs font-semibold" :title="item.unavailable">No disponible · {{ item.unavailable }}</p>
+                                        <UnavailableBadge v-if="item.unavailable" :reason="item.unavailable" />
                                     </div>
                                     <button @click="itemToRemove = item" type="button" :disabled="busyId === item.id"
                                         :aria-label="`Quitar ${item.name} del carrito`"

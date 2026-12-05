@@ -5,9 +5,11 @@
  */
 import { getCartItems, getCartTotal, removeFromCart } from '../services/cart'
 import { formatPrice } from '../services/format'
+import UnavailableBadge from './UnavailableBadge.vue'
 
 export default {
     name: 'MiniCart',
+    components: { UnavailableBadge },
     props: {
         loggedIn: { type: Boolean, default: false }
     },
@@ -76,7 +78,7 @@ export default {
                     <div class="flex-1 min-w-0">
                         <p class="font-semibold text-sm text-gray-800 truncate">{{ item.name }}</p>
                         <p class="text-xs text-gray-600 truncate">{{ item.seller?.username }}</p>
-                        <p v-if="item.unavailable" class="m-0 text-xs font-semibold text-gray-700">No disponible</p>
+                        <UnavailableBadge v-if="item.unavailable" :reason="item.unavailable" compact />
                         <p v-if="item.product_type === 'RENTAL' && item.rental_details" class="text-xs text-primary-700 mt-0.5">
                             {{ item.rental_details.start_date }} al {{ item.rental_details.end_date }}
                         </p>
