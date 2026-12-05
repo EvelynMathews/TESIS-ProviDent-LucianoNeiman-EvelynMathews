@@ -182,6 +182,26 @@ export async function setProductShippingMethod(productId, methodId) {
   if (error) throw error
 }
 
+/** Renglón sin método de envío: no se cobró nada, la entrega se coordina con el vendedor. */
+export function isCoordinated(line) {
+  return !line.method_id && !line.eta_days && !Number(line.price)
+}
+
+/** Texto del envío cuando no se cobró nada: gratis de verdad o a coordinar. */
+export function freeShippingLabel(lines = []) {
+  return lines.some(l => !isCoordinated(l)) ? 'Sin costo' : 'A coordinar con el vendedor'
+}
+
+/** Texto de entrega de un pedido: envío ya pago, a coordinar o una mezcla. */
+export function deliveryNote(order) {
+  const lines = order?.shipping || []
+  const paid = lines.some(s => !isCoordinated(s))
+  const coordinated = lines.some(isCoordinated) || (order?.items || []).some(i => i.product_type !== 'SUPPLY')
+  if (paid && coordinated) return 'El envío cobrado ya está pago y cada vendedor te avisa cuando lo despacha. Lo demás se coordina con cada vendedor.'
+  if (paid) return 'El envío ya está pago. Cada vendedor te avisa cuando lo despacha.'
+  return 'La entrega se coordina con cada vendedor: te van a contactar por teléfono o email.'
+}
+
 export function etaLabel(days) {
   if (!days) return ''
   return days === 1 ? 'llega en 1 día hábil' : `llega en ${days} días hábiles`

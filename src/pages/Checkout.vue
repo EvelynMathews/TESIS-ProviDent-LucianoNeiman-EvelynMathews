@@ -18,7 +18,7 @@ import AddressForm from '../components/AddressForm.vue'
 import PhonePromptModal from '../components/PhonePromptModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
 import { formatPrice, formatDate } from '../services/format'
-import { quoteMyShipping, etaLabel } from '../services/shipping'
+import { quoteMyShipping, etaLabel, isCoordinated, freeShippingLabel } from '../services/shipping'
 
 const TYPE_LABELS = {
     SUPPLY: 'Insumo',
@@ -67,6 +67,9 @@ export default {
         },
         shippingReady() {
             return !this.shippingLoading && !this.shippingError && !!this.selectedAddressId
+        },
+        chargesShipping() {
+            return this.shipping.some(g => !isCoordinated(g))
         },
         uncovered() {
             return this.shipping.filter(g => !g.covered)
@@ -121,6 +124,7 @@ export default {
             return TYPE_LABELS[type] || ''
         },
         etaLabel,
+        freeShippingLabel,
         shippingFor(sellerId) {
             return this.shipping.filter(g => g.seller_id === sellerId)
         },
@@ -298,7 +302,8 @@ export default {
                             <svg class="w-5 h-5 flex-shrink-0 text-secondary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10h10zm0 0h5l3-4V9a1 1 0 00-1-1h-4v8M6.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
                             </svg>
-                            <span>El envío de los insumos se calcula según la provincia del domicilio y se paga junto con la compra.</span>
+                            <span v-if="chargesShipping || !shipping.length">El envío de los insumos se calcula según la provincia del domicilio y se paga junto con la compra.</span>
+                            <span v-else>Estos productos no tienen envío cargado: la entrega se coordina con cada vendedor después del pago.</span>
                         </p>
                     </section>
 
@@ -344,7 +349,7 @@ export default {
                                             <span v-if="ship.covered && ship.eta_days" class="text-gray-600"> · {{ etaLabel(ship.eta_days) }}</span>
                                             <span v-if="!ship.covered"> · no llega a la provincia de este domicilio</span>
                                         </span>
-                                        <span v-if="ship.covered" class="tabular-nums font-semibold">{{ ship.price ? `$${formatPrice(ship.price)}` : 'Sin costo' }}</span>
+                                        <span v-if="ship.covered" class="tabular-nums font-semibold">{{ ship.price ? `$${formatPrice(ship.price)}` : (ship.method_id ? 'Sin costo' : 'A coordinar') }}</span>
                                     </li>
                                     <li v-if="hasServices(group)" class="px-1 text-gray-600">
                                         Prótesis, yeso y alquileres: la entrega se coordina con el vendedor después del pago.
@@ -370,7 +375,7 @@ export default {
                             <dt>Envío</dt>
                             <dd v-if="shippingLoading" class="text-sm text-gray-600 m-0 text-right">Calculando…</dd>
                             <dd v-else-if="!selectedAddressId" class="text-sm text-gray-600 m-0 text-right">Elegí un domicilio</dd>
-                            <dd v-else class="tabular-nums m-0">{{ shippingTotal ? `$${formatPrice(shippingTotal)}` : 'Sin costo' }}</dd>
+                            <dd v-else class="tabular-nums m-0 text-right">{{ shippingTotal ? `$${formatPrice(shippingTotal)}` : freeShippingLabel(shipping) }}</dd>
                         </div>
                     </dl>
 

@@ -14,7 +14,7 @@ import { showToast } from '../services/toast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { formatMoney, formatDate } from '../services/format'
-import { etaLabel } from '../services/shipping'
+import { etaLabel, freeShippingLabel, deliveryNote } from '../services/shipping'
 
 const TYPE_LABELS = { SUPPLY: 'Insumo', PROSTHESIS: 'Prótesis', PLASTER_SERVICE: 'Modelado en yeso', RENTAL: 'Alquiler' }
 
@@ -117,6 +117,8 @@ export default {
         hasServices(group) {
             return group.items.some(i => i.product_type !== 'SUPPLY')
         },
+        freeShippingLabel,
+        deliveryNote,
         shippingLine(ship) {
             const name = ship.price || ship.eta_days ? `Envío: ${ship.method}` : ship.method
             return ship.eta_days ? `${name} · ${etaLabel(ship.eta_days)}` : name
@@ -221,7 +223,7 @@ export default {
                             <ul v-if="shippingFor(group.seller.id).length || hasServices(group)" class="mb-4 space-y-1 text-sm text-gray-700">
                                 <li v-for="ship in shippingFor(group.seller.id)" :key="ship.method + ship.price" class="flex flex-wrap justify-between gap-x-3">
                                     <span>{{ shippingLine(ship) }}</span>
-                                    <span class="tabular-nums font-semibold">{{ ship.price ? formatMoney(ship.price) : 'Sin costo' }}</span>
+                                    <span class="tabular-nums font-semibold">{{ ship.price ? formatMoney(ship.price) : (ship.eta_days ? 'Sin costo' : 'A coordinar') }}</span>
                                 </li>
                                 <li v-if="hasServices(group)" class="text-gray-600">Prótesis, yeso y alquileres: la entrega se coordina con el vendedor.</li>
                             </ul>
@@ -278,7 +280,7 @@ export default {
                             <h2 id="summary-title" class="font-heading text-lg font-bold text-gray-800 mb-4">Resumen</h2>
                             <dl class="space-y-3 text-gray-700">
                                 <div class="flex justify-between gap-3"><dt>Productos</dt><dd class="m-0 tabular-nums">{{ formatMoney(order.total - (order.shipping_total || 0)) }}</dd></div>
-                                <div class="flex justify-between gap-3"><dt>Envío</dt><dd class="m-0 tabular-nums">{{ order.shipping_total ? formatMoney(order.shipping_total) : 'Sin costo' }}</dd></div>
+                                <div class="flex justify-between gap-3"><dt>Envío</dt><dd class="m-0 tabular-nums text-right">{{ order.shipping_total ? formatMoney(order.shipping_total) : freeShippingLabel(order.shipping) }}</dd></div>
                                 <div class="flex justify-between gap-3 pt-3 border-t border-gray-200">
                                     <dt class="font-heading font-bold text-gray-800">Total pagado</dt>
                                     <dd class="m-0 font-heading text-xl font-bold text-gray-900 tabular-nums">{{ formatMoney(order.total) }}</dd>
@@ -300,7 +302,7 @@ export default {
                             <p class="m-0 font-semibold text-gray-800 break-words">{{ order.address.street }}</p>
                             <p class="m-0 text-sm text-gray-600">{{ [order.address.city, order.address.province, order.address.postal_code ? `CP ${order.address.postal_code}` : ''].filter(Boolean).join(' · ') }}</p>
                             <p v-if="order.address.recipient_name" class="m-0 text-sm text-gray-600">Recibe: {{ order.address.recipient_name }}</p>
-                            <p class="mt-3 mb-0 text-sm text-gray-600">El envío de los insumos ya está pago. Cada vendedor te avisa cuando lo despacha.</p>
+                            <p class="mt-3 mb-0 text-sm text-gray-600">{{ deliveryNote(order) }}</p>
                         </section>
 
                         <p class="text-sm text-gray-600 m-0">
