@@ -58,7 +58,7 @@ export default {
         async loadAdminStats() {
             try {
                 const [productsRes, activeProductsRes] = await Promise.all([
-                    supabase.from('products').select('id', { count: 'exact', head: true }),
+                    supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null),
                     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true)
                 ])
 

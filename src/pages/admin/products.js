@@ -11,6 +11,7 @@
 
 import { supabase } from '../../services/supabase'
 import { updateProduct, deleteProductById } from '../../services/products'
+import { expireProductCheckouts } from '../../services/checkout'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatDate } from '../../services/format'
 
@@ -61,6 +62,7 @@ export default {
                         plaster_service_products(base_price),
                         rental_products(stock_qty)
                     `)
+                    .is('deleted_at', null)
                     .order('created_at', { ascending: false })
 
                 if (error) throw error
@@ -104,6 +106,7 @@ export default {
                 const newStatus = !product.is_active
                 await updateProduct(product.id, { is_active: newStatus })
                 product.is_active = newStatus
+                if (!newStatus) expireProductCheckouts([product.id])
                 this.applyFilters()
             } catch (error) {
                 console.error('Error al cambiar estado:', error)
@@ -124,13 +127,12 @@ export default {
 
             try {
                 await deleteProductById(this.productToDelete.id)
+                expireProductCheckouts([this.productToDelete.id])
                 this.products = this.products.filter(p => p.id !== this.productToDelete.id)
                 this.applyFilters()
             } catch (error) {
                 console.error('Error al eliminar producto:', error)
-                this.errorMessage = error.code === '23503'
-                    ? `"${this.productToDelete.name}" tiene pedidos o está en carritos, no se puede eliminar. Podés desactivarlo.`
-                    : `No se pudo eliminar "${this.productToDelete.name}": ${error.message}`
+                this.errorMessage = `No se pudo eliminar "${this.productToDelete.name}": ${error.message}`
             } finally {
                 this.cancelDelete()
             }

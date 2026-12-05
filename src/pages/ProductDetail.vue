@@ -74,8 +74,16 @@ export default {
     uiMode() {
       return this.$route.query.ui || 'default'
     },
+    unavailableMessage() {
+      const p = this.product
+      if (!p || p.is_active !== false) return ''
+      if (p.unavailable === 'deleted') return 'Esta publicación ya no está disponible.'
+      if (p.unavailable === 'seller_inactive') return 'El vendedor no está vendiendo por ahora: esta publicación no se puede comprar.'
+      return 'El vendedor pausó esta publicación: no se puede comprar por ahora.'
+    },
     priceBlock() {
       const p = this.product
+      if (p.is_active === false) return null
       if (p.product_type === 'SUPPLY') return { amount: p.price, caption: `por ${p.unit || 'unidad'}` }
       if (p.product_type === 'PLASTER_SERVICE') return { amount: p.base_price, caption: 'Precio base' }
       if (p.product_type === 'RENTAL') {
@@ -85,6 +93,7 @@ export default {
       return null
     },
     purchaseComponent() {
+      if (this.product.is_active === false) return null
       return PURCHASE_COMPONENTS[this.product.product_type] || null
     },
     purchaseProps() {
@@ -176,7 +185,7 @@ export default {
         }
         document.title = `${p.name} · ProviDent`
 
-        if (p.product_type === 'PROSTHESIS') {
+        if (p.product_type === 'PROSTHESIS' && p.is_active !== false) {
           this.materials = await loadMaterials()
           this.workTypes = await loadWorkTypes()
           this.toothGroups = await loadToothGroups()
@@ -244,7 +253,8 @@ export default {
       <div v-else class="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8">
           <div>
-            <img :src="imageSrc" :alt="product.name" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-100 md:sticky md:top-24" @error="imageFailed = true" />
+            <img :src="imageSrc" :alt="product.name" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-100 md:sticky md:top-24"
+              :class="{ 'grayscale opacity-60': product.is_active === false }" @error="imageFailed = true" />
           </div>
 
           <div>
@@ -252,9 +262,11 @@ export default {
 
             <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-3">{{ product.name }}</h1>
 
-            <p v-if="product.is_active === false" class="mb-4 px-3 py-2 rounded-lg bg-gray-100 text-gray-800 text-sm font-medium" role="status">
-              Esta publicación está pausada por el vendedor: se puede ver pero no comprar.
-            </p>
+            <div v-if="unavailableMessage" class="mb-6 px-4 py-3 rounded-lg bg-gray-100 border border-gray-200 text-gray-800" role="status">
+              <p class="m-0 font-semibold">No disponible</p>
+              <p class="m-0 text-sm">{{ unavailableMessage }}</p>
+              <RouterLink to="/productos" class="inline-block mt-2 text-sm font-semibold text-primary-700 hover:underline">Ver otras publicaciones</RouterLink>
+            </div>
 
             <SellerRating :seller="product.seller" class="mb-6" />
 

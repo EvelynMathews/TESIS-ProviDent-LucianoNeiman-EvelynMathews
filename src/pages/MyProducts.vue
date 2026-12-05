@@ -3,9 +3,10 @@
  * Propósito: Vista para que un usuario con rol de vendedor administre sus publicaciones.
  * Función: Listar todos los productos y servicios propios, y permitir verlos, editarlos, pausarlos/activarlos o eliminarlos.
  * Cómo funciona: `load` usa `listMyProducts`. `toggleActive` cambia `is_active` y `remove` elimina la publicación
- * tras confirmar. Cada acción muestra un aviso con el resultado y el estado de carga se ve en la tarjeta afectada.
+ * tras confirmar. Las dos vencen los links de pago abiertos; si está en pedidos o carritos, la base la archiva en vez de borrarla. Cada acción muestra un aviso con el resultado y el estado de carga se ve en la tarjeta afectada.
  */
 import { listMyProducts, updateProduct, deleteProductById } from '../services/products'
+import { expireProductCheckouts } from '../services/checkout'
 import { clearCache } from '../services/cache'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
@@ -64,9 +65,10 @@ export default {
         this.busyId = p.id
         await updateProduct(p.id, { is_active: !p.is_active })
         p.is_active = !p.is_active
+        if (!p.is_active) expireProductCheckouts([p.id])
         clearCache('products:active')
         clearCache('services:active')
-        this.notice = p.is_active ? `“${p.name}” está visible otra vez en el catálogo.` : `“${p.name}” quedó pausada: no aparece en el catálogo.`
+        this.notice = p.is_active ? `“${p.name}” está visible otra vez en el catálogo.` : `“${p.name}” quedó pausada: no aparece en el catálogo y nadie la puede comprar.`
       } catch (e) {
         this.notice = 'No pudimos cambiar el estado. Intentá de nuevo.'
       } finally { this.busyId = null }
@@ -78,12 +80,13 @@ export default {
       try {
         this.busyId = p.id
         await deleteProductById(p.id)
+        expireProductCheckouts([p.id])
         this.items = this.items.filter(i => i.id !== p.id)
         clearCache('products:active')
         clearCache('services:active')
         this.notice = `“${p.name}” se eliminó.`
       } catch (e) {
-        this.notice = 'No pudimos eliminarla. Si tiene pedidos asociados, pausala en lugar de eliminarla.'
+        this.notice = 'No pudimos eliminarla. Intentá de nuevo.'
       } finally { this.busyId = null }
     },
   },
@@ -182,7 +185,7 @@ export default {
 
     <ConfirmModal v-if="productToDelete"
       title="Confirmar eliminación"
-      :message="`¿Estás seguro que querés eliminar “${productToDelete.name}”? Esta acción no se puede deshacer.`"
+      :message="`¿Querés eliminar “${productToDelete.name}”? Nadie más la puede comprar; si alguien la tiene en el carrito, la va a ver como no disponible. Las ventas ya pagadas siguen en Mis ventas: si no podés entregarlas, escribinos para devolverle el dinero al comprador. No se puede deshacer.`"
       confirm-text="Eliminar"
       @confirm="remove"
       @cancel="productToDelete = null" />

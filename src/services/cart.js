@@ -149,10 +149,38 @@ export async function fetchCartItems(userId) {
       return
     }
 
-    cartItems.value = await toCartItems(data.filter(item => item.products))
+    cartItems.value = await toCartItems(await withUnavailable(data))
   } catch (error) {
     console.error('Error in fetchCartItems:', error)
   }
+}
+
+const UNAVAILABLE_LABELS = {
+  paused: 'El vendedor pausó esta publicación',
+  deleted: 'Esta publicación ya no existe',
+  seller_inactive: 'El vendedor no está vendiendo por ahora'
+}
+
+/** Publicaciones que el comprador ya no puede leer: se devuelven con lo mínimo para mostrarlas en gris. */
+async function unavailableProducts(ids) {
+  if (!ids.length) return []
+  const { data, error } = await supabase.rpc('get_unavailable_products', { p_ids: ids })
+  if (error) {
+    console.error('Error loading unavailable products:', error)
+    return []
+  }
+  return (data || []).map(p => ({
+    ...p,
+    product_images: p.image_path ? [{ path: p.image_path, is_primary: true }] : [],
+    unavailable: UNAVAILABLE_LABELS[p.reason] || 'No disponible'
+  }))
+}
+
+async function withUnavailable(rows) {
+  const missing = rows.filter(r => !r.products)
+  if (!missing.length) return rows
+  const byId = Object.fromEntries((await unavailableProducts([...new Set(missing.map(r => r.product_id))])).map(p => [p.id, p]))
+  return rows.map(r => r.products ? r : { ...r, products: byId[r.product_id] }).filter(r => r.products)
 }
 
 async function toCartItems(rows) {
@@ -167,6 +195,7 @@ async function toCartItems(rows) {
     const image = await signedImageUrl(imgPath)
 
     const baseItem = {
+      unavailable: product.unavailable || null,
       id: item.id,
       product_id: item.product_id,
       name: product.name,
@@ -219,7 +248,8 @@ async function loadGuestItems() {
     return
   }
 
-  const productsById = Object.fromEntries(data.map(p => [p.id, p]))
+  const missing = [...new Set(guest.map(g => g.product_id))].filter(id => !data.some(p => p.id === id))
+  const productsById = Object.fromEntries([...data, ...await unavailableProducts(missing)].map(p => [p.id, p]))
   const rows = guest
     .filter(g => productsById[g.product_id])
     .map(g => ({
@@ -453,8 +483,9 @@ export async function updateQuantity(itemId, quantity) {
   }
 }
 
+/** Solo suma lo que se puede comprar: lo pausado o eliminado queda en el carrito pero no cuenta. */
 export function getCartTotal() {
-  return cartItems.value.reduce((total, item) => total + (item.price * item.quantity), 0)
+  return cartItems.value.filter(item => !item.unavailable).reduce((total, item) => total + (item.price * item.quantity), 0)
 }
 
 /**

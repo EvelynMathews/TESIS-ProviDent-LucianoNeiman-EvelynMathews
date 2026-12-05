@@ -16,17 +16,13 @@ export async function updateProduct(id, fields) {
   return true
 }
 
+/** Elimina la publicación aunque esté en carritos o en un pago en curso. Con pedidos queda archivada. */
 export async function deleteProductById(id) {
-  const { data, error } = await supabase
-    .from('products')
-    .delete()
-    .eq('id', id)
-    .select('id')
+  const { data, error } = await supabase.rpc('delete_my_product', { p_product_id: id })
   if (error) throw error
-  if (!data?.length) throw new Error('No tenés permiso para eliminar este producto')
   clearCache('products:active')
   clearCache('services:active')
-  return true
+  return data
 }
 
 async function updateBaseFields(productId, { name, description, is_active }) {

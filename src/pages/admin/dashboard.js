@@ -43,12 +43,13 @@ export default {
                 this.errorMessage = ''
 
                 const results = await Promise.all([
-                    supabase.from('products').select('id', { count: 'exact', head: true }),
+                    supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null),
                     supabase.from('users').select('id', { count: 'exact', head: true }),
                     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
                     supabase
                         .from('products')
                         .select('id, name, product_type, is_active, created_at, supply_products(stock_qty)')
+                        .is('deleted_at', null)
                         .order('created_at', { ascending: false })
                         .limit(5)
                 ])

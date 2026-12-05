@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { getCached, setCached, CATALOG_TTL } from './cache'
-import { resolveProductImage } from './product-images'
+import { resolveProductImage, signedImageUrl } from './product-images'
 import { fetchOwnerNames } from './product-owners'
 import { fetchSellerStats, EMPTY_STATS } from './ratings'
 
@@ -228,6 +228,25 @@ export async function listMyProducts() {
   }))
 }
 
+/** Link viejo a una publicación pausada o eliminada: lo mínimo para mostrarla como no disponible. */
+async function unavailableProductById(id) {
+  const { data, error } = await supabase.rpc('get_unavailable_products', { p_ids: [id] })
+  const p = !error && data?.[0]
+  if (!p) return null
+  const [image, owners] = await Promise.all([signedImageUrl(p.image_path), fetchOwnerNames([p.owner_user_id])])
+  const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
+  return {
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    product_type: p.product_type,
+    is_active: false,
+    unavailable: p.reason,
+    image,
+    seller: { id: p.owner_user_id, username: owner.name, ...EMPTY_STATS, avatar_url: owner.avatar_url, location: '' },
+  }
+}
+
 export async function getProductById(id) {
   const { data, error } = await supabase
     .from('products')
@@ -242,7 +261,7 @@ export async function getProductById(id) {
     .eq('id', id)
     .limit(1)
   if (error) throw error
-  if (!Array.isArray(data) || data.length === 0) return null
+  if (!Array.isArray(data) || data.length === 0) return unavailableProductById(id)
 
   const p = data[0]
   const image = await resolveProductImage(p)

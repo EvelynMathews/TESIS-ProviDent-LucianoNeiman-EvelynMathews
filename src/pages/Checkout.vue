@@ -80,7 +80,7 @@ export default {
                 const key = item.seller?.id || 'sin-vendedor'
                 if (!bySeller[key]) bySeller[key] = { sellerId: key, sellerName: item.seller?.username || 'Vendedor', items: [], subtotal: 0 }
                 bySeller[key].items.push(item)
-                bySeller[key].subtotal += (item.price || 0) * (item.quantity || 0)
+                if (!item.unavailable) bySeller[key].subtotal += (item.price || 0) * (item.quantity || 0)
             }
             return Object.values(bySeller)
         },
@@ -90,15 +90,18 @@ export default {
         },
         problemsByProduct() {
             const own = this.ownItems.map(i => [i.product_id, 'Es una publicación tuya: quitala del carrito para pagar'])
+            const gone = this.cartItems.filter(i => i.unavailable).map(i => [i.product_id, `No disponible: ${i.unavailable.toLowerCase()}. Quitala del carrito para pagar.`])
             const noShipping = this.uncovered.flatMap(g => g.product_ids.map(id => [id, 'El vendedor no hace envíos a la provincia de este domicilio']))
-            return Object.fromEntries([...own, ...noShipping, ...this.problems.map(p => [p.product_id, p.reason])])
+            return Object.fromEntries([...own, ...gone, ...noShipping, ...this.problems.map(p => [p.product_id, p.reason])])
         },
         canPay() {
             return !this.paying && this.cartItems.length > 0 && !!this.selectedAddressId && !this.showAddressForm && !this.ownItems.length
+                && !this.cartItems.some(i => i.unavailable)
                 && this.shippingReady && !this.uncovered.length
         },
         payHint() {
             if (this.ownItems.length) return 'Tu carrito tiene publicaciones tuyas. Quitalas para poder pagar.'
+            if (this.cartItems.some(i => i.unavailable)) return 'Hay productos que ya no están disponibles. Quitalos del carrito para poder pagar.'
             if (!this.selectedAddressId) return 'Elegí o agregá un domicilio de entrega para continuar.'
             if (this.showAddressForm) return 'Guardá el domicilio para continuar.'
             if (this.shippingLoading) return 'Calculando el envío…'
@@ -313,8 +316,10 @@ export default {
                                 <p class="text-sm text-gray-600 mb-2">Vendido por <span class="font-semibold text-gray-800">{{ group.sellerName }}</span></p>
                                 <ul class="divide-y divide-gray-100 border border-gray-200 rounded-xl">
                                     <li v-for="item in group.items" :key="item.id" class="p-3 sm:p-4 flex gap-3"
-                                        :class="{ 'bg-red-50/60': problemsByProduct[item.product_id] }">
-                                        <img :src="item.image || '/placeholder-product.svg'" alt="" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
+                                        :class="item.unavailable ? 'bg-gray-100 text-gray-500' : { 'bg-red-50/60': problemsByProduct[item.product_id] }"
+                                        :title="item.unavailable ? `No disponible: ${item.unavailable}` : null">
+                                        <img :src="item.image || '/placeholder-product.svg'" alt="" class="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover bg-gray-100 flex-shrink-0"
+                                            :class="{ 'grayscale opacity-60': item.unavailable }" />
                                         <div class="flex-1 min-w-0">
                                             <p v-if="typeLabel(item.product_type)" class="text-xs font-semibold text-secondary-800 m-0">{{ typeLabel(item.product_type) }}</p>
                                             <p class="font-semibold text-gray-800 m-0 leading-snug break-words">{{ item.name }}</p>
@@ -322,11 +327,11 @@ export default {
                                                 Del {{ formatDate(item.rental_details.start_date) }} al {{ formatDate(item.rental_details.end_date) }}
                                             </p>
                                             <p class="text-xs text-gray-600 m-0">Cantidad: {{ item.quantity }}</p>
-                                            <p v-if="problemsByProduct[item.product_id]" class="mt-1 text-sm font-semibold text-red-800 m-0">
+                                            <p v-if="problemsByProduct[item.product_id]" class="mt-1 text-sm font-semibold m-0" :class="item.unavailable ? 'text-gray-700' : 'text-red-800'">
                                                 {{ problemsByProduct[item.product_id] }}
                                             </p>
                                         </div>
-                                        <p class="font-bold text-gray-900 tabular-nums m-0 whitespace-nowrap">${{ formatPrice(item.price * item.quantity) }}</p>
+                                        <p class="font-bold tabular-nums m-0 whitespace-nowrap" :class="item.unavailable ? 'text-gray-500 line-through' : 'text-gray-900'">${{ formatPrice(item.price * item.quantity) }}</p>
                                     </li>
                                 </ul>
                                 <ul class="mt-2 space-y-1 text-sm">

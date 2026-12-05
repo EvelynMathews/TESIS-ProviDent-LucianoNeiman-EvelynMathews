@@ -13,6 +13,7 @@ import { logout } from '../services/auth'
 import { SUPPORT } from '../config/support'
 import { isCurrentUserSeller, hasPaymentAccount, revokeSellerSelf } from '../services/sellers'
 import { clearCatalogCache } from '../services/cache'
+import { expireProductCheckouts } from '../services/checkout'
 import { supabase } from '../services/supabase'
 import { listMyProducts, listProvinces } from '../services/products'
 import { getUserProfileById } from '../services/user-profiles'
@@ -145,6 +146,7 @@ export default {
             this.quitting = true
             try {
                 await revokeSellerSelf()
+                expireProductCheckouts()
                 clearCatalogCache()
                 window.dispatchEvent(new Event('seller:changed'))
                 this.sellerNotice = 'Ya no sos vendedor. Tus publicaciones quedaron pausadas y podés volver cuando quieras.'

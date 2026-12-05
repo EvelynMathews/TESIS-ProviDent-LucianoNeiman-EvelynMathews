@@ -49,6 +49,9 @@ export default {
         isEmpty() {
             return this.cartItems.length === 0
         },
+        unavailableCount() {
+            return this.cartItems.filter(i => i.unavailable).length
+        },
         itemCount() {
             return this.cartItems.reduce((n, i) => n + (i.quantity || 0), 0)
         }
@@ -138,12 +141,14 @@ export default {
             <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
                 <ul class="lg:col-span-2 space-y-4" aria-label="Artículos en el carrito">
                     <li v-for="item in cartItems" :key="item.id"
-                        class="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 transition-opacity"
-                        :class="{ 'opacity-60': busyId === item.id }">
+                        class="rounded-xl border p-4 sm:p-5 transition-opacity"
+                        :class="[item.unavailable ? 'bg-gray-100 border-gray-200 text-gray-500' : 'bg-white border-gray-200', { 'opacity-60': busyId === item.id }]"
+                        :title="item.unavailable ? `No disponible: ${item.unavailable}` : null">
                         <div class="flex gap-4">
                             <RouterLink :to="detailPath(item)" class="flex-shrink-0" tabindex="-1" aria-hidden="true">
                                 <img :src="item.image || '/placeholder-product.svg'" alt=""
-                                    class="w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-lg bg-gray-100" />
+                                    class="w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-lg bg-gray-100"
+                                    :class="{ 'grayscale opacity-60': item.unavailable }" />
                             </RouterLink>
 
                             <div class="flex-1 min-w-0">
@@ -154,6 +159,7 @@ export default {
                                             <RouterLink :to="detailPath(item)" class="hover:underline">{{ item.name }}</RouterLink>
                                         </h2>
                                         <p class="text-xs text-gray-600 m-0">Vendido por {{ item.seller?.username }}</p>
+                                        <p v-if="item.unavailable" class="inline-block mt-1 mb-0 px-2 py-0.5 rounded-md bg-gray-200 text-gray-800 text-xs font-semibold" :title="item.unavailable">No disponible · {{ item.unavailable }}</p>
                                     </div>
                                     <button @click="itemToRemove = item" type="button" :disabled="busyId === item.id"
                                         :aria-label="`Quitar ${item.name} del carrito`"
@@ -180,7 +186,7 @@ export default {
                                 </p>
 
                                 <div class="flex items-end justify-between gap-3 mt-3">
-                                    <div v-if="item.product_type === 'SUPPLY'" class="flex items-center border border-gray-300 rounded-lg" role="group" :aria-label="`Cantidad de ${item.name}`">
+                                    <div v-if="item.product_type === 'SUPPLY' && !item.unavailable" class="flex items-center border border-gray-300 rounded-lg" role="group" :aria-label="`Cantidad de ${item.name}`">
                                         <button @click="changeQuantity(item, -1)" type="button" aria-label="Restar uno"
                                             class="w-10 h-10 text-lg hover:bg-gray-100 transition rounded-l-lg disabled:opacity-40 disabled:cursor-not-allowed"
                                             :disabled="item.quantity <= 1 || busyId === item.id">
@@ -197,7 +203,7 @@ export default {
 
                                     <div class="text-right">
                                         <p v-if="item.quantity > 1" class="text-xs text-gray-600 m-0 tabular-nums">${{ formatPrice(item.price) }} c/u</p>
-                                        <p class="text-lg font-bold text-gray-900 m-0 tabular-nums">${{ formatPrice(item.price * item.quantity) }}</p>
+                                        <p class="text-lg font-bold m-0 tabular-nums" :class="item.unavailable ? 'text-gray-500 line-through' : 'text-gray-900'">${{ formatPrice(item.price * item.quantity) }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -224,8 +230,11 @@ export default {
                         <span class="font-heading text-2xl font-bold text-gray-900 tabular-nums">${{ formatPrice(cartTotal) }}</span>
                     </div>
 
-                    <button ref="checkoutButton" @click="openCheckout" type="button"
-                        class="w-full h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition mb-3">
+                    <p v-if="unavailableCount" class="mb-3 px-3 py-2 rounded-lg bg-amber-50 text-amber-900 text-sm" role="status">
+                        {{ unavailableCount === 1 ? 'Un producto ya no está disponible' : `${unavailableCount} productos ya no están disponibles` }}. Quitalos del carrito para poder pagar.
+                    </p>
+                    <button ref="checkoutButton" @click="openCheckout" type="button" :disabled="unavailableCount > 0"
+                        class="w-full h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition mb-3 disabled:opacity-50 disabled:cursor-not-allowed">
                         Ir al pago
                     </button>
 

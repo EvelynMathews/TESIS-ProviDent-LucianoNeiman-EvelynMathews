@@ -67,18 +67,22 @@ export default {
             </div>
 
             <ul class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
-                <li v-for="item in cartItems" :key="item.id" class="p-4 flex gap-3">
+                <li v-for="item in cartItems" :key="item.id" class="p-4 flex gap-3"
+                    :class="{ 'bg-gray-100 text-gray-500': item.unavailable }"
+                    :title="item.unavailable ? `No disponible: ${item.unavailable}` : null">
                     <img :src="item.image || '/placeholder-product.svg'" :alt="''"
-                        class="w-14 h-14 object-cover rounded-lg flex-shrink-0 bg-gray-100" />
+                        class="w-14 h-14 object-cover rounded-lg flex-shrink-0 bg-gray-100"
+                        :class="{ 'grayscale opacity-60': item.unavailable }" />
                     <div class="flex-1 min-w-0">
                         <p class="font-semibold text-sm text-gray-800 truncate">{{ item.name }}</p>
                         <p class="text-xs text-gray-600 truncate">{{ item.seller?.username }}</p>
+                        <p v-if="item.unavailable" class="m-0 text-xs font-semibold text-gray-700">No disponible</p>
                         <p v-if="item.product_type === 'RENTAL' && item.rental_details" class="text-xs text-primary-700 mt-0.5">
                             {{ item.rental_details.start_date }} al {{ item.rental_details.end_date }}
                         </p>
                         <div class="flex items-center justify-between mt-1">
                             <span class="text-xs text-gray-600">Cant.: {{ item.quantity }}</span>
-                            <span class="font-bold text-sm text-gray-800 tabular-nums">${{ formatPrice(item.price * item.quantity) }}</span>
+                            <span class="font-bold text-sm tabular-nums" :class="item.unavailable ? 'text-gray-500 line-through' : 'text-gray-800'">${{ formatPrice(item.price * item.quantity) }}</span>
                         </div>
                     </div>
                     <button @click="removeItem(item.id)" type="button" :disabled="removingId === item.id"

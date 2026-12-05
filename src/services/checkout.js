@@ -46,6 +46,15 @@ async function invoke(name, body) {
     throw new CheckoutError(code, message, payload?.error?.problems || [])
 }
 
+/** Vence los links de pago abiertos de publicaciones pausadas o eliminadas. Sin ids: todas las mías. */
+export async function expireProductCheckouts(productIds) {
+    try {
+        await invoke('expire-product-checkouts', productIds ? { product_ids: productIds } : {})
+    } catch (e) {
+        console.error('No se pudieron vencer los links de pago', e)
+    }
+}
+
 export async function startCheckout(shippingAddressId) {
     const { data: problems, error } = await supabase.rpc('prepare_my_cart')
     if (!error && problems?.length) {
