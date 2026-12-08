@@ -11,6 +11,7 @@
  */
 
 import { subscribeToAuthStateChanges, updateAuthUser, changePassword } from '../../services/auth'
+import { PASSWORD_HINT } from '../../services/password'
 import { supabase } from '../../services/supabase'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatLongDate } from '../../services/format'
@@ -22,6 +23,7 @@ export default {
     },
     data() {
         return {
+            passwordHint: PASSWORD_HINT,
             user: {
                 id: null,
                 email: null,

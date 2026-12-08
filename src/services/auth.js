@@ -10,6 +10,7 @@
  * notifica a los componentes sobre cualquier cambio en el estado `user`.
  */
 
+import { passwordError, PASSWORD_HINT } from './password'
 import { supabase } from './supabase'
 import { getUserProfileById, updateUserData } from './user-profiles'
 
@@ -89,9 +90,9 @@ export function translateAuthError(message = '') {
     if (message === DEACTIVATED_MESSAGE) return message
     const m = String(message).toLowerCase()
     if (m.includes('invalid login credentials')) return 'El email o la contraseña no son correctos.'
-    if (m.includes('email not confirmed')) return 'Tu cuenta todavía no está activada. Escribinos a soporte y te damos el alta.'
+    if (m.includes('email not confirmed')) return 'Tu cuenta todavía no está activada. Abrí el email que te mandamos y tocá el link de confirmación.'
     if (m.includes('user already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese email. Probá iniciar sesión.'
-    if (m.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.'
+    if (m.includes('password should') || m.includes('weak password')) return PASSWORD_HINT
     if (m.includes('unable to validate email') || m.includes('invalid email')) return 'El email no tiene un formato válido.'
     if (m.includes('rate limit') || m.includes('too many requests') || m.includes('security purposes')) return 'Hiciste demasiados intentos. Esperá un minuto y volvé a probar.'
     if (m.includes('same password') || m.includes('different from the old')) return 'La nueva contraseña tiene que ser distinta a la actual.'
@@ -138,6 +139,16 @@ export async function register(email, password, userData = {}) {
     }
 }
 
+/** Vuelve a mandar el email de confirmación de la cuenta. */
+export async function resendConfirmation(email) {
+    const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` }
+    })
+    if (error) throw new Error(error.message)
+}
+
 export async function login(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(error.message)
@@ -172,7 +183,8 @@ export async function updateAuthUser(data) {
 
 export async function changePassword(currentPassword, newPassword, confirmPassword) {
     if (newPassword !== confirmPassword) throw new Error('Las contraseñas nuevas no coinciden')
-    if (newPassword.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres')
+    const weak = passwordError(newPassword)
+    if (weak) throw new Error(weak)
     if (newPassword === currentPassword) throw new Error('La contraseña nueva debe ser distinta a la actual')
 
     const { data } = await supabase.auth.getUser()

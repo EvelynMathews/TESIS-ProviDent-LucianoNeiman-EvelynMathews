@@ -12,6 +12,7 @@
 
 import { supabase } from '../services/supabase'
 import { updatePassword } from '../services/auth'
+import { passwordError as checkPassword, PASSWORD_HINT, PASSWORD_MIN } from '../services/password'
 
 export default {
     name: 'AuthCallback',
@@ -23,16 +24,16 @@ export default {
             newPassword: '',
             confirmPassword: '',
             savingPassword: false,
-            passwordError: ''
+            passwordError: '',
+            passwordHint: PASSWORD_HINT,
+            passwordMin: PASSWORD_MIN
         }
     },
     methods: {
         async handleSetNewPassword() {
             this.passwordError = ''
-            if (this.newPassword.length < 6) {
-                this.passwordError = 'La contraseña debe tener al menos 6 caracteres.'
-                return
-            }
+            this.passwordError = checkPassword(this.newPassword)
+            if (this.passwordError) return
             if (this.newPassword !== this.confirmPassword) {
                 this.passwordError = 'Las contraseñas no coinciden.'
                 return
@@ -125,13 +126,13 @@ export default {
                 <form @submit.prevent="handleSetNewPassword" class="space-y-4 text-left">
                     <div>
                         <label for="newPassword" class="block text-sm font-semibold text-gray-700 mb-2">Nueva contraseña</label>
-                        <input id="newPassword" type="password" v-model="newPassword" required minlength="6"
-                            placeholder="Mínimo 6 caracteres"
+                        <input id="newPassword" type="password" v-model="newPassword" :minlength="passwordMin" required
+                            :placeholder="passwordHint"
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 transition" />
                     </div>
                     <div>
                         <label for="confirmNewPassword" class="block text-sm font-semibold text-gray-700 mb-2">Confirmar contraseña</label>
-                        <input id="confirmNewPassword" type="password" v-model="confirmPassword" required minlength="6"
+                        <input id="confirmNewPassword" type="password" v-model="confirmPassword" :minlength="passwordMin" required
                             placeholder="Repetí tu contraseña"
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 transition" />
                     </div>

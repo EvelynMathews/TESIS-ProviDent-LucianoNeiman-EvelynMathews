@@ -3,14 +3,16 @@
  * Propósito: Vista de registro de nuevos usuarios.
  * Función: Recoger los datos mínimos (nombre, apellido, email y contraseña) y crear la cuenta.
  * Cómo funciona: Un único formulario corto con validación en línea. Llama a `register` de `auth.js`.
- * Si Supabase requiere confirmar el email, muestra instrucciones claras; si no, entra directo.
+ * Si Supabase requiere confirmar el email, muestra EmailConfirmWait (entra sola al confirmarse); si no, entra directo.
  * Los errores se traducen a mensajes en español (`translateAuthError`).
  */
 import { register, translateAuthError } from '../services/auth'
-import { SUPPORT } from '../config/support'
+import { passwordError, PASSWORD_HINT } from '../services/password'
+import EmailConfirmWait from '../components/EmailConfirmWait.vue'
 
 export default {
     name: 'Register',
+    components: { EmailConfirmWait },
     data() {
         return {
             user: {
@@ -25,6 +27,7 @@ export default {
             loading: false,
             errorMessage: '',
             registrationSuccess: false,
+            passwordHint: PASSWORD_HINT,
         }
     },
     computed: {
@@ -33,7 +36,8 @@ export default {
             if (!this.user.name.trim()) e.name = 'Ingresá tu nombre.'
             if (!this.user.lastName.trim()) e.lastName = 'Ingresá tu apellido.'
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.user.email.trim())) e.email = 'Ingresá un email válido, por ejemplo nombre@consultorio.com.'
-            if (this.user.password.length < 6) e.password = 'Usá al menos 6 caracteres.'
+            const weak = passwordError(this.user.password)
+            if (weak) e.password = weak
             if (this.user.confirmPassword !== this.user.password) e.confirmPassword = 'Las contraseñas no coinciden.'
             return e
         },
@@ -43,8 +47,9 @@ export default {
         redirectQuery() {
             return this.$route.query.redirect ? { redirect: this.$route.query.redirect } : {}
         },
-        supportEmail() {
-            return SUPPORT.email
+        afterLogin() {
+            const r = this.$route.query.redirect
+            return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/mi-perfil'
         }
     },
     methods: {
@@ -75,8 +80,7 @@ export default {
                     this.registrationSuccess = true
                     window.scrollTo({ top: 0 })
                 } else {
-                    const r = this.$route.query.redirect
-                    this.$router.replace(typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/mi-perfil')
+                    this.$router.replace(this.afterLogin)
                 }
             } catch (error) {
                 this.errorMessage = translateAuthError(error?.message)
@@ -91,27 +95,8 @@ export default {
 <template>
     <section class="min-h-[calc(100vh-4rem)] bg-gray-50 flex items-center justify-center py-12 px-4">
         <div class="max-w-lg w-full">
-            <!-- Cuenta creada: hay que activarla desde soporte -->
-            <div v-if="registrationSuccess" class="bg-white rounded-2xl border border-gray-200 shadow-[0_12px_32px_-16px_rgba(18,45,70,0.25)] p-8 text-center" role="status">
-                <div class="w-16 h-16 mx-auto mb-5 rounded-full flex items-center justify-center bg-primary-50 text-primary" aria-hidden="true">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20.5a8.5 8.5 0 110-17 8.5 8.5 0 010 17z" />
-                    </svg>
-                </div>
-                <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-2">Falta activar tu cuenta</h1>
-                <p class="text-gray-600 mb-1">Creamos tu cuenta con el email</p>
-                <p class="text-lg font-semibold text-primary-700 mb-6 break-all">{{ user.email }}</p>
-                <p class="text-sm text-gray-700 mb-2 max-w-sm mx-auto">
-                    Para terminar la activación, escribinos a soporte y te damos el alta en el momento.
-                </p>
-                <p class="text-sm font-semibold text-primary-700 break-all mb-6">
-                    <a :href="`mailto:${supportEmail}`" class="hover:underline">{{ supportEmail }}</a>
-                </p>
-                <RouterLink :to="{ path: '/login', query: redirectQuery }"
-                    class="inline-block px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                    Ir a iniciar sesión
-                </RouterLink>
-            </div>
+            <EmailConfirmWait v-if="registrationSuccess" :email="user.email.trim()" :password="user.password"
+                :redirect="afterLogin" :login-query="redirectQuery" />
 
             <template v-else>
                 <div class="text-center mb-8">
@@ -162,7 +147,7 @@ export default {
                                 </button>
                             </div>
                             <p v-if="showError('password')" id="password-error" class="field-error">{{ errors.password }}</p>
-                            <p v-else id="password-hint" class="field-hint">Mínimo 6 caracteres.</p>
+                            <p v-else id="password-hint" class="field-hint">{{ passwordHint }}</p>
                         </div>
 
                         <div>

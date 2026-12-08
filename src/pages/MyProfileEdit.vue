@@ -12,6 +12,7 @@ import { showToast } from '../services/toast'
 import { getUserProfileById, normalizePhone, isValidPhone } from '../services/user-profiles'
 import { supabase } from '../services/supabase'
 import { clearCache } from '../services/cache'
+import { PASSWORD_HINT } from '../services/password'
 import { compressImage, fileExtension, imageFileError, IMAGE_HINT } from '../services/image-compress'
 
 export default {
@@ -19,6 +20,7 @@ export default {
     data() {
         return {
             imageHint: IMAGE_HINT,
+            passwordHint: PASSWORD_HINT,
             userId: null,
             formData: {
                 first_name: '',
@@ -267,7 +269,7 @@ export default {
                         <label for="new-password" class="field-label">Nueva contraseña</label>
                         <input id="new-password" v-model="passwordForm.newPassword" type="password" required
                             autocomplete="new-password" class="field-input" aria-describedby="new-password-hint" />
-                        <p id="new-password-hint" class="field-hint">Mínimo 6 caracteres.</p>
+                        <p id="new-password-hint" class="field-hint">{{ passwordHint }}</p>
                     </div>
                     <div>
                         <label for="confirm-password" class="field-label">Repetí la nueva contraseña</label>

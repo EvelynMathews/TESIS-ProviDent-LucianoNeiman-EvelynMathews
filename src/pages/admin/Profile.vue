@@ -139,7 +139,7 @@
                             placeholder="Ingrese la nueva contraseña"
                             required
                         />
-                        <p class="form-help-text">La contraseña debe tener al menos 6 caracteres</p>
+                        <p class="form-help-text">{{ passwordHint }}</p>
                     </div>
 
                     <div class="form-group">
