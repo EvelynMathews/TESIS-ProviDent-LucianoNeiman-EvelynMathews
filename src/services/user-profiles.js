@@ -11,17 +11,13 @@
 import { supabase } from './supabase'
 
 /**
- * Devuelve una URL firmada (1 hora) para un avatar guardado en Storage.
+ * URL pública de un avatar guardado en Storage (el bucket es público).
  * Si la ruta ya es una URL completa, la devuelve tal cual.
  */
-export async function signedAvatarUrl(path) {
+export function avatarPublicUrl(path) {
     if (!path) return ''
     if (/^https?:\/\//.test(path)) return path
-    try {
-        const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 60 * 60)
-        if (!error && data?.signedUrl) return data.signedUrl
-    } catch { /* sin avatar: se muestran las iniciales */ }
-    return ''
+    return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
 }
 
 /**
@@ -49,11 +45,7 @@ export async function getUserProfileById(id) {
 
     const username = `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim() || 'Usuario'
 
-    // El bucket de avatares es privado: se usa URL firmada (la URL pública devuelve 400)
-    let avatarUrl = ''
-    if (profileData.avatar_url) {
-        avatarUrl = await signedAvatarUrl(profileData.avatar_url)
-    }
+    const avatarUrl = avatarPublicUrl(profileData.avatar_url)
 
     return {
         id: profileData.id,

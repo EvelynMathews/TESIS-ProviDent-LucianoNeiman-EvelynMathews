@@ -3,7 +3,7 @@
  * Propósito: Vista para que el usuario edite su información personal y avatar.
  * Función: Permitir al usuario actualizar su nombre, apellido, biografía, ubicación y subir una nueva foto de perfil (avatar).
  * Cómo funciona: Al montarse carga el perfil actual desde Supabase (`getUserProfileById`) para precargar el formulario.
- * `handleFileChange` valida el archivo (imagen de hasta 5 MB) y muestra la vista previa. `handleSubmit` sube el avatar
+ * `handleFileChange` valida el archivo y muestra la vista previa. `handleSubmit` achica el avatar, lo sube
  * (si cambió) a Storage y llama a `updateAuthUser` para guardar los cambios en `users` y `user_profiles`.
  * `handlePasswordChange` cambia la contraseña verificando primero la actual (`changePassword`).
  */
@@ -12,13 +12,13 @@ import { showToast } from '../services/toast'
 import { getUserProfileById, normalizePhone, isValidPhone } from '../services/user-profiles'
 import { supabase } from '../services/supabase'
 import { clearCache } from '../services/cache'
-
-const MAX_AVATAR_MB = 5
+import { compressImage, fileExtension, imageFileError, IMAGE_HINT } from '../services/image-compress'
 
 export default {
     name: 'MyProfileEdit',
     data() {
         return {
+            imageHint: IMAGE_HINT,
             userId: null,
             formData: {
                 first_name: '',
@@ -82,13 +82,8 @@ export default {
             const file = event.target.files[0]
             this.avatarError = ''
             if (!file) return
-            if (!file.type.startsWith('image/')) {
-                this.avatarError = 'Elegí un archivo de imagen (JPG, PNG o WebP).'
-                event.target.value = ''
-                return
-            }
-            if (file.size > MAX_AVATAR_MB * 1024 * 1024) {
-                this.avatarError = `La imagen pesa más de ${MAX_AVATAR_MB} MB. Probá con una más liviana.`
+            this.avatarError = imageFileError(file)
+            if (this.avatarError) {
                 event.target.value = ''
                 return
             }
@@ -112,12 +107,12 @@ export default {
                 }
 
                 if (this.avatarFile) {
-                    // Formato {userId}/{timestamp}_{nombre} para cumplir las políticas RLS del bucket
-                    const safeName = this.avatarFile.name.replace(/[^\w.-]+/g, '_')
-                    const fileName = `${this.userId}/${Date.now()}_${safeName}`
+                    const avatar = await compressImage(this.avatarFile, { maxSide: 400 })
+                    // Formato {userId}/{timestamp}.ext para cumplir las políticas RLS del bucket
+                    const fileName = `${this.userId}/${Date.now()}.${fileExtension(avatar)}`
                     const { error: uploadError } = await supabase.storage
                         .from('avatars')
-                        .upload(fileName, this.avatarFile, { cacheControl: '3600', upsert: false })
+                        .upload(fileName, avatar, { contentType: avatar.type, cacheControl: '31536000', upsert: false })
 
                     if (uploadError) throw uploadError
                     dataToUpdate.avatar_url = fileName
@@ -185,7 +180,7 @@ export default {
                                 Cambiar foto
                                 <input id="avatar-input" type="file" accept="image/*" @change="handleFileChange" class="sr-only" aria-describedby="avatar-hint avatar-error" />
                             </label>
-                            <p id="avatar-hint" class="field-hint">JPG, PNG o WebP, hasta 5 MB.</p>
+                            <p id="avatar-hint" class="field-hint">{{ imageHint }}</p>
                             <p v-if="avatarError" id="avatar-error" class="field-error" role="alert">{{ avatarError }}</p>
                         </div>
                     </div>

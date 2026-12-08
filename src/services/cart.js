@@ -10,38 +10,12 @@
 
 import { ref } from 'vue'
 import { supabase } from './supabase'
-import { fetchUnavailableProducts, unavailableLabel } from './unavailable-products'
-import { pickPrimaryImage, signedImageUrl } from './product-images'
-import { fetchOwnerNames } from './product-owners'
+import { PRODUCT_FIELDS, withUnavailable, toCartItems } from './cart-items'
+import { readGuestCart, writeGuestCart, guestCartRows } from './guest-cart'
 
 const cartItems = ref([])
 let currentUserId = null
 let syncing = null
-
-const GUEST_CART_KEY = 'provident-guest-cart'
-
-const PRODUCT_FIELDS = `
-  id,
-  name,
-  description,
-  product_type,
-  owner_user_id,
-  supply_products (unit_label, stock_qty),
-  product_images (path, is_primary, position)
-`
-
-function readGuestCart() {
-  try {
-    return JSON.parse(localStorage.getItem(GUEST_CART_KEY)) || []
-  } catch {
-    return []
-  }
-}
-
-function writeGuestCart(items) {
-  if (items.length === 0) localStorage.removeItem(GUEST_CART_KEY)
-  else localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items))
-}
 
 /**
  * Inicializa el carrito para un usuario específico
@@ -156,102 +130,12 @@ export async function fetchCartItems(userId) {
   }
 }
 
-/** Lo pausado o eliminado vuelve con lo mínimo para mostrarlo en gris (no se puede comprar). */
-async function unavailableProducts(ids) {
-  return (await fetchUnavailableProducts(ids)).map(p => ({
-    ...p,
-    product_images: p.image_path ? [{ path: p.image_path, is_primary: true }] : [],
-    unavailable: unavailableLabel(p.reason)
-  }))
-}
-
-async function withUnavailable(rows) {
-  const missing = rows.filter(r => !r.products)
-  if (!missing.length) return rows
-  const byId = Object.fromEntries((await unavailableProducts([...new Set(missing.map(r => r.product_id))])).map(p => [p.id, p]))
-  return rows.map(r => r.products ? r : { ...r, products: byId[r.product_id] }).filter(r => r.products)
-}
-
-async function toCartItems(rows) {
-  const ownerIds = rows.map(item => item.products.owner_user_id).filter(Boolean)
-  const owners = await fetchOwnerNames(ownerIds)
-
-  return Promise.all(rows.map(async (item) => {
-    const product = item.products
-    const owner = owners[product.owner_user_id] || { name: 'Vendedor', avatar_url: null }
-
-    let imgPath = pickPrimaryImage(product.product_images || [])
-    const image = await signedImageUrl(imgPath)
-
-    const baseItem = {
-      unavailable: product.unavailable || null,
-      id: item.id,
-      product_id: item.product_id,
-      name: product.name,
-      description: product.description,
-      product_type: product.product_type,
-      image,
-      price: item.unit_price_snapshot,
-      quantity: item.quantity,
-      seller: {
-        id: product.owner_user_id,
-        username: owner.name,
-        avatar_url: owner.avatar_url
-      }
-    }
-
-    if (product.product_type === 'SUPPLY' && product.supply_products) {
-      baseItem.unit = product.supply_products.unit_label
-      baseItem.stock = product.supply_products.stock_qty
-    }
-
-    if (product.product_type === 'RENTAL' && item.rental_cart_items) {
-      baseItem.rental_details = item.rental_cart_items
-    }
-
-    if (product.product_type === 'PLASTER_SERVICE' && item.plaster_service_cart_items) {
-      baseItem.custom_description = item.plaster_service_cart_items.custom_description
-    }
-
-    if (product.product_type === 'PROSTHESIS' && item.options_json) {
-      baseItem.config = item.options_json
-    }
-
-    return baseItem
-  }))
-}
-
 async function loadGuestItems() {
-  const guest = readGuestCart()
-  if (guest.length === 0) {
-    cartItems.value = []
-    return
-  }
-
-  const { data, error } = await supabase
-    .from('products')
-    .select(PRODUCT_FIELDS)
-    .in('id', [...new Set(guest.map(g => g.product_id))])
-  if (error) {
+  try {
+    cartItems.value = await toCartItems(await guestCartRows())
+  } catch (error) {
     console.error('Error loading guest cart:', error)
-    return
   }
-
-  const missing = [...new Set(guest.map(g => g.product_id))].filter(id => !data.some(p => p.id === id))
-  const productsById = Object.fromEntries([...data, ...await unavailableProducts(missing)].map(p => [p.id, p]))
-  const rows = guest
-    .filter(g => productsById[g.product_id])
-    .map(g => ({
-      id: g.id,
-      product_id: g.product_id,
-      quantity: g.quantity,
-      unit_price_snapshot: g.price,
-      options_json: g.options_json,
-      rental_cart_items: g.rental,
-      plaster_service_cart_items: g.plaster,
-      products: productsById[g.product_id]
-    }))
-  cartItems.value = await toCartItems(rows)
 }
 
 export function getCartItems() {

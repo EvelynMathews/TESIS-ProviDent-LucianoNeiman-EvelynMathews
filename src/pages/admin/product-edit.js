@@ -19,6 +19,7 @@ import {
     pricingMatrixFromRows
 } from '../../services/products'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
+import { imageFileError } from '../../services/image-compress'
 
 const RENTAL_PERIODS = { '1 day': 'priceDay', '7 days': 'priceWeek', '30 days': 'priceMonth' }
 
@@ -114,6 +115,12 @@ export default {
         handleImageChange(event) {
             const file = event.target.files[0]
             if (!file) return
+            const error = imageFileError(file)
+            if (error) {
+                event.target.value = ''
+                this.saveError = error
+                return
+            }
             this.imageFile = file
             this.imagePreview = URL.createObjectURL(file)
         },

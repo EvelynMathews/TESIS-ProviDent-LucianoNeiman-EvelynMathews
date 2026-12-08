@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { compressImage, fileExtension } from './image-compress'
 import { getCached, setCached, clearCache } from './cache'
 
 export async function listPublishedNews() {
@@ -84,10 +85,10 @@ function clearNewsCache(slug) {
   clearCache(`news:slug:${slug}`)
 }
 
-async function uploadNewsImage(newsId, file) {
-  const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]
-  const path = `${newsId}/${Date.now()}.${ext}`
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type })
+async function uploadNewsImage(newsId, original) {
+  const file = await compressImage(original, { maxSide: 1600 })
+  const path = `${newsId}/${Date.now()}.${fileExtension(file)}`
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, cacheControl: '31536000' })
   if (error) throw error
   return path
 }

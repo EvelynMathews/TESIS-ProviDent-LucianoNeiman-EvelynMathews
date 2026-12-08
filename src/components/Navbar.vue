@@ -12,7 +12,7 @@ import { logout, subscribeToAuthStateChanges } from '../services/auth';
 import { isCurrentUserSeller } from '../services/sellers';
 import { isAdmin } from '../services/admin';
 import { getCartCount, syncCartWithSupabase } from '../services/cart';
-import { signedAvatarUrl } from '../services/user-profiles';
+import { avatarPublicUrl } from '../services/user-profiles';
 import { supabase } from '../services/supabase';
 import MiniCart from './MiniCart.vue';
 import BrandLogo from './BrandLogo.vue';
@@ -114,7 +114,7 @@ export default {
             }
             try {
                 const { data } = await supabase.from('public_user_profiles').select('avatar_url').eq('id', uid).maybeSingle()
-                this.avatarUrl = data?.avatar_url ? (await signedAvatarUrl(data.avatar_url)) || null : null
+                this.avatarUrl = avatarPublicUrl(data?.avatar_url) || null
             } catch {
                 this.avatarUrl = null
             }

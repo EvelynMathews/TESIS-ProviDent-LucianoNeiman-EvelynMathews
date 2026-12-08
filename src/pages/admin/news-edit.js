@@ -6,9 +6,7 @@
 import { getNewsById, saveNews } from '../../services/news'
 import { showToast } from '../../services/toast'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
-
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_IMAGE_MB = 5
+import { imageFileError, IMAGE_HINT } from '../../services/image-compress'
 
 const toDateInput = (date) => new Date(date).toLocaleDateString('en-CA')
 
@@ -19,6 +17,7 @@ export default {
     },
     data() {
         return {
+            imageHint: IMAGE_HINT,
             form: {
                 title: '',
                 preview: '',
@@ -69,12 +68,9 @@ export default {
             event.target.value = ''
             if (!file) return
             this.saveError = ''
-            if (!IMAGE_TYPES.includes(file.type)) {
-                this.showError('La imagen tiene que ser JPG, PNG o WebP')
-                return
-            }
-            if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-                this.showError(`La imagen pesa más de ${MAX_IMAGE_MB} MB`)
+            const error = imageFileError(file)
+            if (error) {
+                this.showError(error)
                 return
             }
             this.imageFile = file

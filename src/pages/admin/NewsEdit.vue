@@ -39,8 +39,8 @@
                     <label for="news-image" class="btn btn-secondary btn-block">
                         {{ imagePreview ? 'Cambiar imagen' : 'Subir imagen' }}
                     </label>
-                    <input id="news-image" type="file" accept="image/jpeg,image/png,image/webp" class="file-input" @change="onImageChange" />
-                    <p class="form-help-text">JPG, PNG o WebP, hasta 5 MB</p>
+                    <input id="news-image" type="file" accept="image/*" class="file-input" @change="onImageChange" />
+                    <p class="form-help-text">{{ imageHint }}</p>
                 </div>
 
                 <div class="form-card">

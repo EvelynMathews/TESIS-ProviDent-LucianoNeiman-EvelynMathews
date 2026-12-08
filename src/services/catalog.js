@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { getCached, setCached, CATALOG_TTL } from './cache'
-import { resolveProductImage, signedImageUrl } from './product-images'
+import { resolveProductImage, productImageUrl } from './product-images'
 import { fetchOwnerNames } from './product-owners'
 import { fetchUnavailableProducts } from './unavailable-products'
 import { fetchSellerStats, EMPTY_STATS } from './ratings'
@@ -233,7 +233,7 @@ export async function listMyProducts() {
 async function unavailableProductById(id) {
   const [p] = await fetchUnavailableProducts([id])
   if (!p) return null
-  const [image, owners] = await Promise.all([signedImageUrl(p.image_path), fetchOwnerNames([p.owner_user_id])])
+  const [image, owners] = await Promise.all([productImageUrl(p.image_path), fetchOwnerNames([p.owner_user_id])])
   const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
   return {
     id: p.id,

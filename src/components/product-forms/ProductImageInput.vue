@@ -2,8 +2,9 @@
 /**
  * Campo para elegir la imagen de una publicación (clic o arrastrar).
  * Valida tipo y peso, y emite `select` con el archivo o `invalid` con el motivo.
+ * La compresión se hace al subirla (services/image-compress.js).
  */
-const MAX_SIZE = 5 * 1024 * 1024
+import { imageFileError, IMAGE_HINT } from '../../services/image-compress'
 
 export default {
   name: 'ProductImageInput',
@@ -14,6 +15,9 @@ export default {
     removable: { type: Boolean, default: true }
   },
   emits: ['select', 'remove', 'invalid'],
+  data() {
+    return { hint: IMAGE_HINT }
+  },
   computed: {
     showMissing() {
       return this.required && !this.preview
@@ -23,12 +27,9 @@ export default {
     pick(files) {
       const file = files?.[0]
       if (!file) return
-      if (!file.type.startsWith('image/')) {
-        this.$emit('invalid', 'El archivo tiene que ser una imagen (JPG, PNG, WebP o GIF).')
-        return
-      }
-      if (file.size > MAX_SIZE) {
-        this.$emit('invalid', 'La imagen pesa más de 5 MB. Probá con una más liviana.')
+      const error = imageFileError(file)
+      if (error) {
+        this.$emit('invalid', error)
         return
       }
       this.$emit('select', file)
@@ -55,7 +56,7 @@ export default {
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         <span class="block text-sm text-gray-600">{{ preview ? 'Hacé clic o arrastrá otra imagen para cambiarla' : 'Hacé clic para subir o arrastrá la imagen aquí' }}</span>
-        <span class="block text-xs text-gray-500 mt-1">JPG, PNG o GIF (máx. 5MB)</span>
+        <span class="block text-xs text-gray-500 mt-1">{{ hint }}</span>
         <span v-if="showMissing" class="block text-xs text-red-600 mt-2">Subí al menos una imagen</span>
       </label>
     </div>
