@@ -6,7 +6,7 @@
  * Cómo funciona: `loadProfile` carga en paralelo el perfil, el rol de vendedor, la cuenta de cobro,
  * los pedidos y las provincias. Cada sección vive en components/profile/.
  */
-import { isCurrentUserSeller, hasPaymentAccount } from '../services/sellers'
+import { isCurrentUserSeller, hasPaymentAccount, getMySellerPlan } from '../services/sellers'
 import { supabase } from '../services/supabase'
 import { listMyProducts, listProvinces } from '../services/products'
 import { getUserProfileById } from '../services/user-profiles'
@@ -33,6 +33,7 @@ export default {
             userProfile: null,
             isSeller: false,
             hasPayment: false,
+            plan: null,
             myProducts: [],
             provinces: [],
             orders: [],
@@ -85,8 +86,10 @@ export default {
 
                 if (this.isSeller) {
                     try { this.myProducts = (await listMyProducts()).slice(0, 4) } catch { this.myProducts = [] }
+                    this.plan = await getMySellerPlan()
                 } else {
                     this.myProducts = []
+                    this.plan = null
                 }
             } catch (error) {
                 console.error('Error loading profile:', error)
@@ -153,7 +156,8 @@ export default {
                 <div v-if="!isSeller" class="rounded-2xl p-6 sm:p-8 border border-accent-200 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left bg-accent-50">
                     <div class="flex-1">
                         <h2 class="font-heading text-xl font-bold text-gray-800 mb-1">¿Querés vender en ProviDent?</h2>
-                        <p class="text-gray-700 m-0">Activá tu cuenta de vendedor y publicá insumos, prótesis o alquileres.</p>
+                        <p class="text-gray-700 m-0">Activá tu cuenta de vendedor y publicá insumos, prótesis o alquileres. Empezás con el plan Básico (5% de comisión por venta).</p>
+                        <RouterLink to="/planes" class="inline-block mt-1 text-sm font-semibold text-accent-800 hover:underline">Ver los planes</RouterLink>
                     </div>
                     <RouterLink to="/seller-setup"
                         class="inline-flex items-center h-12 px-6 bg-accent-700 text-white font-semibold rounded-lg hover:bg-accent-800 transition whitespace-nowrap">
@@ -201,7 +205,7 @@ export default {
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <ProfileOrders :orders="orders" />
-                    <ProfileSellerCard v-if="isSeller" :products="myProducts" :has-payment="hasPayment" />
+                    <ProfileSellerCard v-if="isSeller" :products="myProducts" :has-payment="hasPayment" :plan="plan" />
                 </div>
 
                 <ProfileAccount :is-seller="isSeller" @seller-changed="loadProfile({ silent: true })" />

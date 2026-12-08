@@ -22,7 +22,7 @@ export default {
   },
   computed: {
     title() {
-      return this.current ? 'Tu calificación' : 'Calificá al vendedor'
+      return this.current ? 'Tu calificación' : 'Calificá este producto'
     },
     options() {
       return [1, 2, 3, 4, 5].map(n => ({

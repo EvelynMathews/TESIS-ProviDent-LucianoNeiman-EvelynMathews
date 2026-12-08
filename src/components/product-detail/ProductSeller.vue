@@ -1,6 +1,9 @@
 <script>
+import SellerRating from '../SellerRating.vue'
+
 export default {
   name: 'ProductSeller',
+  components: { SellerRating },
   props: {
     seller: { type: Object, required: true }
   },
@@ -33,6 +36,7 @@ export default {
         <RouterLink :to="profileLink" class="font-semibold text-gray-800 hover:underline">
           {{ seller.username }}
         </RouterLink>
+        <SellerRating :seller="seller" class="my-0.5" />
         <p class="text-sm m-0"><RouterLink :to="profileLink" class="text-primary-700 hover:underline">Ver más publicaciones</RouterLink></p>
         <p v-if="seller.location" class="text-sm text-gray-600">{{ seller.location }}</p>
       </div>

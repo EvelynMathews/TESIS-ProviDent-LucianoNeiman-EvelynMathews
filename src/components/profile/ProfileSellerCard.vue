@@ -1,12 +1,19 @@
 <script>
 /** Resumen de vendedor en Mi perfil: cuenta de cobro y últimas publicaciones. */
 import { formatPrice, rentalPrice } from '../../services/format'
+import { planById } from '../../config/plans'
 
 export default {
   name: 'ProfileSellerCard',
   props: {
     products: { type: Array, default: () => [] },
-    hasPayment: { type: Boolean, default: false }
+    hasPayment: { type: Boolean, default: false },
+    plan: { type: String, default: null }
+  },
+  computed: {
+    planName() {
+      return this.plan ? planById(this.plan).name : ''
+    }
   },
   methods: {
     productPrice(p) {
@@ -26,6 +33,11 @@ export default {
     <div class="flex items-center justify-between gap-3 mb-4">
       <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Mis publicaciones</h2>
       <RouterLink to="/mis-productos" class="text-sm font-semibold text-primary-700 hover:underline">Ver todas</RouterLink>
+    </div>
+
+    <div v-if="planName" class="mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-primary-50 text-sm">
+      <span class="text-primary-900">Plan <strong>{{ planName }}</strong> · comisión del 5% por venta</span>
+      <RouterLink to="/planes" class="font-semibold text-primary-700 hover:underline">Ver planes</RouterLink>
     </div>
 
     <p class="text-sm mb-4 px-3 py-2 rounded-lg" :class="hasPayment ? 'bg-secondary-50 text-secondary-800' : 'bg-amber-50 text-amber-900'">

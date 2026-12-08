@@ -52,6 +52,7 @@ package "Usuarios & Roles" #E8F0FE {
     display_name : TEXT
     rating_avg   : NUMERIC(3,2)
     enabled : BOOLEAN = FALSE
+    plan : TEXT = 'BASIC'  ' BASIC | PRO | PREMIUM
     created_at   : TIMESTAMPTZ = now()
   }
 

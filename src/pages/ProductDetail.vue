@@ -16,7 +16,7 @@ import PlasterConfig from '../components/product-detail/PlasterConfig.vue'
 import ProductPrice from '../components/product-detail/ProductPrice.vue'
 import ProductSeller from '../components/product-detail/ProductSeller.vue'
 import ProsthesisConfig from '../components/product-detail/ProsthesisConfig.vue'
-import SellerRating from '../components/SellerRating.vue'
+import ProductRating from '../components/ProductRating.vue'
 import { rentalPrice } from '../services/format'
 import RentalConfig from '../components/product-detail/RentalConfig.vue'
 import SupplyPurchase from '../components/product-detail/SupplyPurchase.vue'
@@ -39,7 +39,7 @@ export default {
     ProductSeller,
     ProsthesisConfig,
     RentalConfig,
-    SellerRating,
+    ProductRating,
     SupplyPurchase
   },
   data() {
@@ -268,7 +268,7 @@ export default {
               <RouterLink to="/productos" class="inline-block mt-2 text-sm font-semibold text-primary-700 hover:underline">Ver otras publicaciones</RouterLink>
             </div>
 
-            <SellerRating :seller="product.seller" class="mb-6" />
+            <ProductRating :rating="product.rating" class="mb-6 text-sm" />
 
             <ProductPrice v-if="priceBlock" v-bind="priceBlock" />
 

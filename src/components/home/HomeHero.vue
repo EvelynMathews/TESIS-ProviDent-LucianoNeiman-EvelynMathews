@@ -30,7 +30,7 @@ export default {
             </RouterLink>
             <RouterLink v-if="!loggedIn" to="/register"
               class="px-6 py-3 bg-white font-semibold rounded-lg hover:bg-gray-100 transition shadow-md text-primary border-2 border-primary">
-              Registrarse
+              Crear cuenta
             </RouterLink>
           </div>
         </div>

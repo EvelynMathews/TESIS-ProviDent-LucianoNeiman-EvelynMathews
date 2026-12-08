@@ -19,7 +19,7 @@
                 </RouterLink>
             </component>
 
-            <SellerRating :seller="product.seller" class="mb-2" />
+            <ProductRating :rating="product.rating" class="mb-2" />
 
             <div class="mt-1 mb-3">
                 <template v-if="product.product_type === 'RENTAL'">
@@ -96,7 +96,7 @@
 import { addToCart } from '../services/cart'
 import { showToast } from '../services/toast'
 import { formatPrice, rentalPrice } from '../services/format'
-import SellerRating from './SellerRating.vue'
+import ProductRating from './ProductRating.vue'
 
 const TYPE_LABELS = {
     RENTAL: 'Alquiler',
@@ -106,7 +106,7 @@ const TYPE_LABELS = {
 
 export default {
     name: 'ProductCard',
-    components: { SellerRating },
+    components: { ProductRating },
     props: {
         product: {
             type: Object,

@@ -3,7 +3,7 @@ import { getCached, setCached, CATALOG_TTL } from './cache'
 import { resolveProductImage, productImageUrl } from './product-images'
 import { fetchOwnerNames } from './product-owners'
 import { fetchUnavailableProducts } from './unavailable-products'
-import { fetchSellerStats, EMPTY_STATS } from './ratings'
+import { fetchSellerStats, fetchProductRatings, EMPTY_STATS, EMPTY_RATING } from './ratings'
 
 // Insumos y alquileres sin stock cargado no se muestran (con stock 0 sí, como "Sin stock")
 function hasStockLoaded(product) {
@@ -30,7 +30,7 @@ export async function listActiveProducts() {
   if (error) throw error
 
   const ownerIds = data.map(p => p.owner_user_id)
-  const [owners, stats] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds)])
+  const [owners, stats, ratings] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds), fetchProductRatings(data.map(p => p.id))])
 
   // Precios de alquiler en una sola consulta (antes era una por producto)
   const rentalIds = data.filter(p => p.product_type === 'RENTAL').map(p => p.id)
@@ -57,6 +57,7 @@ export async function listActiveProducts() {
       product_type: p.product_type,
       created_at: p.created_at,
       image: image,
+      rating: ratings[p.id] || EMPTY_RATING,
       seller: { id: p.owner_user_id, username: owner.name, ...(stats[p.owner_user_id] || EMPTY_STATS), avatar_url: owner.avatar_url },
     }
 
@@ -106,7 +107,7 @@ export async function listActiveServices() {
   if (error) throw error
 
   const ownerIds = data.map(p => p.owner_user_id)
-  const [owners, stats] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds)])
+  const [owners, stats, ratings] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds), fetchProductRatings(data.map(p => p.id))])
 
   const results = await Promise.all(data.map(async (p) => {
     const image = await resolveProductImage(p)
@@ -118,6 +119,7 @@ export async function listActiveServices() {
       description: p.description,
       product_type: p.product_type,
       image,
+      rating: ratings[p.id] || EMPTY_RATING,
       seller: {
         id: p.owner_user_id,
         username: owner.name,
@@ -266,7 +268,7 @@ export async function getProductById(id) {
   const p = data[0]
   const image = await resolveProductImage(p)
 
-  const [owners, stats] = await Promise.all([fetchOwnerNames([p.owner_user_id]), fetchSellerStats([p.owner_user_id])])
+  const [owners, stats, ratings] = await Promise.all([fetchOwnerNames([p.owner_user_id]), fetchSellerStats([p.owner_user_id]), fetchProductRatings([p.id])])
   const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
 
   const result = {
@@ -276,6 +278,7 @@ export async function getProductById(id) {
     product_type: p.product_type,
     is_active: p.is_active,
     image,
+    rating: ratings[p.id] || EMPTY_RATING,
     seller: {
       id: p.owner_user_id,
       username: owner.name,

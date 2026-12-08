@@ -22,6 +22,20 @@ export async function fetchSellerStats(sellerIds) {
   }]))
 }
 
+export const EMPTY_RATING = { rating_avg: null, rating_count: 0 }
+
+/** Promedio de estrellas por producto: { [productId]: { rating_avg, rating_count } }. */
+export async function fetchProductRatings(productIds) {
+  const ids = [...new Set(productIds.filter(Boolean))]
+  if (!ids.length) return {}
+  const { data, error } = await supabase.rpc('get_product_ratings', { p_product_ids: ids })
+  if (error) return {}
+  return Object.fromEntries((data || []).map(row => [row.product_id, {
+    rating_avg: Number(row.rating_avg),
+    rating_count: Number(row.rating_count)
+  }]))
+}
+
 export async function getMyRatings(orderItemIds) {
   if (!orderItemIds.length) return {}
   const { data, error } = await supabase

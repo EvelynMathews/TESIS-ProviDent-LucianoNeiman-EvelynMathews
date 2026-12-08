@@ -99,3 +99,19 @@ export async function savePayoutInfo(account) {
   }
   return clean
 }
+
+/** Plan del vendedor logueado ('BASIC', 'PRO' o 'PREMIUM'), o null si no es vendedor. */
+export async function getMySellerPlan() {
+  const { data: me } = await supabase.auth.getUser()
+  if (!me?.user?.id) return null
+  const { data, error } = await supabase.from('user_sellers').select('plan').eq('user_id', me.user.id).maybeSingle()
+  if (error) return null
+  return data?.plan || null
+}
+
+export async function setMySellerPlan(plan) {
+  const { error } = await supabase.rpc('set_my_seller_plan', { p_plan: plan })
+  if (error) throw new Error(error.message?.includes('not_seller')
+    ? 'Primero activá tu cuenta de vendedor.'
+    : 'No pudimos cambiar tu plan. Intentá de nuevo.')
+}

@@ -8,17 +8,19 @@
  * (`ShippingMethodModal`), se pausan (con aviso si los usan publicaciones) y se eliminan con confirmación.
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod, shippingSummary } from '../services/shipping'
-import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo } from '../services/sellers'
+import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo, getMySellerPlan, setMySellerPlan } from '../services/sellers'
+import { PLANS, DEFAULT_PLAN, planById } from '../config/plans'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import PayoutInfoForm from '../components/PayoutInfoForm.vue'
 import PhonePromptModal from '../components/PhonePromptModal.vue'
+import PlanPicker from '../components/PlanPicker.vue'
 
 export default {
   name: 'SellerSetup',
-  components: { ShippingMethodModal, ShippingIcon, ConfirmModal, PayoutInfoForm, PhonePromptModal },
+  components: { ShippingMethodModal, ShippingIcon, ConfirmModal, PayoutInfoForm, PhonePromptModal, PlanPicker },
   data() {
     return {
       loading: false,
@@ -38,6 +40,8 @@ export default {
       deleting: false,
       userPhone: '',
       askPhone: false,
+      selectedPlan: DEFAULT_PLAN,
+      currentPlan: null,
     }
   },
   computed: {
@@ -57,6 +61,9 @@ export default {
     },
     ready() {
       return this.isSeller && this.hasPayment
+    },
+    currentPlanName() {
+      return this.currentPlan ? planById(this.currentPlan).name : ''
     }
   },
   methods: {
@@ -70,6 +77,7 @@ export default {
         this.isSeller = await isCurrentUserSeller()
         this.hasPayment = await hasPaymentAccount()
         this.payoutInfo = this.isSeller ? await getPayoutInfo() : null
+        this.currentPlan = this.isSeller ? await getMySellerPlan() : null
       } finally { this.checking = false }
     },
     async load() {
@@ -88,6 +96,7 @@ export default {
       this.busy = true
       try {
         await grantSellerSelf()
+        await setMySellerPlan(this.selectedPlan)
         await this.refreshStatus()
         window.dispatchEvent(new Event('seller:changed'))
         this.notify('Listo, tu cuenta de vendedor está activa. Ahora cargá tus datos de cobro.')
@@ -162,6 +171,8 @@ export default {
     },
   },
   async mounted() {
+    const fromQuery = this.$route.query.plan
+    if (PLANS.some(p => p.id === fromQuery)) this.selectedPlan = fromQuery
     this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userPhone = user.phone || '' })
     await this.refreshStatus()
     if (this.isSeller && this.hasPayment) {
@@ -203,11 +214,15 @@ export default {
         <div class="bg-white rounded-2xl border p-6 mb-4" :class="currentStep === 1 ? 'border-primary-300 shadow-[0_8px_24px_-12px_rgba(18,45,70,0.25)]' : 'border-gray-200'">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-lg font-semibold text-gray-800 mb-1">1. Activar cuenta de vendedor</h2>
-              <p class="text-sm text-gray-600 m-0">Habilita tus herramientas para publicar y gestionar ventas.</p>
+              <h2 class="text-lg font-semibold text-gray-800 mb-1">1. Elegí tu plan y activá tu cuenta</h2>
+              <p class="text-sm text-gray-600 m-0">Habilita tus herramientas para publicar y gestionar ventas. ProviDent cobra una comisión del 5% por venta.</p>
+              <p v-if="isSeller && currentPlanName" class="text-sm text-gray-700 mt-2 mb-0">
+                Plan <strong>{{ currentPlanName }}</strong> · <RouterLink to="/planes" class="font-semibold text-primary-700 hover:underline">Cambiar plan</RouterLink>
+              </p>
             </div>
             <span v-if="isSeller" class="text-sm font-semibold text-secondary-800 whitespace-nowrap inline-flex items-center gap-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>Activa</span>
           </div>
+          <PlanPicker v-if="!isSeller" v-model="selectedPlan" class="mt-5" />
           <button v-if="!isSeller" type="button" @click="activateSeller" :disabled="busy"
             class="mt-4 h-11 px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition disabled:opacity-60">
             {{ busy ? 'Activando…' : 'Activar cuenta de vendedor' }}

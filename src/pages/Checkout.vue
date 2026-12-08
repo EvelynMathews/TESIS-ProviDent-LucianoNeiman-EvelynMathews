@@ -18,11 +18,12 @@ import PhonePromptModal from '../components/PhonePromptModal.vue'
 import CheckoutAddressStep from '../components/checkout/CheckoutAddressStep.vue'
 import CheckoutSellerGroup from '../components/checkout/CheckoutSellerGroup.vue'
 import CheckoutSummary from '../components/checkout/CheckoutSummary.vue'
+import CheckoutMobileSteps from '../components/checkout/CheckoutMobileSteps.vue'
 import { quoteMyShipping, isCoordinated } from '../services/shipping'
 
 export default {
     name: 'Checkout',
-    components: { LoadingSpinner, PhonePromptModal, CheckoutAddressStep, CheckoutSellerGroup, CheckoutSummary },
+    components: { LoadingSpinner, PhonePromptModal, CheckoutAddressStep, CheckoutSellerGroup, CheckoutSummary, CheckoutMobileSteps },
     data() {
         return {
             loading: true,
@@ -40,6 +41,8 @@ export default {
             userId: null,
             userPhone: '',
             askPhone: false,
+            // En celular los pasos se muestran de a uno para no scrollear tanto
+            mobileStep: 1,
         }
     },
     computed: {
@@ -99,9 +102,19 @@ export default {
     },
     watch: {
         selectedAddressId: 'loadShipping',
-        cartItems: 'loadShipping'
+        cartItems(items) {
+            if (!items.length) this.mobileStep = 1
+            this.loadShipping()
+        }
     },
     methods: {
+        stepClass(n) {
+            return { 'max-lg:hidden': this.mobileStep !== n }
+        },
+        goStep(n) {
+            this.mobileStep = n
+            window.scrollTo({ top: 0 })
+        },
         shippingFor(sellerId) {
             return this.shipping.filter(g => g.seller_id === sellerId)
         },
@@ -224,13 +237,24 @@ export default {
                 </RouterLink>
             </div>
 
-            <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-                <div class="lg:col-span-2 space-y-6">
-                    <CheckoutAddressStep v-model="selectedAddressId" v-model:show-form="showAddressForm"
-                        :addresses="addresses" :provinces="provinces" :charges-shipping="chargesShipping"
-                        @saved="onAddressSaved" />
+            <CheckoutMobileSteps v-if="!loading && !loadError && cartItems.length" :current="mobileStep" @go="goStep" />
 
-                    <section class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6" aria-labelledby="order-title">
+            <div v-if="!loading && !loadError && cartItems.length" class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+                <div class="lg:col-span-2 space-y-6">
+                    <div :class="stepClass(1)">
+                        <CheckoutAddressStep v-model="selectedAddressId" v-model:show-form="showAddressForm"
+                            :addresses="addresses" :provinces="provinces" :charges-shipping="chargesShipping"
+                            @saved="onAddressSaved" />
+                        <div class="lg:hidden mt-4">
+                            <button type="button" @click="goStep(2)" :disabled="!selectedAddressId || showAddressForm"
+                                class="w-full h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition disabled:opacity-50">
+                                Continuar
+                            </button>
+                            <p v-if="!selectedAddressId || showAddressForm" class="text-sm text-gray-600 mt-2 mb-0">Elegí o guardá un domicilio para continuar.</p>
+                        </div>
+                    </div>
+
+                    <section :class="stepClass(2)" class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6" aria-labelledby="order-title">
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
                             <h2 id="order-title" class="font-heading text-xl font-bold text-gray-800 m-0">
                                 <span class="step-badge" aria-hidden="true">2</span>Revisá tu pedido
@@ -242,13 +266,30 @@ export default {
                             <CheckoutSellerGroup v-for="group in groups" :key="group.sellerId"
                                 :group="group" :shipping="shippingFor(group.sellerId)" :problems="problemsByProduct" />
                         </div>
+                        <div class="lg:hidden mt-5 grid grid-cols-2 gap-3">
+                            <button type="button" @click="goStep(1)"
+                                class="h-12 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition">
+                                Volver
+                            </button>
+                            <button type="button" @click="goStep(3)"
+                                class="h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
+                                Ir al pago
+                            </button>
+                        </div>
                     </section>
                 </div>
 
+                <div :class="stepClass(3)" class="lg:sticky lg:top-24">
+                    <button type="button" @click="goStep(2)"
+                        class="lg:hidden mb-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                        Volver al pedido
+                    </button>
                 <CheckoutSummary ref="summary" :item-count="itemCount" :total="total" :shipping="shipping"
                     :shipping-loading="shippingLoading" :has-address="!!selectedAddressId"
                     :pay-error="payError" :has-problems="problems.length > 0"
                     :can-pay="canPay" :paying="paying" :pay-hint="payHint" @pay="pay" />
+                </div>
             </div>
         </div>
 

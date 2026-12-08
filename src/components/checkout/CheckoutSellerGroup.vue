@@ -80,6 +80,10 @@ export default {
           <span v-if="!ship.covered"> · no llega a la provincia de este domicilio</span>
         </span>
         <span v-if="ship.covered" class="tabular-nums font-semibold">{{ shipPrice(ship) }}</span>
+        <span v-if="!ship.method_id" class="basis-full mt-1.5 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2 text-primary-900 font-normal">
+          <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20.5a8.5 8.5 0 110-17 8.5 8.5 0 010 17z" /></svg>
+          <span>Cuando se acredite el pago, en <strong>Mis compras</strong> vas a ver el teléfono y el email del vendedor para coordinar el envío o el retiro. No se cobra envío ahora.</span>
+        </span>
       </li>
       <li v-if="hasServices" class="px-1 text-gray-600">
         Prótesis, yeso y alquileres: la entrega se coordina con el vendedor después del pago.

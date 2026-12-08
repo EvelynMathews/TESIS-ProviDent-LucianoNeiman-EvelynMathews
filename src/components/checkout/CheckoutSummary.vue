@@ -41,7 +41,7 @@ export default {
 </script>
 
 <template>
-  <aside class="bg-white rounded-2xl border border-gray-200 p-6 lg:sticky lg:top-24" aria-labelledby="pay-title">
+  <aside class="bg-white rounded-2xl border border-gray-200 p-6" aria-labelledby="pay-title">
     <h2 id="pay-title" class="font-heading text-xl font-bold text-gray-800 mb-4">
       <span class="step-badge" aria-hidden="true">3</span>Pagá
     </h2>

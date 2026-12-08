@@ -173,27 +173,6 @@ export default {
                     <RouterLink to="/soporte" class="nav-link inline-flex" active-class="nav-link-active">Soporte</RouterLink>
                 </div>
 
-                <!-- Carrito: mini carrito en escritorio, enlace directo en móvil -->
-                <div ref="cartWrapper" class="relative">
-                    <button @click="toggleMiniCart" type="button"
-                        class="hidden md:inline-flex icon-button"
-                        :aria-expanded="showMiniCart" aria-haspopup="true" aria-controls="mini-cart"
-                        :aria-label="cartCount ? `Carrito: ${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'}` : 'Carrito vacío'">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                        </svg>
-                        <span v-if="cartCount" aria-hidden="true" class="cart-badge">{{ cartCount > 99 ? '99+' : cartCount }}</span>
-                    </button>
-                    <RouterLink to="/carrito" class="inline-flex md:hidden icon-button"
-                        :aria-label="cartCount ? `Carrito: ${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'}` : 'Carrito'">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                        </svg>
-                        <span v-if="cartCount" aria-hidden="true" class="cart-badge">{{ cartCount > 99 ? '99+' : cartCount }}</span>
-                    </RouterLink>
-                    <MiniCart v-if="showMiniCart" id="mini-cart" :logged-in="!!user.id" @close="showMiniCart = false" />
-                </div>
-
                 <!-- Visitante -->
                 <template v-if="!user.id">
                     <RouterLink to="/login" class="hidden md:inline-flex nav-link">Ingresar</RouterLink>
@@ -236,6 +215,7 @@ export default {
                             <RouterLink role="menuitem" to="/seller-setup" class="menu-item">Métodos de envío</RouterLink>
                         </template>
                         <RouterLink v-else role="menuitem" to="/seller-setup" class="menu-item">Empezar a vender</RouterLink>
+                        <RouterLink role="menuitem" to="/planes" class="menu-item">{{ isSeller ? 'Mi plan' : 'Planes para vendedores' }}</RouterLink>
                         <RouterLink role="menuitem" to="/soporte" class="menu-item lg:hidden">Soporte</RouterLink>
                         <button role="menuitem" type="button" @click="handleLogout"
                             class="menu-item w-full text-left text-red-700 border-t border-gray-100 mt-1">
@@ -255,6 +235,27 @@ export default {
                         <path stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/>
                     </svg>
                 </button>
+
+                <!-- Carrito, siempre a la derecha: mini carrito en escritorio, enlace directo en móvil -->
+                <div ref="cartWrapper" class="relative">
+                    <button @click="toggleMiniCart" type="button"
+                        class="hidden md:inline-flex icon-button"
+                        :aria-expanded="showMiniCart" aria-haspopup="true" aria-controls="mini-cart"
+                        :aria-label="cartCount ? `Carrito: ${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'}` : 'Carrito vacío'">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span v-if="cartCount" aria-hidden="true" class="cart-badge">{{ cartCount > 99 ? '99+' : cartCount }}</span>
+                    </button>
+                    <RouterLink to="/carrito" class="inline-flex md:hidden icon-button"
+                        :aria-label="cartCount ? `Carrito: ${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'}` : 'Carrito'">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span v-if="cartCount" aria-hidden="true" class="cart-badge">{{ cartCount > 99 ? '99+' : cartCount }}</span>
+                    </RouterLink>
+                    <MiniCart v-if="showMiniCart" id="mini-cart" :logged-in="!!user.id" @close="showMiniCart = false" />
+                </div>
             </div>
         </div>
 
@@ -289,6 +290,7 @@ export default {
                         </template>
                         <li v-else><RouterLink to="/seller-setup" class="mobile-link" active-class="mobile-link-active">Empezar a vender</RouterLink></li>
                     </template>
+                    <li><RouterLink to="/planes" class="mobile-link" active-class="mobile-link-active">{{ user.id && isSeller ? 'Mi plan' : 'Planes para vendedores' }}</RouterLink></li>
                     <li><RouterLink to="/soporte" class="mobile-link" active-class="mobile-link-active">Soporte</RouterLink></li>
                 </ul>
 

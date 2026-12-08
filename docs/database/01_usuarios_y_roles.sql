@@ -130,7 +130,9 @@ CREATE TABLE IF NOT EXISTS public.user_sellers (
     display_name text,
     rating_avg numeric(3,2),
     created_at timestamp with time zone DEFAULT now(),
-    enabled boolean DEFAULT false
+    enabled boolean DEFAULT false,
+    plan text DEFAULT 'BASIC'::text NOT NULL,
+    CONSTRAINT user_sellers_plan_check CHECK ((plan = ANY (ARRAY['BASIC'::text, 'PRO'::text, 'PREMIUM'::text])))
 );
 
 CREATE TABLE IF NOT EXISTS public.user_admins (

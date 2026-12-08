@@ -70,6 +70,10 @@ REVOKE ALL ON FUNCTION private.method_rate(p_method_id uuid, p_province_id uuid)
 
 REVOKE ALL ON FUNCTION private.order_shipping_quote(p_order_id uuid) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION private.product_ratings(p_product_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.product_ratings(p_product_ids uuid[]) TO anon;
+GRANT ALL ON FUNCTION private.product_ratings(p_product_ids uuid[]) TO authenticated;
+
 REVOKE ALL ON FUNCTION private.product_shipping(p_product_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.product_shipping(p_product_id uuid) TO anon;
 GRANT ALL ON FUNCTION private.product_shipping(p_product_id uuid) TO authenticated;
@@ -88,6 +92,9 @@ GRANT ALL ON FUNCTION private.seller_update_fulfillment(p_order_item_id uuid, p_
 GRANT ALL ON FUNCTION private.seller_update_fulfillment(p_order_item_id uuid, p_status text) TO service_role;
 
 REVOKE ALL ON FUNCTION private.set_item_fulfillment(p_order_item_id uuid, p_status text) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.set_my_seller_plan(p_plan text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.set_my_seller_plan(p_plan text) TO authenticated;
 
 REVOKE ALL ON FUNCTION private.shipping_groups(p_items jsonb, p_province_id uuid) FROM PUBLIC;
 
@@ -136,6 +143,11 @@ GRANT ALL ON FUNCTION public.delete_own_account() TO authenticated;
 REVOKE ALL ON FUNCTION public.get_my_order(p_order_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_my_order(p_order_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.get_my_order(p_order_id uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_product_ratings(p_product_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.get_product_ratings(p_product_ids uuid[]) TO anon;
+GRANT ALL ON FUNCTION public.get_product_ratings(p_product_ids uuid[]) TO authenticated;
+GRANT ALL ON FUNCTION public.get_product_ratings(p_product_ids uuid[]) TO service_role;
 
 GRANT ALL ON FUNCTION public.get_product_shipping(p_product_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.get_product_shipping(p_product_id uuid) TO authenticated;
@@ -256,6 +268,10 @@ GRANT ALL ON FUNCTION public.seller_update_fulfillment(p_order_item_id uuid, p_s
 
 REVOKE ALL ON FUNCTION public.set_cart_item_price() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_cart_item_price() TO service_role;
+
+REVOKE ALL ON FUNCTION public.set_my_seller_plan(p_plan text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO authenticated;
+GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO service_role;
 
 REVOKE ALL ON FUNCTION public.set_seller_enabled_on_payment_account() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_seller_enabled_on_payment_account() TO service_role;

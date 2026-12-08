@@ -60,17 +60,23 @@ export async function listMyPurchases() {
     if (!uid) throw new Error('Tu sesión expiró. Volvé a iniciar sesión.')
     const { data, error } = await supabase
         .from('orders')
-        .select('id, status, total_amount, created_at, order_items(id, quantity, snapshot_json), payments(status)')
+        .select('id, status, total_amount, created_at, order_items(id, quantity, snapshot_json, fulfillment_status), payments(status)')
         .eq('buyer_user_id', uid)
         .order('created_at', { ascending: false })
     if (error) throw new Error('No pudimos cargar tus compras.')
     const wasPaid = o => (o.payments || []).some(p => ['APPROVED', 'REFUNDED', 'CHARGED_BACK'].includes(p.status))
+    const approved = o => (o.payments || []).some(p => p.status === 'APPROVED')
     return (data || [])
         .filter(o => o.status !== 'CANCELED' || wasPaid(o))
         .map(o => ({
             ...o,
             items_count: (o.order_items || []).reduce((n, i) => n + (i.quantity || 0), 0),
             names: (o.order_items || []).map(i => i.snapshot_json?.name).filter(Boolean),
+            // Lo que ya recibió se puede calificar con estrellas
+            rateable: approved(o)
+                ? (o.order_items || []).filter(i => i.fulfillment_status === 'DELIVERED').map(i => ({ id: i.id, name: i.snapshot_json?.name || 'Producto' }))
+                : [],
+            awaiting: approved(o) && (o.order_items || []).some(i => i.fulfillment_status !== 'DELIVERED'),
         }))
 }
 

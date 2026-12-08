@@ -371,6 +371,17 @@ CREATE OR REPLACE FUNCTION private.order_shipping_quote(p_order_id uuid) RETURNS
     (SELECT a.province_id FROM public.orders o JOIN public.addresses a ON a.id = o.shipping_address_id WHERE o.id = p_order_id));
 $$;
 
+CREATE OR REPLACE FUNCTION private.product_ratings(p_product_ids uuid[]) RETURNS TABLE(product_id uuid, rating_avg numeric, rating_count bigint)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT oi.product_id, round(avg(r.stars), 1), count(*)
+    FROM public.seller_ratings r
+    JOIN public.order_items oi ON oi.id = r.order_item_id
+   WHERE oi.product_id = ANY (p_product_ids[1:500])
+   GROUP BY oi.product_id;
+$$;
+
 CREATE OR REPLACE FUNCTION private.product_shipping(p_product_id uuid) RETURNS jsonb
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -513,6 +524,25 @@ BEGIN
                  count(*) FILTER (WHERE fulfillment_status <> 'PENDING') AS moved
             FROM public.order_items WHERE order_id = v_order) t
    WHERE o.id = v_order;
+END $$;
+
+CREATE OR REPLACE FUNCTION private.set_my_seller_plan(p_plan text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authenticated';
+  END IF;
+  IF p_plan IS NULL OR p_plan NOT IN ('BASIC', 'PRO', 'PREMIUM') THEN
+    RAISE EXCEPTION 'invalid_plan';
+  END IF;
+
+  UPDATE public.user_sellers SET plan = p_plan WHERE user_id = auth.uid();
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not_seller';
+  END IF;
+  RETURN p_plan;
 END $$;
 
 CREATE OR REPLACE FUNCTION private.shipping_groups(p_items jsonb, p_province_id uuid) RETURNS TABLE(seller_id uuid, method_id uuid, method_name text, price numeric, eta_days integer, covered boolean, product_ids uuid[])
@@ -738,6 +768,11 @@ CREATE OR REPLACE FUNCTION public.get_my_order(p_order_id uuid) RETURNS jsonb
     LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$ select private.get_my_order(p_order_id) $$;
+
+CREATE OR REPLACE FUNCTION public.get_product_ratings(p_product_ids uuid[]) RETURNS TABLE(product_id uuid, rating_avg numeric, rating_count bigint)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$ select * from private.product_ratings(p_product_ids) $$;
 
 CREATE OR REPLACE FUNCTION public.get_product_shipping(p_product_id uuid) RETURNS jsonb
     LANGUAGE sql STABLE
@@ -1202,6 +1237,11 @@ BEGIN
   NEW.unit_price_snapshot := COALESCE(public.item_price(NEW.product_id, NEW.options_json, v_start, v_end), 0);
   RETURN NEW;
 END $$;
+
+CREATE OR REPLACE FUNCTION public.set_my_seller_plan(p_plan text) RETURNS text
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select private.set_my_seller_plan(p_plan) $$;
 
 CREATE OR REPLACE FUNCTION public.set_seller_enabled_on_payment_account() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER

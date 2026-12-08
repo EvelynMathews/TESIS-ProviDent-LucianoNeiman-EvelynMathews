@@ -17,7 +17,7 @@
                 <RouterLink :to="`/productos/${service.id}`" class="card-link outline-none">{{ service.name }}</RouterLink>
             </h3>
 
-            <SellerRating :seller="service.seller" class="mb-2" />
+            <ProductRating :rating="service.rating" class="mb-2" />
 
             <p v-if="service.material" class="text-xs text-gray-600 mb-1">
                 <span class="font-semibold">Material:</span> {{ service.material }}
@@ -74,10 +74,10 @@
  * Toda la tarjeta lleva al detalle, donde se configura el pedido.
  */
 import { formatPrice, rentalPrice } from '../services/format'
-import SellerRating from './SellerRating.vue'
+import ProductRating from './ProductRating.vue'
 export default {
     name: 'ServiceCard',
-    components: { SellerRating },
+    components: { ProductRating },
     props: {
         service: {
             type: Object,

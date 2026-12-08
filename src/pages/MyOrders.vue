@@ -2,16 +2,19 @@
 /**
  * Propósito: Listado de todas las compras del usuario, con acceso al detalle de cada una.
  * Cómo funciona: `listMyPurchases` trae los pedidos del comprador (oculta checkouts abandonados).
+ * Los productos que ya recibió se pueden calificar con estrellas desde acá (`OrderItemRating`).
  */
 import { listMyPurchases, ORDER_STATUS_LABELS, shortOrderId } from '../services/sales'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
+import OrderItemRating from '../components/OrderItemRating.vue'
+import { getMyRatings } from '../services/ratings'
 import { formatMoney, formatDate } from '../services/format'
 
 export default {
     name: 'MyOrders',
-    components: { LoadingSpinner },
+    components: { LoadingSpinner, OrderItemRating },
     data() {
-        return { orders: [], loading: true, loadError: '' }
+        return { orders: [], ratings: {}, loading: true, loadError: '' }
     },
     methods: {
         formatMoney,
@@ -34,6 +37,7 @@ export default {
             this.loadError = ''
             try {
                 this.orders = await listMyPurchases()
+                this.ratings = await getMyRatings(this.orders.flatMap(o => o.rateable.map(i => i.id)))
             } catch (e) {
                 this.loadError = e.message
             } finally {
@@ -66,9 +70,9 @@ export default {
             </div>
 
             <ul v-else class="space-y-3">
-                <li v-for="order in orders" :key="order.id">
+                <li v-for="order in orders" :key="order.id" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                     <RouterLink :to="order.status === 'CREATED' ? { path: '/pago/resultado', query: { orden: order.id } } : `/mis-compras/${order.id}`"
-                        class="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 bg-white rounded-xl border border-gray-200 p-4 sm:p-5 hover:border-primary-300 hover:shadow-[0_8px_24px_-14px_rgba(18,45,70,0.35)] transition">
+                        class="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 p-4 sm:p-5 hover:bg-primary-50/40 transition">
                         <div class="flex-1 min-w-0">
                             <p class="m-0 font-semibold text-gray-800">
                                 Pedido {{ shortOrderId(order.id) }}
@@ -82,6 +86,15 @@ export default {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>
                     </RouterLink>
+                    <div v-if="order.rateable.length" class="border-t border-gray-100 bg-gray-50/70 px-4 sm:px-5 py-3">
+                        <div v-for="item in order.rateable" :key="item.id" class="flex flex-wrap items-center justify-between gap-x-4">
+                            <p class="m-0 text-sm font-semibold text-gray-800 truncate max-w-full">{{ item.name }}</p>
+                            <OrderItemRating :item-id="item.id" :stars="ratings[item.id] || 0" class="mt-0!" />
+                        </div>
+                    </div>
+                    <p v-else-if="order.awaiting" class="m-0 border-t border-gray-100 px-4 sm:px-5 py-2.5 text-xs text-gray-600">
+                        Cuando confirmes que lo recibiste vas a poder calificarlo con estrellas.
+                    </p>
                 </li>
             </ul>
         </div>
