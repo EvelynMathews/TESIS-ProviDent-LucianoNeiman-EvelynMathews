@@ -1,7 +1,7 @@
 <script>
 /**
  * Tarjeta de un plan. Con `actionTo` muestra un enlace; con `selectable` un botón para elegirlo
- * (emite `select`). Los planes "próximamente" se ven un poco más suaves y con una etiqueta.
+ * (emite `select`). Los planes "próximamente" se ven un poco más suaves y no se pueden elegir.
  */
 export default {
   name: 'PlanCard',
@@ -59,7 +59,10 @@ export default {
     <p class="text-sm font-semibold uppercase tracking-wide mb-1" :class="nameClass">{{ name }}</p>
     <p class="text-4xl font-bold mb-6 text-gray-800 tabular-nums">{{ price }}<span class="text-lg font-normal text-gray-600">/mes</span></p>
 
-    <button v-if="selectable" type="button" :disabled="current || busy" @click="$emit('select')"
+    <p v-if="comingSoon" class="w-full py-3 px-6 rounded-lg font-semibold m-0 bg-white/75 text-gray-800 border border-white shadow-sm">
+      Próximamente
+    </p>
+    <button v-else-if="selectable" type="button" :disabled="current || busy" @click="$emit('select')"
       class="w-full py-3 px-6 rounded-lg font-semibold transition"
       :class="current ? 'bg-white/80 text-primary-800 border-2 border-primary cursor-default' : 'text-white bg-primary hover:bg-primary-600 disabled:opacity-60'">
       {{ current ? 'Plan actual' : (busy ? 'Guardando…' : 'Elegir este plan') }}

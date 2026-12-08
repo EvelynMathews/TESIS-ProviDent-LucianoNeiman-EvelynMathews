@@ -1,7 +1,7 @@
 /**
  * Planes para vendedores. Los usan la home, Configurar ventas, Mi perfil y /planes.
  * El id coincide con user_sellers.plan en la base.
- * Profesional y Premium todavía no se cobran: se pueden elegir, pero son "próximamente".
+ * Profesional y Premium son "próximamente": se muestran pero todavía no se pueden elegir.
  */
 export const COMMISSION_PERCENT = 5
 
@@ -56,6 +56,11 @@ export const PLANS = [
 ]
 
 export const DEFAULT_PLAN = 'BASIC'
+
+/** Planes que hoy se pueden elegir. */
+export function isAvailablePlan(id) {
+  return PLANS.some(p => p.id === id && !p.comingSoon)
+}
 
 export function planById(id) {
   return PLANS.find(p => p.id === id) || PLANS[0]

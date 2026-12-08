@@ -9,7 +9,7 @@
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod, shippingSummary } from '../services/shipping'
 import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo, getMySellerPlan, setMySellerPlan } from '../services/sellers'
-import { PLANS, DEFAULT_PLAN, planById } from '../config/plans'
+import { DEFAULT_PLAN, planById, isAvailablePlan } from '../config/plans'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import ShippingMethodModal from '../components/ShippingMethodModal.vue'
 import ShippingIcon from '../components/ShippingIcon.vue'
@@ -172,7 +172,7 @@ export default {
   },
   async mounted() {
     const fromQuery = this.$route.query.plan
-    if (PLANS.some(p => p.id === fromQuery)) this.selectedPlan = fromQuery
+    if (isAvailablePlan(fromQuery)) this.selectedPlan = fromQuery
     this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userPhone = user.phone || '' })
     await this.refreshStatus()
     if (this.isSeller && this.hasPayment) {

@@ -1,8 +1,8 @@
 <script>
 /**
  * Planes para vendedores (/planes). Un vendedor puede cambiar su plan desde acá;
- * quien todavía no vende elige uno y sigue a Configurar ventas.
- * Profesional y Premium todavía no se cobran.
+ * quien todavía no vende sigue a Configurar ventas.
+ * Profesional y Premium son "próximamente": se muestran pero no se pueden elegir.
  */
 import { PLANS, COMMISSION_PERCENT, planById } from '../config/plans'
 import { isCurrentUserSeller, getMySellerPlan, setMySellerPlan } from '../services/sellers'
@@ -88,7 +88,7 @@ export default {
       <div class="text-center mb-10">
         <h1 class="font-heading text-3xl sm:text-4xl font-bold text-gray-800 mb-3">Planes para vendedores</h1>
         <p class="text-lg text-gray-600 m-0">En todos los casos ProviDent cobra una comisión del {{ commission }}% por venta. El envío va entero para vos.</p>
-        <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto: mientras tanto podés elegirlos sin costo.</p>
+        <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto.</p>
         <p v-if="isSeller && currentName" class="inline-block mt-4 mb-0 px-4 py-2 rounded-full bg-primary-50 text-primary-800 text-sm font-semibold">
           Tu plan actual: {{ currentName }}
         </p>

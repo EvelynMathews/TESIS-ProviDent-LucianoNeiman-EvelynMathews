@@ -1,5 +1,6 @@
 <script>
-/** Elección compacta de plan (radio) para Configurar ventas. `v-model` es el id del plan. */
+/** Elección compacta de plan (radio) para Configurar ventas. `v-model` es el id del plan.
+ * Los planes "próximamente" se muestran deshabilitados. */
 import { PLANS } from '../config/plans'
 
 export default {
@@ -29,8 +30,8 @@ export default {
   <fieldset>
     <legend class="text-sm font-semibold text-gray-800 mb-2">Elegí tu plan</legend>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <label v-for="plan in plans" :key="plan.id" class="plan-option" :class="{ 'opacity-85 hover:opacity-100': plan.comingSoon && selected !== plan.id }">
-        <input type="radio" name="seller-plan" :value="plan.id" v-model="selected" class="sr-only peer" />
+      <label v-for="plan in plans" :key="plan.id" class="plan-option" :class="{ 'is-soon': plan.comingSoon }">
+        <input type="radio" name="seller-plan" :value="plan.id" v-model="selected" :disabled="plan.comingSoon" class="sr-only peer" />
         <span class="plan-card" :class="plan.cardClass">
           <span class="flex items-start justify-between gap-2">
             <span>
@@ -39,7 +40,7 @@ export default {
             </span>
             <span class="radio-dot" aria-hidden="true"></span>
           </span>
-          <span v-if="plan.comingSoon" class="mt-2 inline-block self-start px-2 py-0.5 text-[0.7rem] font-semibold rounded-full bg-white/80 text-gray-800 border border-white">Próximamente · sin costo por ahora</span>
+          <span v-if="plan.comingSoon" class="mt-2 inline-block self-start px-2 py-0.5 text-[0.7rem] font-semibold rounded-full bg-white/80 text-gray-800 border border-white">Próximamente</span>
           <span class="mt-2 block text-sm text-gray-700">{{ summary(plan) }}</span>
         </span>
       </label>
@@ -66,6 +67,19 @@ export default {
 
 .plan-option:hover .plan-card {
   border-color: #8FBBE3;
+}
+
+.plan-option.is-soon {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.plan-option.is-soon:hover .plan-card {
+  border-color: #E5E7EB;
+}
+
+.plan-option.is-soon .radio-dot {
+  visibility: hidden;
 }
 
 .peer:checked + .plan-card {

@@ -20,7 +20,7 @@ export default {
         actionTo: this.loggedIn
           ? '/planes'
           : { path: '/register', query: { redirect: `/seller-setup?plan=${id}` } },
-        actionLabel: plan.comingSoon ? 'Elegir este plan' : 'Empezar gratis'
+        actionLabel: 'Empezar gratis'
       }))
     }
   }
@@ -35,7 +35,7 @@ export default {
       <div class="text-center mb-12">
         <h2 class="font-heading text-3xl font-bold text-gray-800 mb-3">Planes para vendedores</h2>
         <p class="text-lg text-gray-600 m-0">Empezá con el plan Básico: ProviDent cobra solo una comisión del {{ commission }}% por venta.</p>
-        <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto. Mientras tanto podés elegirlos sin costo.</p>
+        <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
