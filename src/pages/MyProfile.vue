@@ -1,47 +1,32 @@
 <script>
 /**
  * Propósito: Vista del perfil personal del usuario logueado.
- * Función: Centro de control del usuario: datos personales, contraseña, domicilios, compras,
+ * Función: Centro de control del usuario: datos personales, domicilios, compras,
  * estado de vendedor (cobros y publicaciones) y acciones de cuenta.
- * Cómo funciona: `loadProfile` carga en paralelo el perfil (`getUserProfileById`: nombre, avatar, bio y ubicación), el rol de vendedor,
- * la cuenta de cobro, los domicilios y los pedidos reales del usuario. Todo lo que se muestra viene de
- * Supabase; cuando no hay datos se muestra un estado vacío con la acción siguiente.
- * "Dejar de vender" quita el rol de vendedor y pausa sus publicaciones (la base lo impide si hay ventas en curso).
- * "Eliminar cuenta" deriva al email de soporte: el alta/baja se hace a mano desde el panel de administración, no desde el cliente.
+ * Cómo funciona: `loadProfile` carga en paralelo el perfil, el rol de vendedor, la cuenta de cobro,
+ * los pedidos y las provincias. Cada sección vive en components/profile/.
  */
-import { logout } from '../services/auth'
-import { SUPPORT } from '../config/support'
-import { isCurrentUserSeller, hasPaymentAccount, revokeSellerSelf } from '../services/sellers'
-import { clearCatalogCache } from '../services/cache'
-import { expireProductCheckouts } from '../services/checkout'
+import { isCurrentUserSeller, hasPaymentAccount } from '../services/sellers'
 import { supabase } from '../services/supabase'
 import { listMyProducts, listProvinces } from '../services/products'
 import { getUserProfileById } from '../services/user-profiles'
-import { listMyAddresses, deleteAddress, setPrimaryAddress, listMyOrders } from '../services/addresses'
+import { listMyOrders } from '../services/addresses'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
-import ConfirmModal from '../components/ConfirmModal.vue'
-import AddressForm from '../components/AddressForm.vue'
-import { formatPrice, formatDate, rentalPrice } from '../services/format'
-
-const EMPTY_ADDRESS = { id: null, recipient_name: '', street: '', city: '', province_id: '', postal_code: '', is_primary: false }
-
-// Estados reales del enum order_status de la base
-const ORDER_STATUS = {
-    CREATED: { label: 'Pendiente de pago', cls: 'bg-amber-100 text-amber-900' },
-    PAID: { label: 'Pagado', cls: 'bg-primary-50 text-primary-800' },
-    FULFILLING: { label: 'En preparación', cls: 'bg-primary-50 text-primary-800' },
-    SHIPPED: { label: 'Enviado', cls: 'bg-primary-50 text-primary-800' },
-    DELIVERED: { label: 'Entregado', cls: 'bg-secondary-50 text-secondary-800' },
-    COMPLETED: { label: 'Completado', cls: 'bg-secondary-50 text-secondary-800' },
-    CANCELED: { label: 'Cancelado', cls: 'bg-gray-100 text-gray-700' },
-}
+import OrganicShapes from '../components/home/OrganicShapes.vue'
+import ProfileAddresses from '../components/profile/ProfileAddresses.vue'
+import ProfileOrders from '../components/profile/ProfileOrders.vue'
+import ProfileSellerCard from '../components/profile/ProfileSellerCard.vue'
+import ProfileAccount from '../components/profile/ProfileAccount.vue'
 
 export default {
     name: 'MyProfile',
     components: {
+        OrganicShapes,
         LoadingSpinner,
-        ConfirmModal,
-        AddressForm
+        ProfileAddresses,
+        ProfileOrders,
+        ProfileSellerCard,
+        ProfileAccount
     },
     data() {
         return {
@@ -49,38 +34,25 @@ export default {
             isSeller: false,
             hasPayment: false,
             myProducts: [],
-            addresses: [],
-            addressesError: '',
             provinces: [],
             orders: [],
             loading: true,
             loadError: '',
-            showDeleteAccount: false,
-            confirmQuit: false,
-            quitting: false,
-            sellerNotice: '',
-            sellerNoticeError: false,
-            addressToDelete: null,
-            showAddressEdit: false,
-            editingAddress: { ...EMPTY_ADDRESS },
-            addressNotice: '',
         }
     },
     computed: {
         initials() {
             const p = this.userProfile
             return ((p?.name?.[0] || '') + (p?.lastName?.[0] || '')).toUpperCase() || '?'
+        },
+        fullName() {
+            return `${this.userProfile?.name || ''} ${this.userProfile?.lastName || ''}`.trim()
         }
     },
     methods: {
-        formatPrice,
-        formatDate,
-        async handleLogout() {
-            await logout()
-            this.$router.push('/')
-        },
-        async loadProfile() {
-            this.loading = true
+        // silent: recarga sin spinner, para no perder los avisos de las secciones
+        async loadProfile({ silent = false } = {}) {
+            if (!silent) this.loading = true
             this.loadError = ''
             try {
                 const { data: me } = await supabase.auth.getUser()
@@ -111,8 +83,6 @@ export default {
                 this.orders = orders
                 this.provinces = provinces
 
-                await this.loadAddresses()
-
                 if (this.isSeller) {
                     try { this.myProducts = (await listMyProducts()).slice(0, 4) } catch { this.myProducts = [] }
                 } else {
@@ -124,110 +94,17 @@ export default {
             } finally {
                 this.loading = false
             }
-        },
-        async loadAddresses() {
-            this.addressesError = ''
-            try {
-                this.addresses = await listMyAddresses()
-            } catch (e) {
-                this.addresses = []
-                this.addressesError = 'No pudimos cargar tus domicilios.'
-            }
-        },
-        orderStatus(status) {
-            return ORDER_STATUS[status] || { label: status, cls: 'bg-gray-100 text-gray-700' }
-        },
-        productPrice(p) {
-            if (p.product_type === 'PROSTHESIS') return 'Precio según trabajo'
-            if (p.product_type === 'RENTAL') return `$${this.formatPrice(rentalPrice(p).amount)}/${rentalPrice(p).unit}`
-            return `$${this.formatPrice(p.price)}`
-        },
-        async quitSelling() {
-            this.quitting = true
-            try {
-                await revokeSellerSelf()
-                expireProductCheckouts()
-                clearCatalogCache()
-                window.dispatchEvent(new Event('seller:changed'))
-                this.sellerNotice = 'Ya no sos vendedor. Tus publicaciones quedaron pausadas y podés volver cuando quieras.'
-                this.sellerNoticeError = false
-                await this.loadProfile()
-            } catch (error) {
-                this.sellerNotice = error.message
-                this.sellerNoticeError = true
-            } finally {
-                this.quitting = false
-                this.confirmQuit = false
-            }
-        },
-        openDeleteSupport() {
-            window.location.href = `mailto:${SUPPORT.email}?subject=${encodeURIComponent('Baja de mi cuenta en ProviDent')}&body=${encodeURIComponent('Hola, quiero dar de baja mi cuenta. Mi email es: ')}`
-            this.showDeleteAccount = false
-        },
-        supportEmailText() {
-            return SUPPORT.email
-        },
-        // --- Domicilios ---
-        openAddressForm(address = null) {
-            this.editingAddress = address
-                ? { ...EMPTY_ADDRESS, ...address }
-                : { ...EMPTY_ADDRESS, is_primary: this.addresses.length === 0, recipient_name: `${this.userProfile?.name || ''} ${this.userProfile?.lastName || ''}`.trim() }
-            this.showAddressEdit = true
-            this._lastFocus = document.activeElement
-        },
-        closeAddressForm() {
-            this.showAddressEdit = false
-            this.$nextTick(() => this._lastFocus?.focus?.())
-        },
-        async onAddressSaved() {
-            const isEdit = !!this.editingAddress.id
-            await this.loadAddresses()
-            this.addressNotice = isEdit ? 'Domicilio actualizado.' : 'Domicilio agregado.'
-            this.closeAddressForm()
-        },
-        async removeAddress() {
-            const address = this.addressToDelete
-            this.addressToDelete = null
-            try {
-                await deleteAddress(address.id)
-                await this.loadAddresses()
-                this.addressNotice = 'Domicilio eliminado.'
-            } catch (e) {
-                // Un domicilio usado en un pedido no se puede borrar (restricción de la base)
-                this.addressNotice = 'No se puede eliminar un domicilio que ya se usó en un pedido.'
-            }
-        },
-        async makePrimary(address) {
-            try {
-                await setPrimaryAddress(address.id)
-                await this.loadAddresses()
-                this.addressNotice = 'Domicilio principal actualizado.'
-            } catch {
-                this.addressNotice = 'No pudimos cambiar el domicilio principal.'
-            }
-        },
-        onKeydown(e) {
-            if (e.key === 'Escape' && this.showAddressEdit) this.closeAddressForm()
         }
     },
     mounted() {
-        document.addEventListener('keydown', this.onKeydown)
         this.loadProfile()
-    },
-    beforeUnmount() {
-        document.removeEventListener('keydown', this.onKeydown)
     }
 }
 </script>
 
 <template>
     <section class="min-h-screen pb-16 relative overflow-hidden bg-surface">
-        <div class="organic-shape organic-shape-1"></div>
-        <div class="organic-shape organic-shape-2"></div>
-        <div class="organic-shape organic-shape-3"></div>
-        <div class="organic-shape organic-shape-4"></div>
-        <div class="organic-shape organic-shape-5"></div>
-        <div class="organic-shape organic-shape-6"></div>
+        <OrganicShapes variant="profile" :count="6" />
         <div class="organic-shape-footer organic-shape-footer-1"></div>
         <div class="organic-shape-footer organic-shape-footer-2"></div>
 
@@ -236,7 +113,7 @@ export default {
 
             <div v-else-if="loadError" class="bg-white rounded-xl border border-red-200 p-8 text-center" role="alert">
                 <p class="text-red-800 font-semibold mb-4">{{ loadError }}</p>
-                <button type="button" @click="loadProfile" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
+                <button type="button" @click="loadProfile()" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
             </div>
 
             <div v-else-if="userProfile" class="space-y-6">
@@ -319,253 +196,16 @@ export default {
                         </div>
                     </div>
 
-                    <!-- Domicilios -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-6">
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Domicilios</h2>
-                            <button v-if="addresses.length" type="button" @click="openAddressForm()"
-                                class="h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition">
-                                Agregar
-                            </button>
-                        </div>
-
-                        <p v-if="addressNotice" class="mb-3 text-sm text-secondary-800 bg-secondary-50 rounded-lg px-3 py-2" role="status">{{ addressNotice }}</p>
-                        <p v-if="addressesError" class="mb-3 text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2" role="alert">{{ addressesError }}</p>
-
-                        <ul v-if="addresses.length" class="space-y-3">
-                            <li v-for="a in addresses" :key="a.id" class="p-4 rounded-xl border" :class="a.is_primary ? 'border-primary-200 bg-primary-50/50' : 'border-gray-200'">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <p v-if="a.is_primary" class="text-xs font-semibold text-primary-800 mb-1">Principal</p>
-                                        <p class="font-semibold text-gray-800 m-0 break-words">{{ a.street }}</p>
-                                        <p class="text-sm text-gray-600 m-0">{{ a.city }}{{ a.province_name ? `, ${a.province_name}` : '' }}{{ a.postal_code ? ` · CP ${a.postal_code}` : '' }}</p>
-                                        <p v-if="a.recipient_name" class="text-sm text-gray-600 m-0">Recibe: {{ a.recipient_name }}</p>
-                                    </div>
-                                </div>
-                                <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm font-semibold">
-                                    <button type="button" @click="openAddressForm(a)" class="text-primary-700 hover:underline">Editar</button>
-                                    <button v-if="!a.is_primary" type="button" @click="makePrimary(a)" class="text-primary-700 hover:underline">Usar como principal</button>
-                                    <button type="button" @click="addressToDelete = a" class="text-red-700 hover:underline">Eliminar</button>
-                                </div>
-                            </li>
-                        </ul>
-
-                        <div v-else-if="!addressesError" class="text-center py-6">
-                            <p class="text-gray-600 mb-4">Todavía no cargaste ningún domicilio. Lo vas a necesitar para recibir tus pedidos.</p>
-                            <button type="button" @click="openAddressForm()"
-                                class="h-11 px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                                Agregar domicilio
-                            </button>
-                        </div>
-                    </div>
+                    <ProfileAddresses :provinces="provinces" :default-recipient="fullName" />
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Compras -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-6">
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Mis compras</h2>
-                            <RouterLink v-if="orders.length" to="/mis-compras" class="text-sm font-semibold text-primary-700 hover:underline">Ver todas</RouterLink>
-                        </div>
-                        <ul v-if="orders.length" class="space-y-3">
-                            <li v-for="order in orders" :key="order.id" class="p-4 border border-gray-200 rounded-xl flex items-start justify-between gap-3">
-                                <div>
-                                    <RouterLink v-if="order.status !== 'CREATED'" :to="`/mis-compras/${order.id}`" class="font-semibold text-gray-800 hover:underline">Pedido del {{ formatDate(order.created_at) }}</RouterLink>
-                                    <p v-else class="font-semibold text-gray-800 m-0">Pedido del {{ formatDate(order.created_at) }}</p>
-                                    <p class="text-sm text-gray-600 m-0">{{ order.items_count }} {{ order.items_count === 1 ? 'artículo' : 'artículos' }} · <span class="tabular-nums">${{ formatPrice(order.total_amount) }}</span></p>
-                                </div>
-                                <div class="flex flex-col items-end gap-2">
-                                    <span class="px-2 py-1 text-xs font-semibold rounded-full whitespace-nowrap" :class="orderStatus(order.status).cls">
-                                        {{ orderStatus(order.status).label }}
-                                    </span>
-                                    <RouterLink v-if="order.status === 'CREATED'" :to="{ path: '/pago/resultado', query: { orden: order.id } }"
-                                        class="text-sm font-semibold text-primary-700 hover:underline whitespace-nowrap">
-                                        Ver estado del pago
-                                    </RouterLink>
-                                </div>
-                            </li>
-                        </ul>
-                        <div v-else class="text-center py-6">
-                            <p class="text-gray-600 mb-4">Todavía no hiciste compras. Cuando pagues un pedido lo vas a ver acá.</p>
-                            <RouterLink to="/productos" class="inline-flex h-11 items-center px-5 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition">
-                                Ver catálogo
-                            </RouterLink>
-                        </div>
-                    </div>
-
-                    <!-- Vendedor -->
-                    <div v-if="isSeller" class="bg-white rounded-2xl border border-gray-200 p-6">
-                        <div class="flex items-center justify-between gap-3 mb-4">
-                            <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Mis publicaciones</h2>
-                            <RouterLink to="/mis-productos" class="text-sm font-semibold text-primary-700 hover:underline">Ver todas</RouterLink>
-                        </div>
-
-                        <p class="text-sm mb-4 px-3 py-2 rounded-lg" :class="hasPayment ? 'bg-secondary-50 text-secondary-800' : 'bg-amber-50 text-amber-900'">
-                            <template v-if="hasPayment">Cuenta de cobro conectada.</template>
-                            <template v-else>Falta conectar tu cuenta de cobro. <RouterLink to="/seller-setup" class="font-semibold underline">Conectala ahora</RouterLink></template>
-                        </p>
-
-                        <ul v-if="myProducts.length" class="divide-y divide-gray-100">
-                            <li v-for="p in myProducts" :key="p.id" class="py-3 flex items-center gap-3">
-                                <img :src="p.image || '/placeholder-product.svg'" alt="" class="w-12 h-12 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
-                                <div class="flex-1 min-w-0">
-                                    <RouterLink :to="`/productos/${p.id}`" class="font-semibold text-gray-800 truncate block hover:underline">{{ p.name }}</RouterLink>
-                                    <p class="text-xs text-gray-600 m-0">{{ productPrice(p) }} · <span :class="p.is_active ? 'text-secondary-800' : 'text-gray-600'">{{ p.is_active ? 'Activa' : 'Pausada' }}</span></p>
-                                </div>
-                                <RouterLink :to="`/productos/${p.id}/editar`" class="text-sm font-semibold text-primary-700 hover:underline">Editar</RouterLink>
-                            </li>
-                        </ul>
-                        <div v-else class="text-center py-4">
-                            <p class="text-gray-600 mb-4">Todavía no publicaste nada.</p>
-                            <RouterLink to="/publicar" class="inline-flex h-11 items-center px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                                Crear publicación
-                            </RouterLink>
-                        </div>
-                    </div>
+                    <ProfileOrders :orders="orders" />
+                    <ProfileSellerCard v-if="isSeller" :products="myProducts" :has-payment="hasPayment" />
                 </div>
 
-                <!-- Cuenta -->
-                <div class="bg-white rounded-2xl border border-gray-200 p-6">
-                    <h2 class="font-heading text-xl font-bold text-gray-800 mb-4">Cuenta</h2>
-                    <p v-if="sellerNotice" class="mb-4 px-4 py-3 rounded-lg border text-sm" role="status"
-                        :class="sellerNoticeError ? 'border-red-200 bg-red-50 text-red-800' : 'border-secondary-200 bg-secondary-50 text-secondary-800'">
-                        {{ sellerNotice }}
-                    </p>
-                    <div v-if="isSeller" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-gray-100">
-                        <div>
-                            <p class="m-0 font-semibold text-gray-800">Dejar de vender</p>
-                            <p class="m-0 text-sm text-gray-600">Tu cuenta sigue activa para comprar. Tus publicaciones se pausan y conservás tu historial de ventas.</p>
-                        </div>
-                        <button type="button" @click="confirmQuit = true"
-                            class="h-11 px-5 shrink-0 border border-red-300 text-red-700 font-semibold rounded-lg hover:bg-red-50 transition">
-                            Dejar de vender
-                        </button>
-                    </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <button type="button" @click="handleLogout"
-                            class="h-11 px-5 border-2 border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50 transition">
-                            Cerrar sesión
-                        </button>
-                        <button type="button" @click="showDeleteAccount = true" class="text-sm font-semibold text-red-700 hover:underline self-start sm:self-auto">
-                            Quiero eliminar mi cuenta
-                        </button>
-                    </div>
-                </div>
+                <ProfileAccount :is-seller="isSeller" @seller-changed="loadProfile({ silent: true })" />
             </div>
         </div>
-
-        <!-- Formulario de domicilio -->
-        <div v-if="showAddressEdit" class="fixed inset-0 bg-gray-900/50 flex items-end sm:items-center justify-center z-50 sm:p-4" @click.self="closeAddressForm">
-            <div role="dialog" aria-modal="true" aria-labelledby="address-dialog-title"
-                class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-lg p-6 max-h-[90dvh] overflow-y-auto">
-                <h2 id="address-dialog-title" class="text-xl font-bold text-gray-800 mb-4">{{ editingAddress.id ? 'Editar domicilio' : 'Nuevo domicilio' }}</h2>
-                <AddressForm :address="editingAddress" :provinces="provinces" id-prefix="addr" show-primary
-                    @saved="onAddressSaved" @cancel="closeAddressForm" />
-            </div>
-        </div>
-
-        <ConfirmModal v-if="addressToDelete"
-            title="Eliminar domicilio"
-            message="¿Querés eliminar este domicilio? Esta acción no se puede deshacer."
-            confirm-text="Eliminar"
-            @confirm="removeAddress"
-            @cancel="addressToDelete = null" />
-
-        <ConfirmModal v-if="confirmQuit"
-            title="¿Dejar de vender?"
-            message="Se pausan todas tus publicaciones y ya no vas a poder publicar. Podés volver a activar tu cuenta de vendedor cuando quieras."
-            confirm-text="Dejar de vender"
-            :loading="quitting"
-            @confirm="quitSelling"
-            @cancel="confirmQuit = false" />
-
-        <ConfirmModal v-if="showDeleteAccount"
-            title="Eliminar cuenta"
-            :message="`Para dar de baja tu cuenta escribinos a ${supportEmailText()} y la damos de baja a mano desde el panel de administración. Es más seguro para vos.`"
-            confirm-text="Escribir a soporte"
-            :danger="false"
-            @confirm="openDeleteSupport"
-            @cancel="showDeleteAccount = false" />
     </section>
 </template>
-
-<style scoped>
-.organic-shape {
-    position: absolute;
-    border-radius: 50% 40% 60% 50%;
-    opacity: 0.6;
-    z-index: 0;
-}
-
-.organic-shape-1 {
-    width: 500px;
-    height: 500px;
-    background: #A4C5DF;
-    top: 100px;
-    right: -100px;
-    animation: float 20s ease-in-out infinite;
-}
-
-.organic-shape-2 {
-    width: 700px;
-    height: 700px;
-    background: #D4F4EC;
-    bottom: -200px;
-    left: -150px;
-    border-radius: 60% 50% 40% 60%;
-    animation: float 25s ease-in-out infinite reverse;
-}
-
-.organic-shape-3 {
-    width: 400px;
-    height: 400px;
-    background: #F8E8E2;
-    top: 50%;
-    left: -100px;
-    border-radius: 40% 60% 50% 40%;
-    animation: float 30s ease-in-out infinite;
-}
-
-.organic-shape-4 {
-    width: 350px;
-    height: 350px;
-    background: #E3EEF8;
-    top: 30%;
-    right: 10%;
-    border-radius: 55% 45% 60% 40%;
-    animation: float 22s ease-in-out infinite;
-}
-
-.organic-shape-5 {
-    width: 600px;
-    height: 600px;
-    background: #A4C5DF;
-    bottom: -250px;
-    right: -200px;
-    border-radius: 45% 55% 40% 60%;
-    animation: float 28s ease-in-out infinite reverse;
-}
-
-.organic-shape-6 {
-    width: 300px;
-    height: 300px;
-    background: #D4F4EC;
-    top: 70%;
-    right: -80px;
-    border-radius: 50% 50% 45% 55%;
-    animation: float 35s ease-in-out infinite;
-}
-
-@keyframes float {
-    0%, 100% {
-        transform: translate(0, 0) rotate(0deg);
-    }
-    33% {
-        transform: translate(30px, -30px) rotate(5deg);
-    }
-    66% {
-        transform: translate(-20px, 20px) rotate(-5deg);
-    }
-}
-
-</style>

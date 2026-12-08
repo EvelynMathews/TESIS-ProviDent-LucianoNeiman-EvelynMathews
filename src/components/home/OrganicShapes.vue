@@ -96,6 +96,72 @@ export default {
   }
 }
 
+.organic-shape-profile {
+  position: absolute;
+  border-radius: 50% 40% 60% 50%;
+  opacity: 0.6;
+  z-index: 0;
+}
+
+.organic-shape-profile-1 {
+  width: 500px;
+  height: 500px;
+  background: #A4C5DF;
+  top: 100px;
+  right: -100px;
+  animation: float 20s ease-in-out infinite;
+}
+
+.organic-shape-profile-2 {
+  width: 700px;
+  height: 700px;
+  background: #D4F4EC;
+  bottom: -200px;
+  left: -150px;
+  border-radius: 60% 50% 40% 60%;
+  animation: float 25s ease-in-out infinite reverse;
+}
+
+.organic-shape-profile-3 {
+  width: 400px;
+  height: 400px;
+  background: #F8E8E2;
+  top: 50%;
+  left: -100px;
+  border-radius: 40% 60% 50% 40%;
+  animation: float 30s ease-in-out infinite;
+}
+
+.organic-shape-profile-4 {
+  width: 350px;
+  height: 350px;
+  background: #E3EEF8;
+  top: 30%;
+  right: 10%;
+  border-radius: 55% 45% 60% 40%;
+  animation: float 22s ease-in-out infinite;
+}
+
+.organic-shape-profile-5 {
+  width: 600px;
+  height: 600px;
+  background: #A4C5DF;
+  bottom: -250px;
+  right: -200px;
+  border-radius: 45% 55% 40% 60%;
+  animation: float 28s ease-in-out infinite reverse;
+}
+
+.organic-shape-profile-6 {
+  width: 300px;
+  height: 300px;
+  background: #D4F4EC;
+  top: 70%;
+  right: -80px;
+  border-radius: 50% 50% 45% 55%;
+  animation: float 35s ease-in-out infinite;
+}
+
 .organic-shape-category {
   position: absolute;
   border-radius: 50% 40% 60% 50%;

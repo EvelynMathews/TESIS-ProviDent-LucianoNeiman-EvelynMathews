@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { clearCache } from './cache'
 import { uploadNewProductImage } from './product-images'
 import { priceRowsFromMatrix } from './prosthesis-pricing'
+import { supplyUnitLabel } from '../components/product-forms/listing-form'
 
 async function currentUserId() {
   const { data: me, error: uerr } = await supabase.auth.getUser()
@@ -140,4 +141,48 @@ export async function createRentalProduct({ name, description, stock_qty, priceD
   clearCache('services:active')
   clearCache('products:active')
   return prod.id
+}
+
+/** Crea la publicación con los datos del formulario de Publicar según su tipo. */
+export function createListing(type, f) {
+  if (type === 'supply') {
+    return createSupplyProduct({
+      name: f.name,
+      description: f.description,
+      unit_price: Number(f.price) || 0,
+      unit_label: supplyUnitLabel(f) || 'unidad',
+      stock_qty: Number(f.stock),
+      sku: f.sku || null,
+      imageFile: f.imageFile,
+      shipping_method_id: f.shippingMethodId,
+    })
+  }
+  if (type === 'prosthesis') {
+    return createProsthesisProduct({
+      name: f.name,
+      description: f.description,
+      imageFile: f.imageFile,
+      pricingMatrix: f.pricingMatrix,
+      materialId: f.material || null,
+      deliveryTime: f.deliveryTime || null,
+    })
+  }
+  if (type === 'plaster') {
+    return createPlasterServiceProduct({
+      name: f.name,
+      description: f.description,
+      base_price: Number(f.basePrice) || 0,
+      deliveryTime: f.deliveryTime || null,
+      imageFile: f.imageFile,
+    })
+  }
+  return createRentalProduct({
+    name: f.name,
+    description: f.description,
+    stock_qty: Number(f.stock),
+    priceDay: Number(f.priceDay) || null,
+    priceWeek: Number(f.priceWeek) || null,
+    priceMonth: Number(f.priceMonth) || null,
+    imageFile: f.imageFile,
+  })
 }
