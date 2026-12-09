@@ -21,9 +21,18 @@ export default {
   computed: {
     showMissing() {
       return this.required && !this.preview
+    },
+    dropClass() {
+      return { 'image-drop-missing': this.showMissing }
+    },
+    instructions() {
+      return this.preview ? 'Hacé clic o arrastrá otra imagen para cambiarla' : 'Hacé clic para subir o arrastrá la imagen aquí'
     }
   },
   methods: {
+    remove() {
+      this.$emit('remove')
+    },
     pick(files) {
       const file = files?.[0]
       if (!file) return
@@ -47,15 +56,13 @@ export default {
 
 <template>
   <div>
-    <div @dragover.prevent @drop.prevent="onDrop"
-      class="border-2 border-dashed rounded-lg p-6 text-center transition-colors hover:bg-gray-50"
-      :class="showMissing ? 'border-red-400' : 'border-gray-300'">
+    <div class="image-drop" :class="dropClass" @dragover.prevent @drop.prevent="onDrop">
       <input :id="inputId" type="file" accept="image/*" class="hidden" @change="onChange" />
       <label :for="inputId" class="cursor-pointer">
         <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span class="block text-sm text-gray-600">{{ preview ? 'Hacé clic o arrastrá otra imagen para cambiarla' : 'Hacé clic para subir o arrastrá la imagen aquí' }}</span>
+        <span class="block text-sm text-gray-600">{{ instructions }}</span>
         <span class="block text-xs text-gray-500 mt-1">{{ hint }}</span>
         <span v-if="showMissing" class="block text-xs text-red-600 mt-2">Subí al menos una imagen</span>
       </label>
@@ -63,8 +70,7 @@ export default {
     <div v-if="preview" class="grid grid-cols-3 gap-4 mt-4">
       <div class="relative">
         <img :src="preview" alt="Imagen de la publicación" class="w-full h-32 object-cover rounded-lg" />
-        <button v-if="removable" type="button" aria-label="Quitar imagen" @click="$emit('remove')"
-          class="absolute top-2 right-2 bg-gray-900/80 text-white rounded-full w-9 h-9 flex items-center justify-center hover:bg-red-700">
+        <button v-if="removable" type="button" class="image-remove" aria-label="Quitar imagen" @click="remove">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2.5" d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>

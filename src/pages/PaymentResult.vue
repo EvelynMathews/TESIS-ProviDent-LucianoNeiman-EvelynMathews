@@ -55,6 +55,20 @@ export default {
         }
     },
     computed: {
+        iconClass() {
+            if (this.state === 'approved') return 'status-icon-ok'
+            if (['rejected', 'error', 'canceled', 'refund'].includes(this.state)) return 'status-icon-bad'
+            return 'status-icon-info'
+        },
+        isWaiting() {
+            return ['pending', 'unpaid'].includes(this.state)
+        },
+        orderPath() {
+            return `/mis-compras/${this.orderId}`
+        },
+        errorText() {
+            return this.errorMessage || 'Hubo un problema de conexión.'
+        },
         shortOrder() {
             return this.orderId ? this.orderId.slice(0, 8).toUpperCase() : ''
         },
@@ -91,6 +105,9 @@ export default {
         }
     },
     methods: {
+        is(state) {
+            return this.state === state
+        },
         async check() {
             try {
                 const paymentId = this.$route.query.payment_id || this.$route.query.collection_id || null
@@ -180,29 +197,24 @@ export default {
 </script>
 
 <template>
-    <section class="min-h-[calc(100vh-4rem)] bg-gray-50 py-12 px-4 flex items-start sm:items-center justify-center">
+    <section class="auth-page items-start sm:items-center">
         <div class="w-full max-w-lg">
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-[0_12px_32px_-16px_rgba(18,45,70,0.25)] p-6 sm:p-8 text-center"
-                role="status" aria-live="polite" :aria-busy="state === 'checking'">
+            <div class="auth-card text-center"
+                role="status" aria-live="polite" :aria-busy="is('checking')">
 
                 <!-- Ícono de estado -->
-                <div class="w-16 h-16 mx-auto mb-5 rounded-full flex items-center justify-center" aria-hidden="true"
-                    :class="{
-                        'bg-primary-50 text-primary': ['checking', 'pending', 'unpaid', 'not-found'].includes(state),
-                        'bg-secondary-50 text-secondary-700': state === 'approved',
-                        'bg-red-50 text-red-700': ['rejected', 'error', 'canceled', 'refund'].includes(state),
-                    }">
-                    <svg v-if="state === 'checking'" class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
+                <div class="auth-icon" :class="iconClass" aria-hidden="true">
+                    <svg v-if="is('checking')" class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                     </svg>
-                    <svg v-else-if="state === 'approved'" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg v-else-if="is('approved')" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                     </svg>
-                    <svg v-else-if="['pending', 'unpaid'].includes(state)" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg v-else-if="isWaiting" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <svg v-else-if="state === 'not-found'" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg v-else-if="is('not-found')" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                     <svg v-else class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -213,10 +225,10 @@ export default {
                 <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-2">{{ heading }}</h1>
 
                 <!-- Verificando -->
-                <p v-if="state === 'checking'" class="text-gray-600 m-0">Consultamos a Mercado Pago. No cierres esta página.</p>
+                <p v-if="is('checking')" class="text-gray-600 m-0">Consultamos a Mercado Pago. No cierres esta página.</p>
 
                 <!-- Aprobado -->
-                <template v-else-if="state === 'approved'">
+                <template v-else-if="is('approved')">
                     <p class="text-gray-600 mb-6">{{ approvedNote }}</p>
                     <dl class="text-left bg-gray-50 rounded-xl p-4 mb-6 space-y-2 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Pedido</dt><dd class="m-0 font-semibold text-gray-800 tabular-nums">#{{ shortOrder }}</dd></div>
@@ -224,110 +236,78 @@ export default {
                         <div class="flex justify-between gap-3"><dt class="text-gray-600">Envío</dt><dd class="m-0 text-gray-800 tabular-nums">{{ shippingLabel }}</dd></div>
                     </dl>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <RouterLink :to="`/mis-compras/${orderId}`" class="btn-primary">Ver detalle de la compra</RouterLink>
-                        <RouterLink to="/productos" class="btn-secondary">Seguir comprando</RouterLink>
+                        <RouterLink :to="orderPath" class="button button-lg button-primary">Ver detalle de la compra</RouterLink>
+                        <RouterLink to="/productos" class="button button-lg button-outline">Seguir comprando</RouterLink>
                     </div>
                 </template>
 
                 <!-- Pendiente (Mercado Pago está procesando) -->
-                <template v-else-if="state === 'pending'">
+                <template v-else-if="is('pending')">
                     <p class="text-gray-600 mb-2">{{ pendingReason }}</p>
                     <p class="text-sm text-gray-600 mb-6">Pedido #{{ shortOrder }} · {{ totalLabel }}. Podés cerrar esta página: el estado se actualiza solo en <RouterLink to="/mis-compras" class="font-semibold text-primary-700 underline">Mis compras</RouterLink>.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <button type="button" @click="retryCheck" class="btn-primary">Volver a consultar</button>
-                        <RouterLink to="/productos" class="btn-secondary">Seguir comprando</RouterLink>
+                        <button type="button" @click="retryCheck" class="button button-lg button-primary">Volver a consultar</button>
+                        <RouterLink to="/productos" class="button button-lg button-outline">Seguir comprando</RouterLink>
                     </div>
                 </template>
 
                 <!-- Sin pagar todavía -->
-                <template v-else-if="state === 'unpaid'">
+                <template v-else-if="is('unpaid')">
                     <p class="text-gray-600 mb-6">El pedido #{{ shortOrder }} ({{ totalLabel }}) está reservado, pero Mercado Pago todavía no registró ningún pago.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <a v-if="resumeUrl" :href="resumeUrl" class="btn-primary">Continuar el pago</a>
-                        <RouterLink v-else to="/checkout" class="btn-primary">Ir a pagar</RouterLink>
-                        <button type="button" @click="retryCheck" class="btn-secondary">Ya pagué, volver a consultar</button>
+                        <a v-if="resumeUrl" :href="resumeUrl" class="button button-lg button-primary">Continuar el pago</a>
+                        <RouterLink v-else to="/checkout" class="button button-lg button-primary">Ir a pagar</RouterLink>
+                        <button type="button" @click="retryCheck" class="button button-lg button-outline">Ya pagué, volver a consultar</button>
                     </div>
                 </template>
 
                 <!-- Rechazado -->
-                <template v-else-if="state === 'rejected'">
+                <template v-else-if="is('rejected')">
                     <p class="text-gray-600 mb-2">{{ rejectionReason }}</p>
                     <p class="text-sm text-gray-600 mb-6">No se hizo ningún cobro. Tu carrito sigue guardado: podés intentar con otro medio de pago.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <RouterLink to="/checkout" class="btn-primary">Intentar de nuevo</RouterLink>
-                        <RouterLink to="/carrito" class="btn-secondary">Ver carrito</RouterLink>
+                        <RouterLink to="/checkout" class="button button-lg button-primary">Intentar de nuevo</RouterLink>
+                        <RouterLink to="/carrito" class="button button-lg button-outline">Ver carrito</RouterLink>
                     </div>
                 </template>
 
                 <!-- Pago recibido sin disponibilidad -->
-                <template v-else-if="state === 'refund'">
+                <template v-else-if="is('refund')">
                     <p class="text-gray-600 mb-6">El pedido #{{ shortOrder }} se pagó cuando ya estaba cancelado y algún producto dejó de estar disponible. Te vamos a devolver {{ totalLabel }} al mismo medio de pago.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <RouterLink to="/soporte" class="btn-primary">Ir a Soporte</RouterLink>
-                        <RouterLink to="/productos" class="btn-secondary">Ver catálogo</RouterLink>
+                        <RouterLink to="/soporte" class="button button-lg button-primary">Ir a Soporte</RouterLink>
+                        <RouterLink to="/productos" class="button button-lg button-outline">Ver catálogo</RouterLink>
                     </div>
                 </template>
 
                 <!-- Cancelado -->
-                <template v-else-if="state === 'canceled'">
+                <template v-else-if="is('canceled')">
                     <p v-if="unavailableCancel" class="text-gray-600 mb-6">Un producto de este pedido dejó de estar disponible (el vendedor lo pausó o lo eliminó), así que cancelamos el pago antes de que se cobrara. No se te cobró nada. En tu carrito vas a ver cuál es.</p>
                     <p v-else class="text-gray-600 mb-6">Si pagaste, el dinero se devuelve al mismo medio de pago. Si tenés dudas, escribinos.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <RouterLink to="/soporte" class="btn-primary">Ir a Soporte</RouterLink>
-                        <RouterLink to="/carrito" class="btn-secondary">Ver carrito</RouterLink>
+                        <RouterLink to="/soporte" class="button button-lg button-primary">Ir a Soporte</RouterLink>
+                        <RouterLink to="/carrito" class="button button-lg button-outline">Ver carrito</RouterLink>
                     </div>
                 </template>
 
                 <!-- Sin pedido -->
-                <template v-else-if="state === 'not-found'">
+                <template v-else-if="is('not-found')">
                     <p class="text-gray-600 mb-6">Si acabás de pagar, revisá el estado en Mis compras. Si no, podés empezar desde tu carrito.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <RouterLink to="/mis-compras" class="btn-primary">Ver mis compras</RouterLink>
-                        <RouterLink to="/carrito" class="btn-secondary">Ir al carrito</RouterLink>
+                        <RouterLink to="/mis-compras" class="button button-lg button-primary">Ver mis compras</RouterLink>
+                        <RouterLink to="/carrito" class="button button-lg button-outline">Ir al carrito</RouterLink>
                     </div>
                 </template>
 
                 <!-- Error -->
                 <template v-else>
-                    <p class="text-gray-600 mb-6">{{ errorMessage || 'Hubo un problema de conexión.' }} Si pagaste, no te preocupes: el pago queda registrado y lo vas a ver en Mis compras.</p>
+                    <p class="text-gray-600 mb-6">{{ errorText }} Si pagaste, no te preocupes: el pago queda registrado y lo vas a ver en Mis compras.</p>
                     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <button type="button" @click="retryCheck" class="btn-primary">Reintentar</button>
-                        <RouterLink to="/mis-compras" class="btn-secondary">Ver mis compras</RouterLink>
+                        <button type="button" @click="retryCheck" class="button button-lg button-primary">Reintentar</button>
+                        <RouterLink to="/mis-compras" class="button button-lg button-outline">Ver mis compras</RouterLink>
                     </div>
                 </template>
             </div>
         </div>
     </section>
 </template>
-
-<style scoped>
-.btn-primary,
-.btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 3rem;
-    padding: 0 1.5rem;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    transition: background-color 0.15s;
-}
-
-.btn-primary {
-    background: #2A6FAF;
-    color: #fff;
-}
-
-.btn-primary:hover {
-    background: #22598C;
-}
-
-.btn-secondary {
-    border: 2px solid #2A6FAF;
-    color: #2A6FAF;
-}
-
-.btn-secondary:hover {
-    background: #E3EEF8;
-}
-</style>

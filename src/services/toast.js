@@ -4,7 +4,7 @@
  * sin usar alert() del navegador.
  * Funcionamiento: Igual que `auth.js`, usa el patrón Observer: `showToast` agrega
  * un aviso a la lista y notifica a los suscriptores (el componente `ToastContainer`).
- * Cada aviso se elimina solo después de unos segundos.
+ * Cada aviso se elimina solo después de unos segundos. Puede llevar un enlace (`action`: { label, to }).
  */
 
 let toasts = []
@@ -20,10 +20,10 @@ export function dismissToast(id) {
     notifyAll()
 }
 
-export function showToast(message, type = 'success', duration = 3500) {
+export function showToast(message, type = 'success', duration = 3500, action = null) {
     if (toasts.some(t => t.message === message)) return
     const id = nextId++
-    toasts = [...toasts, { id, message, type }]
+    toasts = [...toasts, { id, message, type, action }]
     notifyAll()
     setTimeout(() => dismissToast(id), duration)
 }

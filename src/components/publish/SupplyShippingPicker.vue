@@ -23,17 +23,29 @@ export default {
   computed: {
     selectedMethod() {
       return this.shippingMethods.find(m => m.id === this.form.shippingMethodId) || null
+    },
+    needsSetup() {
+      return Boolean(this.selectedMethod) && !this.selectedMethod.configured
     }
   },
   watch: {
     selectedMethod: {
       immediate: true,
       handler(method) {
-        this.$emit('configured', !!method?.configured)
+        this.$emit('configured', Boolean(method?.configured))
       }
     }
   },
   methods: {
+    openNew() {
+      this.shippingModal = { method: null }
+    },
+    completeSelected() {
+      this.shippingModal = { method: this.selectedMethod }
+    },
+    closeModal() {
+      this.shippingModal = null
+    },
     async loadShippingMethods(selectId = null) {
       try {
         this.shippingMethods = (await listMyShippingMethods()).filter(m => m.active)
@@ -72,25 +84,21 @@ export default {
         <option :value="null" disabled>Elegí cómo lo vas a enviar</option>
         <option v-for="sm in shippingMethods" :key="sm.id" :value="sm.id">{{ optionLabel(sm) }}</option>
       </select>
-      <p v-else class="flex-1 flex items-center gap-2 m-0 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+      <p v-else class="warning-box flex-1 m-0">
         <ShippingIcon icon="package" class="w-5 h-5" />
         Todavía no tenés métodos de envío activos. Creá uno para poder publicar.
       </p>
-      <button type="button" @click="shippingModal = { method: null }"
-        class="h-12 px-5 whitespace-nowrap font-semibold rounded-lg border-2 border-primary text-primary hover:bg-primary-50 transition">
-        + Nuevo método
-      </button>
+      <button type="button" class="button button-lg button-outline px-5 whitespace-nowrap" @click="openNew">+ Nuevo método</button>
     </div>
-    <div v-if="selectedMethod && !selectedMethod.configured"
-      class="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm flex flex-wrap items-center justify-between gap-2" role="status">
+    <div v-if="needsSetup" class="warning-box mt-3 flex-wrap justify-between" role="status">
       <span>Este método todavía no tiene precio ni provincias.</span>
-      <button type="button" class="font-semibold underline" @click="shippingModal = { method: selectedMethod }">Completarlo ahora</button>
+      <button type="button" class="font-semibold underline" @click="completeSelected">Completarlo ahora</button>
     </div>
     <p v-else-if="selectedMethod" class="field-hint">
-      Podés editar o pausar tus métodos desde <RouterLink to="/seller-setup" class="font-semibold text-primary-700 hover:underline">Configurar ventas</RouterLink>.
+      Podés editar o pausar tus métodos desde <RouterLink to="/seller-setup" class="link">Configurar ventas</RouterLink>.
     </p>
 
     <ShippingMethodModal v-if="shippingModal" :method="shippingModal.method"
-      @saved="onShippingSaved" @close="shippingModal = null" />
+      @saved="onShippingSaved" @close="closeModal" />
   </div>
 </template>

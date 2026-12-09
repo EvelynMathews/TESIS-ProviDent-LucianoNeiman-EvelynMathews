@@ -25,7 +25,18 @@ export default {
             showForgotPassword: false
         }
     },
+    computed: {
+        submitLabel() {
+            return this.loading ? 'Iniciando sesión...' : 'Iniciar sesión'
+        }
+    },
     methods: {
+        openForgot() {
+            this.showForgotPassword = true
+        },
+        closeForgot() {
+            this.showForgotPassword = false
+        },
         async handleLogin() {
             this.error = ''
             this.loading = true
@@ -130,13 +141,13 @@ export default {
                             Recordarme
                         </label>
                     </div>
-                    <button type="button" class="forgot-link" @click="showForgotPassword = true">
+                    <button type="button" class="forgot-link" @click="openForgot">
                         ¿Olvidaste tu contraseña?
                     </button>
                 </div>
 
                 <button type="submit" class="btn-primary" :disabled="loading">
-                    {{ loading ? 'Iniciando sesión...' : 'Iniciar sesión' }}
+                    {{ submitLabel }}
                 </button>
             </form>
 
@@ -147,194 +158,8 @@ export default {
 
         <ForgotPasswordModal v-if="showForgotPassword"
             message="Por seguridad no guardamos tu contraseña. Pedile a otro administrador que te asigne una nueva o escribí a soporte."
-            @close="showForgotPassword = false" />
+            @close="closeForgot" />
     </div>
 </template>
 
-<style scoped>
-.admin-login-page {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #2A6FAF 0%, #29A68C 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem;
-}
-
-.login-card {
-    background: white;
-    border-radius: 1rem;
-    padding: 3rem;
-    max-width: 450px;
-    width: 100%;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.login-header {
-    text-align: center;
-    margin-bottom: 2rem;
-}
-
-.login-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.login-logo-text {
-    font-size: 2rem;
-    font-weight: 700;
-    color: #2A6FAF;
-}
-
-.login-title {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #1F2937;
-    margin-bottom: 0.5rem;
-}
-
-.login-subtitle {
-    color: #6B7280;
-    font-size: 0.875rem;
-}
-
-.login-form {
-    margin-top: 2rem;
-}
-
-.form-group {
-    margin-bottom: 1.5rem;
-}
-
-.form-label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #374151;
-    margin-bottom: 0.5rem;
-}
-
-.form-input {
-    width: 100%;
-    padding: 0.875rem;
-    border: 2px solid #E5E7EB;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    transition: all 0.2s;
-}
-
-.form-input:focus {
-    outline: none;
-    border-color: #2A6FAF;
-    box-shadow: 0 0 0 3px rgba(42, 111, 175, 0.1);
-}
-
-.form-options {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.forgot-link {
-    background: none;
-    border: none;
-    padding: 0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #2A6FAF;
-    cursor: pointer;
-}
-
-.forgot-link:hover {
-    text-decoration: underline;
-}
-
-.form-checkbox-group {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.form-checkbox {
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-}
-
-.form-checkbox-label {
-    font-size: 0.875rem;
-    color: #6B7280;
-    cursor: pointer;
-}
-
-.alert {
-    padding: 0.875rem;
-    border-radius: 0.5rem;
-    margin-bottom: 1.5rem;
-    font-size: 0.875rem;
-}
-
-.alert-error {
-    background: #FEE2E2;
-    color: #991B1B;
-    border: 1px solid #FCA5A5;
-}
-
-.btn-primary {
-    width: 100%;
-    padding: 0.875rem;
-    background: #2A6FAF;
-    color: white;
-    border: none;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-primary:hover:not(:disabled) {
-    background: #1e4d7a;
-}
-
-.btn-primary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.login-footer {
-    margin-top: 2rem;
-    text-align: center;
-    font-size: 0.875rem;
-    color: #6B7280;
-}
-
-.login-footer a {
-    color: #2A6FAF;
-    text-decoration: none;
-    font-weight: 500;
-}
-
-.login-footer a:hover {
-    text-decoration: underline;
-}
-
-@media (max-width: 640px) {
-    .login-card {
-        padding: 2rem;
-    }
-
-    .login-logo-text {
-        font-size: 1.5rem;
-    }
-
-    .login-title {
-        font-size: 1.25rem;
-    }
-}
-</style>
+<style src="./login.css" scoped></style>

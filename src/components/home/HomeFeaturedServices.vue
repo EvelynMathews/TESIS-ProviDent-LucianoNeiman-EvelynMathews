@@ -14,6 +14,11 @@ export default {
       loading: false
     }
   },
+  computed: {
+    servicesLink() {
+      return { path: '/productos', query: { tipo: 'servicios' } }
+    }
+  },
   methods: {
     refresh() {
       clearCatalogCache()
@@ -49,10 +54,7 @@ export default {
           <h2 class="font-heading text-2xl font-bold mb-1 text-secondary-700">Servicios profesionales</h2>
           <p class="text-gray-600">Prótesis, modelado en yeso y alquiler de equipos</p>
         </div>
-        <RouterLink :to="{ path: '/productos', query: { tipo: 'servicios' } }"
-          class="shrink-0 font-semibold text-secondary-700 hover:underline underline-offset-4">
-          Ver todos
-        </RouterLink>
+        <RouterLink :to="servicesLink" class="shrink-0 font-semibold text-secondary-700 hover:underline underline-offset-4">Ver todos</RouterLink>
       </div>
 
       <LoadingSpinner v-if="loading" message="Cargando servicios..." />
@@ -61,12 +63,8 @@ export default {
         Todavía no hay servicios publicados.
       </p>
 
-      <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
-        <ServiceCard
-          v-for="service in services"
-          :key="service.id"
-          :service="service"
-        />
+      <div v-else class="product-grid md:grid-cols-4">
+        <ServiceCard v-for="service in services" :key="service.id" :service="service" />
       </div>
     </div>
   </section>

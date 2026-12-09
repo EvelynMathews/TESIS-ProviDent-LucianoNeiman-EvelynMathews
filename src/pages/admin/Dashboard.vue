@@ -83,14 +83,14 @@
                         <tr v-for="product in recentProducts" :key="product.id">
                             <td class="product-name">{{ product.name }}</td>
                             <td>
-                                <span class="product-type" :class="product.product_type.toLowerCase()">
+                                <span class="product-type" :class="codeClass(product.product_type)">
                                     {{ getProductTypeName(product.product_type) }}
                                 </span>
                             </td>
-                            <td>{{ product.supply_products?.stock_qty ?? '-' }}</td>
+                            <td>{{ stockOf(product) }}</td>
                             <td>
-                                <span class="status-badge" :class="product.is_active ? 'active' : 'inactive'">
-                                    {{ product.is_active ? 'Activo' : 'Inactivo' }}
+                                <span class="status-badge" :class="statusClass(product.is_active)">
+                                    {{ activeLabel(product) }}
                                 </span>
                             </td>
                             <td>{{ formatDateTime(product.created_at) }}</td>

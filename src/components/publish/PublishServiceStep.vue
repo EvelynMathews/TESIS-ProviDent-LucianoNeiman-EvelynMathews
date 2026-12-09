@@ -28,6 +28,12 @@ export default {
     return { options: OPTIONS }
   },
   methods: {
+    select(o) {
+      this.$emit('select', o.value)
+    },
+    back() {
+      this.$emit('back')
+    },
     cardClass(o) {
       return [o.border, { [o.selectedBg]: this.selected === o.value }]
     }
@@ -36,19 +42,16 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-lg shadow-md p-8">
+  <div class="publish-box p-8">
     <div class="text-center mb-8">
       <h2 class="font-heading text-2xl font-bold text-gray-800 mb-2">¿Qué tipo de servicio ofrecés?</h2>
       <p class="text-gray-600">Elegí la categoría que mejor describa tu servicio</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="o in options" :key="o.value"
-        @click="$emit('select', o.value)" @keydown.enter.prevent="$emit('select', o.value)" @keydown.space.prevent="$emit('select', o.value)"
-        role="button" tabindex="0"
-        class="p-6 border-2 rounded-lg transition-all hover:shadow-lg cursor-pointer"
-        :class="cardClass(o)">
-        <div class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center" :class="o.iconBg">
+      <div v-for="o in options" :key="o.value" role="button" tabindex="0" class="publish-option p-6" :class="cardClass(o)"
+        @click="select(o)" @keydown.enter.prevent="select(o)" @keydown.space.prevent="select(o)">
+        <div class="publish-option-icon w-12 h-12 mb-3" :class="o.iconBg">
           <svg class="w-6 h-6" :class="o.iconText" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path :d="o.path" fill-rule="evenodd" clip-rule="evenodd" />
           </svg>
@@ -59,10 +62,7 @@ export default {
     </div>
 
     <div class="mt-6 flex justify-center">
-      <button type="button" @click="$emit('back')"
-        class="px-6 py-2 border-2 font-semibold rounded-lg transition hover:bg-gray-50 text-primary border-primary">
-        Volver
-      </button>
+      <button type="button" class="button button-outline px-6 h-10" @click="back">Volver</button>
     </div>
   </div>
 </template>

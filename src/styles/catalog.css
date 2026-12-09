@@ -1,0 +1,98 @@
+/* Catálogo: tarjetas de productos y servicios. */
+@layer components {
+  .listing-card {
+    @apply relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow duration-200;
+  }
+
+  .listing-card:hover,
+  .listing-card:focus-within {
+    box-shadow: 0 12px 28px -10px rgba(18, 45, 70, 0.28);
+  }
+
+  .listing-card-media {
+    @apply relative aspect-[4/3] flex-shrink-0 overflow-hidden bg-gray-100;
+  }
+
+  .listing-card-image {
+    @apply h-full w-full object-cover transition-transform duration-300;
+  }
+
+  .listing-card:hover .listing-card-image {
+    @apply scale-[1.03];
+  }
+
+  .listing-card-body {
+    @apply flex flex-1 flex-col p-3 sm:p-4;
+  }
+
+  .listing-card-title {
+    @apply m-0 mb-1 font-sans text-sm font-semibold leading-snug text-gray-800 line-clamp-2 sm:text-base;
+  }
+
+  /* El enlace del título cubre toda la tarjeta: más fácil de tocar en celular */
+  .card-link {
+    @apply outline-none;
+  }
+
+  .card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .card-link:focus-visible::after {
+    outline: 2px solid #2A6FAF;
+    outline-offset: -2px;
+    border-radius: 0.75rem;
+  }
+
+  .listing-badge {
+    @apply absolute rounded-md px-2 py-1 text-xs font-semibold;
+  }
+
+  .listing-badge-stock {
+    @apply top-2 left-2 bg-gray-900/85 text-white;
+  }
+
+  .listing-price {
+    @apply text-lg font-bold leading-tight tabular-nums text-gray-900 sm:text-xl;
+  }
+
+  .listing-price-unit {
+    @apply text-sm font-medium text-gray-600;
+  }
+
+  .listing-price-note {
+    @apply mt-0.5 text-xs text-gray-600;
+  }
+
+  /* Botón de la tarjeta (va sobre el enlace extendido) */
+  .listing-cta {
+    @apply relative z-10 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition;
+  }
+
+  .listing-cta-outline {
+    @apply border-2 border-primary text-primary hover:bg-primary-50;
+  }
+
+  .listing-seller-avatar {
+    @apply h-6 w-6 flex-shrink-0 rounded-full object-cover;
+  }
+
+  .listing-seller-initials {
+    @apply flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary-50 text-[10px] font-bold text-primary-700;
+  }
+
+  .listing-cta-primary {
+    @apply bg-primary text-white hover:bg-primary-600 disabled:opacity-70;
+  }
+
+  .listing-cta-off {
+    @apply cursor-not-allowed bg-gray-100 text-gray-500;
+  }
+
+  .listing-seller-link {
+    @apply relative z-10 truncate text-xs text-gray-600 hover:text-primary-700 hover:underline;
+  }
+}

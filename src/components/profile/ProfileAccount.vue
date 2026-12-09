@@ -28,7 +28,24 @@ export default {
       deleteMessage: `Para dar de baja tu cuenta escribinos a ${SUPPORT.email} y la damos de baja a mano desde el panel de administración. Es más seguro para vos.`
     }
   },
+  computed: {
+    noticeClass() {
+      return this.noticeError ? 'msg-error border-red-200' : 'msg-success border-secondary-200'
+    }
+  },
   methods: {
+    askQuit() {
+      this.confirmQuit = true
+    },
+    cancelQuit() {
+      this.confirmQuit = false
+    },
+    askDelete() {
+      this.showDeleteAccount = true
+    },
+    cancelDelete() {
+      this.showDeleteAccount = false
+    },
     async handleLogout() {
       await logout()
       this.$router.push('/')
@@ -60,28 +77,19 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl border border-gray-200 p-6">
-    <h2 class="font-heading text-xl font-bold text-gray-800 mb-4">Cuenta</h2>
-    <p v-if="notice" class="mb-4 px-4 py-3 rounded-lg border text-sm" role="status"
-      :class="noticeError ? 'border-red-200 bg-red-50 text-red-800' : 'border-secondary-200 bg-secondary-50 text-secondary-800'">
-      {{ notice }}
-    </p>
-    <div v-if="isSeller" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-gray-100">
+  <div class="panel p-6">
+    <h2 class="title-section">Cuenta</h2>
+    <p v-if="notice" class="msg border px-4 py-3 mb-4" :class="noticeClass" role="status">{{ notice }}</p>
+    <div v-if="isSeller" class="account-row pb-5 mb-5 border-b border-gray-100">
       <div>
         <p class="m-0 font-semibold text-gray-800">Dejar de vender</p>
         <p class="m-0 text-sm text-gray-600">Tu cuenta sigue activa para comprar. Tus publicaciones se pausan y conservás tu historial de ventas.</p>
       </div>
-      <button type="button" @click="confirmQuit = true"
-        class="h-11 px-5 shrink-0 border border-red-300 text-red-700 font-semibold rounded-lg hover:bg-red-50 transition">
-        Dejar de vender
-      </button>
+      <button type="button" class="button button-danger-outline shrink-0" @click="askQuit">Dejar de vender</button>
     </div>
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <button type="button" @click="handleLogout"
-        class="h-11 px-5 border-2 border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50 transition">
-        Cerrar sesión
-      </button>
-      <button type="button" @click="showDeleteAccount = true" class="text-sm font-semibold text-red-700 hover:underline self-start sm:self-auto">
+    <div class="account-row gap-4">
+      <button type="button" class="button border-2 border-gray-300 text-gray-800 hover:bg-gray-50" @click="handleLogout">Cerrar sesión</button>
+      <button type="button" class="text-sm font-semibold text-red-700 hover:underline self-start sm:self-auto" @click="askDelete">
         Quiero eliminar mi cuenta
       </button>
     </div>
@@ -92,7 +100,7 @@ export default {
       confirm-text="Dejar de vender"
       :loading="quitting"
       @confirm="quitSelling"
-      @cancel="confirmQuit = false" />
+      @cancel="cancelQuit" />
 
     <ConfirmModal v-if="showDeleteAccount"
       title="Eliminar cuenta"
@@ -100,6 +108,6 @@ export default {
       confirm-text="Escribir a soporte"
       :danger="false"
       @confirm="openDeleteSupport"
-      @cancel="showDeleteAccount = false" />
+      @cancel="cancelDelete" />
   </div>
 </template>

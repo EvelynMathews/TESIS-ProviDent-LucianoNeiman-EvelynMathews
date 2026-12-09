@@ -34,6 +34,9 @@ export default {
     return { options: OPTIONS, cartIcon: CART_ICON }
   },
   methods: {
+    select(o) {
+      this.$emit('select', o.value)
+    },
     cardClass(o) {
       return [o.border, { [o.selectedBg]: this.selected === o.value }]
     },
@@ -48,9 +51,9 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-lg shadow-md p-8">
+  <div class="publish-box p-8">
     <div class="text-center mb-8">
-      <div class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center bg-linear-135 from-primary to-secondary">
+      <div class="publish-hero-icon">
         <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
           <path :d="cartIcon" />
         </svg>
@@ -60,12 +63,9 @@ export default {
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div v-for="o in options" :key="o.value"
-        @click="$emit('select', o.value)" @keydown.enter.prevent="$emit('select', o.value)" @keydown.space.prevent="$emit('select', o.value)"
-        role="button" tabindex="0"
-        class="p-8 border-2 rounded-lg transition-all hover:shadow-lg group cursor-pointer"
-        :class="cardClass(o)">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center transition-all" :class="iconBoxClass(o)">
+      <div v-for="o in options" :key="o.value" role="button" tabindex="0" class="publish-option group p-8" :class="cardClass(o)"
+        @click="select(o)" @keydown.enter.prevent="select(o)" @keydown.space.prevent="select(o)">
+        <div class="publish-option-icon w-16 h-16 mb-4" :class="iconBoxClass(o)">
           <svg class="w-8 h-8 transition-colors" :class="iconClass(o)" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path v-for="d in o.paths" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd" />
           </svg>

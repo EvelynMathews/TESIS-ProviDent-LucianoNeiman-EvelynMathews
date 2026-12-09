@@ -5,12 +5,20 @@ export default {
     props: {
         reason: { type: String, default: '' },
         compact: { type: Boolean, default: false }
+    },
+    computed: {
+        title() {
+            return this.reason || null
+        },
+        showReason() {
+            return Boolean(this.reason) && !this.compact
+        }
     }
 }
 </script>
 
 <template>
-    <p class="inline-block mt-1 mb-0 px-2 py-0.5 rounded-md bg-gray-200 text-gray-800 text-xs font-semibold" :title="reason || null">
-        No disponible<template v-if="reason && !compact"> · {{ reason }}</template>
+    <p class="unavailable-badge" :title="title">
+        No disponible<template v-if="showReason"> · {{ reason }}</template>
     </p>
 </template>

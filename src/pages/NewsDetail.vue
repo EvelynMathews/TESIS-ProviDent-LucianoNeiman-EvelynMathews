@@ -13,6 +13,26 @@ export default {
       error: null
     }
   },
+  computed: {
+    errorTitle() {
+      return this.notFound ? 'No encontramos esta noticia' : 'Algo salió mal'
+    },
+    errorText() {
+      return this.notFound ? 'Puede que se haya despublicado o que el enlace sea incorrecto.' : this.error
+    },
+    errorRole() {
+      return this.error ? 'alert' : null
+    },
+    hasProblem() {
+      return Boolean(this.error) || this.notFound
+    },
+    heroImage() {
+      return this.imageUrl || '/placeholder-news.svg'
+    },
+    heroAlt() {
+      return this.news?.news_images?.[0]?.alt_text || ''
+    }
+  },
   methods: {
     formatLongDate,
     async loadNews() {
@@ -63,24 +83,20 @@ export default {
       </div>
     </div>
 
-    <div v-else-if="error || notFound" class="flex-1 flex items-center justify-center py-20 px-4">
-      <div class="text-center max-w-md" :role="error ? 'alert' : null">
-        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">{{ notFound ? 'No encontramos esta noticia' : 'Algo salió mal' }}</h1>
-        <p class="text-gray-600 mb-6">{{ notFound ? 'Puede que se haya despublicado o que el enlace sea incorrecto.' : error }}</p>
+    <div v-else-if="hasProblem" class="flex-1 flex items-center justify-center py-20 px-4">
+      <div class="text-center max-w-md" :role="errorRole">
+        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">{{ errorTitle }}</h1>
+        <p class="text-gray-600 mb-6">{{ errorText }}</p>
         <div class="flex flex-wrap gap-3 justify-center">
-          <button v-if="error" type="button" @click="loadNews" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
-          <RouterLink to="/" class="px-5 py-2.5 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50">Volver al inicio</RouterLink>
+          <button v-if="error" type="button" class="button button-primary" @click="loadNews">Reintentar</button>
+          <RouterLink to="/" class="button button-outline">Volver al inicio</RouterLink>
         </div>
       </div>
     </div>
 
     <article v-else class="flex-1">
       <div class="relative w-full h-64 md:h-96 overflow-hidden">
-        <img
-          :src="imageUrl || '/placeholder-news.svg'"
-          :alt="news.news_images?.[0]?.alt_text || ''"
-          class="news-hero-image"
-        />
+        <img :src="heroImage" :alt="heroAlt" class="news-hero-image" />
         <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
       </div>
 
@@ -98,7 +114,7 @@ export default {
             {{ news.preview }}
           </p>
 
-          <div class="prose prose-lg max-w-prose">
+          <div class="news-body max-w-prose">
             <div class="text-gray-800 text-lg leading-relaxed whitespace-pre-line">{{ news.content }}</div>
           </div>
 
@@ -118,13 +134,3 @@ export default {
     </article>
   </div>
 </template>
-
-<style scoped>
-.prose p {
-  margin-bottom: 1rem;
-}
-
-.prose p:last-child {
-  margin-bottom: 0;
-}
-</style>

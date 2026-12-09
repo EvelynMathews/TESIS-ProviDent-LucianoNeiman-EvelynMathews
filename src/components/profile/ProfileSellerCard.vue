@@ -13,6 +13,22 @@ export default {
   computed: {
     planName() {
       return this.plan ? planById(this.plan).name : ''
+    },
+    paymentClass() {
+      return this.hasPayment ? 'msg-success' : 'msg-warning'
+    },
+    // Cada publicación lista para mostrar
+    rows() {
+      return this.products.map(p => ({
+        id: p.id,
+        name: p.name,
+        image: p.image || '/placeholder-product.svg',
+        price: this.productPrice(p),
+        status: p.is_active ? 'Activa' : 'Pausada',
+        statusClass: p.is_active ? 'text-secondary-800' : 'text-gray-600',
+        viewPath: `/productos/${p.id}`,
+        editPath: `/productos/${p.id}/editar`
+      }))
     }
   },
   methods: {
@@ -29,37 +45,35 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl border border-gray-200 p-6">
-    <div class="flex items-center justify-between gap-3 mb-4">
-      <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Mis publicaciones</h2>
-      <RouterLink to="/mis-productos" class="text-sm font-semibold text-primary-700 hover:underline">Ver todas</RouterLink>
+  <div class="panel p-6">
+    <div class="panel-heading">
+      <h2 class="title-section m-0">Mis publicaciones</h2>
+      <RouterLink to="/mis-productos" class="link text-sm">Ver todas</RouterLink>
     </div>
 
-    <div v-if="planName" class="mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-primary-50 text-sm">
-      <span class="text-primary-900">Plan <strong>{{ planName }}</strong> · comisión del 5% por venta</span>
-      <RouterLink to="/planes" class="font-semibold text-primary-700 hover:underline">Ver planes</RouterLink>
+    <div v-if="planName" class="msg msg-info mb-3 flex flex-wrap items-center justify-between gap-2">
+      <span>Plan <strong>{{ planName }}</strong> · comisión del 5% por venta</span>
+      <RouterLink to="/planes" class="link">Ver planes</RouterLink>
     </div>
 
-    <p class="text-sm mb-4 px-3 py-2 rounded-lg" :class="hasPayment ? 'bg-secondary-50 text-secondary-800' : 'bg-amber-50 text-amber-900'">
+    <p class="msg mb-4" :class="paymentClass">
       <template v-if="hasPayment">Cuenta de cobro conectada.</template>
       <template v-else>Falta conectar tu cuenta de cobro. <RouterLink to="/seller-setup" class="font-semibold underline">Conectala ahora</RouterLink></template>
     </p>
 
     <ul v-if="products.length" class="divide-y divide-gray-100">
-      <li v-for="p in products" :key="p.id" class="py-3 flex items-center gap-3">
-        <img :src="p.image || '/placeholder-product.svg'" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
+      <li v-for="p in rows" :key="p.id" class="py-3 flex items-center gap-3">
+        <img :src="p.image" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
         <div class="flex-1 min-w-0">
-          <RouterLink :to="`/productos/${p.id}`" class="font-semibold text-gray-800 truncate block hover:underline">{{ p.name }}</RouterLink>
-          <p class="text-xs text-gray-600 m-0">{{ productPrice(p) }} · <span :class="p.is_active ? 'text-secondary-800' : 'text-gray-600'">{{ p.is_active ? 'Activa' : 'Pausada' }}</span></p>
+          <RouterLink :to="p.viewPath" class="font-semibold text-gray-800 truncate block hover:underline">{{ p.name }}</RouterLink>
+          <p class="text-xs text-gray-600 m-0">{{ p.price }} · <span :class="p.statusClass">{{ p.status }}</span></p>
         </div>
-        <RouterLink :to="`/productos/${p.id}/editar`" class="text-sm font-semibold text-primary-700 hover:underline">Editar</RouterLink>
+        <RouterLink :to="p.editPath" class="link text-sm">Editar</RouterLink>
       </li>
     </ul>
     <div v-else class="text-center py-4">
       <p class="text-gray-600 mb-4">Todavía no publicaste nada.</p>
-      <RouterLink to="/publicar" class="inline-flex h-11 items-center px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-        Crear publicación
-      </RouterLink>
+      <RouterLink to="/publicar" class="button button-primary">Crear publicación</RouterLink>
     </div>
   </div>
 </template>

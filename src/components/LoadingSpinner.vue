@@ -18,23 +18,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-.spinner {
-    width: 60px;
-    height: 60px;
-    border: 4px solid #E3EEF8;
-    border-top: 4px solid #2A6FAF;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
-}
-</style>

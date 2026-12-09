@@ -13,6 +13,23 @@ export default {
   },
   emits: ['toggle'],
   computed: {
+    // Cada fila (diente) con sus celdas ya resueltas: si se puede elegir, precio y si está marcada
+    rows() {
+      return this.teeth.map(tooth => ({
+        tooth,
+        cells: this.workTypes.map(wt => {
+          const price = this.priceFor(tooth, wt.id)
+          return {
+            workTypeId: wt.id,
+            valid: this.isValid(tooth, wt.id),
+            label: `Diente ${tooth.fdi_code}, ${wt.name}`,
+            checked: this.isSelected(tooth.id, wt.id),
+            price,
+            priceLabel: `$${formatPrice(price)}`
+          }
+        })
+      }))
+    },
     firstHeaderClass() {
       return this.stickyFirstColumn ? 'sticky left-0 bg-gray-200' : ''
     },
@@ -21,7 +38,9 @@ export default {
     }
   },
   methods: {
-    formatPrice,
+    toggle(row, cell) {
+      this.$emit('toggle', row.tooth, cell.workTypeId, cell.price)
+    },
     isValid(tooth, workTypeId) {
       if (!this.validCombinations || this.validCombinations.length === 0) return true
       return this.validCombinations.some(
@@ -46,31 +65,17 @@ export default {
     <table class="w-full border-collapse border border-gray-300 text-sm">
       <thead>
         <tr class="bg-gray-200">
-          <th class="border border-gray-300 px-2 py-2 text-left font-semibold" :class="firstHeaderClass">Diente</th>
-          <th v-for="wt in workTypes" :key="wt.id"
-            class="border border-gray-300 px-2 py-2 text-center font-semibold">
-            {{ wt.name }}
-          </th>
+          <th class="matrix-cell text-left font-semibold" :class="firstHeaderClass">Diente</th>
+          <th v-for="wt in workTypes" :key="wt.id" class="matrix-cell text-center font-semibold">{{ wt.name }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="tooth in teeth" :key="tooth.id" class="hover:bg-gray-100">
-          <td class="border border-gray-300 px-2 py-2 font-medium" :class="firstCellClass">
-            {{ tooth.fdi_code }}
-          </td>
-          <td v-for="wt in workTypes" :key="wt.id"
-            class="border border-gray-300 px-2 py-2 text-center">
-            <div v-if="isValid(tooth, wt.id)">
-              <input
-                type="checkbox"
-                :aria-label="`Diente ${tooth.fdi_code}, ${wt.name}`"
-                :checked="isSelected(tooth.id, wt.id)"
-                @change="$emit('toggle', tooth, wt.id, priceFor(tooth, wt.id))"
-                class="w-5 h-5 text-primary border-gray-300 rounded cursor-pointer"
-              />
-              <div class="text-xs text-gray-600 mt-1">
-                ${{ formatPrice(priceFor(tooth, wt.id)) }}
-              </div>
+        <tr v-for="row in rows" :key="row.tooth.id" class="hover:bg-gray-100">
+          <td class="matrix-cell font-medium" :class="firstCellClass">{{ row.tooth.fdi_code }}</td>
+          <td v-for="cell in row.cells" :key="cell.workTypeId" class="matrix-cell text-center">
+            <div v-if="cell.valid">
+              <input type="checkbox" class="matrix-check" :aria-label="cell.label" :checked="cell.checked" @change="toggle(row, cell)" />
+              <div class="text-xs text-gray-600 mt-1">{{ cell.priceLabel }}</div>
             </div>
             <span v-else class="text-gray-300 text-xs">-</span>
           </td>

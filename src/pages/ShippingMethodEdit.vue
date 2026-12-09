@@ -45,25 +45,25 @@ export default {
 </script>
 
 <template>
-  <section class="bg-gray-50 min-h-screen pb-16">
-    <div class="max-w-2xl mx-auto px-4 sm:px-6 pt-6">
-      <button type="button" @click="goBack" class="inline-flex items-center gap-1 mb-4 text-sm font-semibold text-primary-700 hover:underline">
+  <section class="page-narrow">
+    <div class="page-narrow-container max-w-2xl pt-6">
+      <button type="button" class="link-back mb-4" @click="goBack">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
         Volver
       </button>
 
       <p v-if="loading" class="text-gray-600" role="status">Cargando…</p>
 
-      <p v-else-if="loadError" class="px-4 py-3 rounded-lg border border-red-200 bg-red-50 text-red-800" role="alert">{{ loadError }}</p>
+      <p v-else-if="loadError" class="error-box px-4 py-3 text-red-800" role="alert">{{ loadError }}</p>
 
-      <div v-else-if="!method" class="bg-white rounded-xl border border-gray-200 p-8 text-center">
+      <div v-else-if="!method" class="state-empty p-8">
         <p class="text-gray-800 font-semibold mb-4">No encontramos este método de envío.</p>
-        <RouterLink to="/seller-setup" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Ir a mis métodos</RouterLink>
+        <RouterLink to="/seller-setup" class="button button-primary">Ir a mis métodos</RouterLink>
       </div>
 
-      <div v-else class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8">
+      <div v-else class="panel p-6 sm:p-8">
         <div class="flex items-center gap-3 mb-6">
-          <span class="w-12 h-12 rounded-full bg-primary-50 text-primary flex items-center justify-center shrink-0">
+          <span class="sheet-icon h-12 w-12">
             <ShippingIcon icon="truck" class="w-6 h-6" />
           </span>
           <div>

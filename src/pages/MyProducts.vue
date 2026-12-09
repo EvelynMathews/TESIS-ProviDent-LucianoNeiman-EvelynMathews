@@ -10,29 +10,40 @@ import { expireProductCheckouts } from '../services/checkout'
 import { clearCache } from '../services/cache'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import { formatPrice, rentalPrice } from '../services/format'
 import OrganicShapes from '../components/home/OrganicShapes.vue'
+import FilterChips from '../components/FilterChips.vue'
+import MyProductCard from '../components/my-products/MyProductCard.vue'
 
-const TYPE_LABELS = {
-  SUPPLY: 'Insumo',
-  PROSTHESIS: 'Prótesis',
-  PLASTER_SERVICE: 'Modelado en yeso',
-  RENTAL: 'Alquiler',
-}
+const FILTERS = [
+  { value: 'all', label: 'Todas' },
+  { value: 'active', label: 'Activas' },
+  { value: 'paused', label: 'Pausadas' }
+]
 
 export default {
   name: 'MyProducts',
   components: {
     OrganicShapes,
     LoadingSpinner,
-    ConfirmModal
+    ConfirmModal,
+    FilterChips,
+    MyProductCard
   },
   data() {
-    return { items: [], loading: true, error: '', notice: '', busyId: null, filter: 'all', productToDelete: null }
+    return { items: [], loading: true, error: '', notice: '', busyId: null, filter: 'all', filters: FILTERS, productToDelete: null }
   },
   computed: {
     activeCount() {
       return this.items.filter(p => p.is_active).length
+    },
+    isEmpty() {
+      return this.items.length === 0
+    },
+    countLabel() {
+      return this.loading || this.isEmpty ? '' : `${this.activeCount} activas de ${this.items.length}`
+    },
+    deleteMessage() {
+      return `¿Querés eliminar “${this.productToDelete?.name}”? Nadie más la puede comprar; si alguien la tiene en el carrito, la va a ver como no disponible. Las ventas ya pagadas siguen en Mis ventas: si no podés entregarlas, escribinos para devolverle el dinero al comprador. No se puede deshacer.`
     },
     visibleItems() {
       if (this.filter === 'active') return this.items.filter(p => p.is_active)
@@ -41,14 +52,14 @@ export default {
     }
   },
   methods: {
-    typeLabel(type) {
-      return TYPE_LABELS[type] || ''
+    isBusy(item) {
+      return this.busyId === item.id
     },
-    price(p) {
-      if (p.product_type === 'PROSTHESIS') return 'Precio según trabajo'
-      if (p.product_type === 'RENTAL') return `$${formatPrice(rentalPrice(p).amount)} /${rentalPrice(p).unit}`
-      if (p.product_type === 'PLASTER_SERVICE') return `$${formatPrice(p.price)} precio base`
-      return `$${formatPrice(p.price)} por ${p.unit || 'unidad'}`
+    askDelete(p) {
+      this.productToDelete = p
+    },
+    cancelDelete() {
+      this.productToDelete = null
     },
     async load() {
       this.error = ''
@@ -105,94 +116,55 @@ export default {
 </script>
 
 <template>
-  <section class="min-h-screen pb-16 relative overflow-hidden bg-surface">
+  <section class="page-decorated">
     <OrganicShapes variant="profile" :count="6" />
     <div class="organic-shape-footer organic-shape-footer-1"></div>
     <div class="organic-shape-footer organic-shape-footer-2"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
-      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div class="page-wide-container">
+      <div class="page-heading">
         <div>
           <h1 class="text-3xl font-bold text-gray-800 mb-1">Mis publicaciones</h1>
-          <p v-if="!loading && items.length" class="text-gray-600 m-0">{{ activeCount }} activas de {{ items.length }}</p>
+          <p v-if="countLabel" class="text-gray-600 m-0">{{ countLabel }}</p>
         </div>
-        <RouterLink to="/publicar" class="inline-flex items-center gap-2 h-11 px-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
+        <RouterLink to="/publicar" class="button button-primary px-4">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2.5" d="M12 5v14M5 12h14" /></svg>
           Nueva publicación
         </RouterLink>
       </div>
 
-      <p v-if="notice" class="mb-4 px-4 py-3 rounded-lg bg-white border border-gray-200 text-gray-800" role="status">{{ notice }}</p>
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
       <LoadingSpinner v-if="loading" message="Cargando tus publicaciones..." />
 
-      <div v-else-if="error" class="bg-white rounded-xl border border-red-200 p-8 text-center" role="alert">
+      <div v-else-if="error" class="state-error" role="alert">
         <p class="text-red-800 font-semibold mb-4">{{ error }}</p>
-        <button type="button" @click="load" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
+        <button type="button" class="button button-primary" @click="load">Reintentar</button>
       </div>
 
-      <div v-else-if="items.length === 0" class="bg-white rounded-xl border border-gray-200 text-center py-14 px-6">
+      <div v-else-if="isEmpty" class="state-empty">
         <h2 class="text-xl font-semibold text-gray-800 mb-2">Todavía no publicaste nada</h2>
         <p class="text-gray-600 mb-6">Publicá tu primer insumo o servicio: te lleva unos minutos.</p>
-        <RouterLink to="/publicar" class="inline-flex h-11 items-center px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-          Crear publicación
-        </RouterLink>
+        <RouterLink to="/publicar" class="button button-primary">Crear publicación</RouterLink>
       </div>
 
       <template v-else>
-        <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="Filtrar publicaciones">
-          <button v-for="f in [{ v: 'all', l: 'Todas' }, { v: 'active', l: 'Activas' }, { v: 'paused', l: 'Pausadas' }]" :key="f.v"
-            type="button" @click="filter = f.v" :aria-pressed="filter === f.v"
-            class="h-9 px-4 rounded-full text-sm font-medium border transition"
-            :class="filter === f.v ? 'bg-primary-700 border-primary-700 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-primary-50'">
-            {{ f.l }}
-          </button>
-        </div>
+        <FilterChips v-model="filter" :options="filters" label="Filtrar publicaciones" class="mb-5" />
 
-        <p v-if="!visibleItems.length" class="text-gray-600 bg-white rounded-xl border border-gray-200 p-6 text-center">No hay publicaciones en este filtro.</p>
+        <p v-if="!visibleItems.length" class="state-empty p-6 text-gray-600">No hay publicaciones en este filtro.</p>
 
-        <ul v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <li v-for="p in visibleItems" :key="p.id" class="bg-white border border-gray-200 rounded-xl overflow-hidden flex flex-col transition-opacity" :class="{ 'opacity-60': busyId === p.id }">
-            <div class="relative aspect-[16/10] bg-gray-100 overflow-hidden">
-              <img :src="p.image || '/placeholder-product.svg'" alt="" class="w-full h-full object-cover" :class="{ 'grayscale': !p.is_active }" />
-              <span class="absolute top-2 left-2 text-xs font-semibold px-2 py-1 rounded-md"
-                :class="p.is_active ? 'bg-secondary-700 text-white' : 'bg-gray-800 text-white'">
-                {{ p.is_active ? 'Activa' : 'Pausada' }}
-              </span>
-            </div>
-            <div class="p-4 flex flex-col flex-1">
-              <p class="text-xs font-semibold text-secondary-800 mb-0.5">{{ typeLabel(p.product_type) }}</p>
-              <h2 class="font-sans text-base font-semibold text-gray-800 mb-1 line-clamp-2">{{ p.name }}</h2>
-              <p class="text-sm text-gray-700 font-medium mb-1 tabular-nums">{{ price(p) }}</p>
-              <p v-if="['SUPPLY', 'RENTAL'].includes(p.product_type)" class="text-xs m-0" :class="p.stock > 0 ? 'text-gray-600' : 'text-red-700 font-semibold'">
-                {{ p.stock === null ? 'Stock sin cargar: no se ve en el catálogo' : p.stock > 0 ? `Stock: ${p.stock}` : 'Sin stock' }}
-              </p>
-
-              <div class="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2">
-                <RouterLink :to="`/productos/${p.id}/editar`" class="h-9 px-4 inline-flex items-center bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-600">Editar</RouterLink>
-                <RouterLink :to="`/productos/${p.id}`" class="h-9 px-3 inline-flex items-center text-sm font-semibold text-primary-700 rounded-lg hover:bg-primary-50">Ver</RouterLink>
-                <button @click="toggleActive(p)" :disabled="busyId === p.id" type="button"
-                  class="h-9 px-3 text-sm font-semibold rounded-lg text-gray-800 hover:bg-gray-100">
-                  {{ p.is_active ? 'Pausar' : 'Activar' }}
-                </button>
-                <button @click="productToDelete = p" :disabled="busyId === p.id" type="button" :aria-label="`Eliminar ${p.name}`"
-                  class="ml-auto h-9 w-9 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-red-700 hover:bg-red-50">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </li>
+        <ul v-else class="my-products-grid">
+          <MyProductCard v-for="p in visibleItems" :key="p.id" :product="p" :busy="isBusy(p)"
+            @toggle="toggleActive(p)" @delete="askDelete(p)" />
         </ul>
       </template>
     </div>
 
     <ConfirmModal v-if="productToDelete"
       title="Confirmar eliminación"
-      :message="`¿Querés eliminar “${productToDelete.name}”? Nadie más la puede comprar; si alguien la tiene en el carrito, la va a ver como no disponible. Las ventas ya pagadas siguen en Mis ventas: si no podés entregarlas, escribinos para devolverle el dinero al comprador. No se puede deshacer.`"
+      :message="deleteMessage"
       confirm-text="Eliminar"
       @confirm="remove"
-      @cancel="productToDelete = null" />
+      @cancel="cancelDelete" />
   </section>
 </template>

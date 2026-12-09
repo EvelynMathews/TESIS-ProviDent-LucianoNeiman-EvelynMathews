@@ -1,0 +1,144 @@
+/* Vendedores: configurar ventas, métodos de envío y publicaciones. */
+@layer components {
+  .setup-progress {
+    @apply grid grid-cols-3 gap-2 mb-8;
+  }
+
+  .setup-progress-step {
+    @apply flex flex-col gap-2;
+  }
+
+  .setup-progress-bar {
+    @apply h-1.5 rounded-full bg-gray-200;
+  }
+
+  .setup-progress-label {
+    @apply text-xs sm:text-sm font-medium text-gray-600;
+  }
+
+  .setup-progress-done .setup-progress-bar {
+    @apply bg-secondary-600;
+  }
+
+  .setup-progress-done .setup-progress-label {
+    @apply text-secondary-800;
+  }
+
+  .setup-progress-current .setup-progress-bar {
+    @apply bg-primary;
+  }
+
+  .setup-progress-current .setup-progress-label {
+    @apply text-primary-800;
+  }
+
+  .setup-step {
+    @apply bg-white rounded-2xl border border-gray-200 p-6 mb-4;
+  }
+
+  .setup-step-current {
+    @apply border-primary-300;
+    box-shadow: 0 8px 24px -12px rgba(18, 45, 70, 0.25);
+  }
+
+  .setup-step-title {
+    @apply text-lg font-semibold text-gray-800 mb-1;
+  }
+
+  .setup-step-text {
+    @apply text-sm text-gray-600 m-0;
+  }
+
+  .payout-summary {
+    @apply mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3;
+  }
+
+  .shipping-item {
+    @apply p-4 border border-gray-200 rounded-xl;
+  }
+
+  .shipping-item-icon {
+    @apply w-10 h-10 rounded-full flex items-center justify-center shrink-0;
+  }
+
+  .shipping-item-icon-on {
+    @apply bg-primary-50 text-primary;
+  }
+
+  .shipping-item-icon-off {
+    @apply bg-gray-100 text-gray-500;
+  }
+
+  .shipping-item-usage {
+    @apply flex items-center gap-1 text-xs text-gray-500 m-0 mt-1;
+  }
+
+  .shipping-item-warning {
+    @apply mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .shipping-empty {
+    @apply flex items-center gap-3 p-4 mb-5 rounded-xl border border-dashed border-gray-300 text-gray-600;
+  }
+
+  .my-products-grid {
+    @apply grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .my-product {
+    @apply flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-opacity;
+  }
+
+  .my-product-media {
+    @apply relative aspect-[16/10] overflow-hidden bg-gray-100;
+  }
+
+  .my-product-paused .my-product-media img {
+    @apply grayscale;
+  }
+
+  .my-product-status {
+    @apply absolute top-2 left-2 rounded-md px-2 py-1 text-xs font-semibold text-white bg-secondary-700;
+  }
+
+  .my-product-paused .my-product-status {
+    @apply bg-gray-800;
+  }
+
+  .my-product-name {
+    @apply font-sans text-base font-semibold text-gray-800 mb-1 line-clamp-2;
+  }
+
+  .my-product-actions {
+    @apply mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4;
+  }
+
+  /* Publicar: pasos, opciones y progreso */
+  .publish-box {
+    @apply rounded-lg bg-white shadow-md;
+  }
+
+  .publish-hero-icon {
+    @apply mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-linear-135 from-primary to-secondary;
+  }
+
+  .publish-option {
+    @apply cursor-pointer rounded-lg border-2 transition-all hover:shadow-lg;
+  }
+
+  .publish-option-icon {
+    @apply mx-auto flex items-center justify-center rounded-full transition-all;
+  }
+
+  .publish-progress {
+    @apply h-3 w-full overflow-hidden rounded-full bg-gray-200;
+  }
+
+  .publish-progress-bar {
+    @apply h-full rounded-full bg-linear-90 from-primary to-secondary transition-all duration-300;
+  }
+
+  .missing-fields {
+    @apply mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-gray-700;
+  }
+}

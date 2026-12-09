@@ -3,20 +3,12 @@
  * Campos de un servicio de modelado en yeso (precio base por modelo).
  */
 import ProductImageInput from './ProductImageInput.vue'
-import { setImage, clearImage } from './listing-form'
+import listingFormFields from './listing-form-fields'
 
 export default {
   name: 'PlasterForm',
   components: { ProductImageInput },
-  props: {
-    form: { type: Object, required: true },
-    isNew: { type: Boolean, default: false }
-  },
-  emits: ['invalid'],
-  methods: {
-    onImage(file) { setImage(this.form, file) },
-    onRemoveImage() { clearImage(this.form) }
-  }
+  mixins: [listingFormFields]
 }
 </script>
 
@@ -34,7 +26,7 @@ export default {
     </div>
 
     <div>
-      <label for="plaster-image" class="field-label">Imagen{{ isNew ? ' *' : '' }}</label>
+      <label for="plaster-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="plaster-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
         @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
     </div>

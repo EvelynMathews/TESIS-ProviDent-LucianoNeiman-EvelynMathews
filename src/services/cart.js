@@ -1,132 +1,51 @@
 /**
- * Servicio de gestión del carrito de compras integrado con Supabase.
- * Propósito: Almacenar de forma reactiva los ítems que el usuario agrega
- * a su carrito antes de finalizar la compra.
- * Funcionamiento: Mantiene un array `cartItems` reactivo (Vue ref) que se
- * sincroniza con Supabase. Si el usuario no inició sesión, el carrito se guarda
- * en localStorage y al iniciar sesión se pasa a Supabase (`mergeGuestCart`).
- * Proporciona funciones CRUD para que los componentes accedan y modifiquen el carrito.
+ * Carrito de compras.
+ * Mantiene la lista `cartItems` (ref de Vue) que leen el navbar, el mini carrito, el catálogo y el checkout.
+ * Con sesión se guarda en Supabase (`cart-db.js`); sin sesión, en localStorage (`guest-cart.js`),
+ * y al iniciar sesión se pasa a Supabase (`mergeGuestCart`).
+ * Los cambios se ven al instante en la lista y se guardan por detrás, sin volver a leer todo el carrito.
  */
 
 import { ref } from 'vue'
 import { supabase } from './supabase'
-import { PRODUCT_FIELDS, withUnavailable, toCartItems } from './cart-items'
-import { readGuestCart, writeGuestCart, guestCartRows } from './guest-cart'
+import { withUnavailable, toCartItems, buildCartItem } from './cart-items'
+import { fetchOwnerNames } from './product-owners'
+import { stockMessage, friendlyError } from './cart-stock'
+import {
+  initializeCart, fetchCartRows, findCartRow, fetchCartProduct,
+  insertCartItem, saveCartQuantity, deleteCartItem, deleteAllCartItems
+} from './cart-db'
+import {
+  readGuestCart, writeGuestCart, guestCartRows,
+  findGuestItem, addGuestItem, setGuestQuantity, removeGuestItem
+} from './guest-cart'
 
 const cartItems = ref([])
-let currentUserId = null
 let syncing = null
 
-/**
- * Inicializa el carrito para un usuario específico
- * Crea un carrito si no existe, o retorna el existente
- */
-// Promesas en curso por usuario: si varios componentes piden el carrito a la vez,
-// comparten la misma consulta en lugar de crear un carrito cada uno.
-const cartRequests = new Map()
-
-function initializeCart(userId) {
-  if (!userId) return Promise.resolve(null)
-
-  currentUserId = userId
-
-  if (!cartRequests.has(userId)) {
-    const request = findOrCreateCart(userId).then(cartId => {
-      // Solo se recuerda si salió bien, así un error no queda guardado
-      if (!cartId) cartRequests.delete(userId)
-      return cartId
-    })
-    cartRequests.set(userId, request)
-  }
-  return cartRequests.get(userId)
+// La sesión se lee del navegador (sin ir al servidor); la base igual valida al usuario en cada consulta.
+async function sessionUser() {
+  const { data: { session } } = await supabase.auth.getSession()
+  return session?.user || null
 }
 
-// El carrito más antiguo del usuario (si quedaron duplicados de versiones anteriores, se usa siempre el mismo)
-async function findCart(userId) {
-  const { data, error } = await supabase
-    .from('carts')
-    .select('id')
-    .eq('buyer_user_id', userId)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-
-  if (error) throw error
-  return data?.id || null
+async function requireCart(userId) {
+  const cartId = await initializeCart(userId)
+  if (!cartId) throw new Error('No se pudo inicializar el carrito')
+  return cartId
 }
 
-async function findOrCreateCart(userId) {
-  try {
-    const existingId = await findCart(userId)
-    if (existingId) return existingId
-
-    const { data: newCart, error: createError } = await supabase
-      .from('carts')
-      .insert({ buyer_user_id: userId })
-      .select('id')
-      .single()
-
-    if (createError) {
-      // 23505: otra pestaña lo creó al mismo tiempo (índice único por usuario)
-      if (createError.code === '23505') return await findCart(userId)
-      throw createError
-    }
-    return newCart.id
-  } catch (error) {
-    console.error('Error obteniendo el carrito:', error)
-    return null
-  }
-}
-
-/**
- * Carga todos los items del carrito desde Supabase
- * Incluye joins con rental_cart_items y plaster_service_cart_items
- */
 export async function fetchCartItems(userId) {
   if (!userId) {
     cartItems.value = []
     return
   }
-
   try {
     const cartId = await initializeCart(userId)
     if (!cartId) return
-
-    // Actualiza los precios del carrito con los vigentes
-    await supabase.rpc('prepare_my_cart')
-
-    const { data, error } = await supabase
-      .from('cart_items')
-      .select(`
-        id,
-        cart_id,
-        product_id,
-        quantity,
-        unit_price_snapshot,
-        options_json,
-        products (${PRODUCT_FIELDS}),
-        rental_cart_items (
-          start_date,
-          end_date,
-          start_time,
-          end_time,
-          total_days,
-          calculated_price
-        ),
-        plaster_service_cart_items (
-          custom_description
-        )
-      `)
-      .eq('cart_id', cartId)
-
-    if (error) {
-      console.error('Error fetching cart items:', error)
-      return
-    }
-
-    cartItems.value = await toCartItems(await withUnavailable(data))
+    cartItems.value = await toCartItems(await withUnavailable(await fetchCartRows(cartId)))
   } catch (error) {
-    console.error('Error in fetchCartItems:', error)
+    console.error('Error fetching cart items:', error)
   }
 }
 
@@ -138,6 +57,12 @@ async function loadGuestItems() {
   }
 }
 
+async function reloadCart() {
+  const user = await sessionUser()
+  if (user) await fetchCartItems(user.id)
+  else await loadGuestItems()
+}
+
 export function getCartItems() {
   return cartItems
 }
@@ -146,62 +71,46 @@ export function getCartCount() {
   return cartItems.value.reduce((total, item) => total + item.quantity, 0)
 }
 
+/** Solo suma lo que se puede comprar: lo pausado o eliminado queda en el carrito pero no cuenta. */
+export function getCartTotal() {
+  return cartItems.value.filter(item => !item.unavailable).reduce((total, item) => total + (item.price * item.quantity), 0)
+}
+
 /**
- * Agrega un producto al carrito
- * @param {Object} productData - Datos del producto
- * @param {string} productData.id - ID del producto
- * @param {string} productData.product_type - SUPPLY | PROSTHESIS | RENTAL | PLASTER_SERVICE
- * @param {number} productData.price - Precio unitario
- * @param {number} productData.quantity - Cantidad
- * @param {Object} typeSpecificData - Datos específicos del tipo de producto
+ * Agrega un producto al carrito.
+ * @param {Object} productData - { id, product_type, price, quantity }
+ *   Un insumo puede traer `preview` ({ name, image, unit, stock, seller }) para mostrarlo en el carrito
+ *   antes de que responda la base; si falla, se saca.
+ * @param {Object} typeSpecificData - { options_json, rental, plaster } según el tipo
  */
 export async function addToCart(productData, typeSpecificData = {}) {
+  const item = {
+    product_id: productData.id,
+    product_type: productData.product_type,
+    quantity: productData.quantity || 1,
+    price: productData.price,
+    options_json: typeSpecificData.options_json || null,
+    rental: typeSpecificData.rental || null,
+    plaster: typeSpecificData.plaster || null
+  }
+
   try {
-    const item = {
-      product_id: productData.id,
-      product_type: productData.product_type,
-      quantity: productData.quantity || 1,
-      price: productData.price,
-      options_json: typeSpecificData.options_json || null,
-      rental: typeSpecificData.rental || null,
-      plaster: typeSpecificData.plaster || null
-    }
+    if (syncing) await syncing
+    const user = await sessionUser()
+    if (item.product_type === 'SUPPLY') return await addSupply(item, user, productData.preview)
 
-    if (item.product_type === 'SUPPLY' && !(await hasStockFor(item))) {
-      return { success: false, message: 'No hay más unidades disponibles de este producto.' }
-    }
-
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return addToGuestCart(item)
-
-    const cartId = await initializeCart(user.id)
-    if (!cartId) throw new Error('No se pudo inicializar el carrito')
-
-    const { data: existingItem, error: existingError } = await supabase
-      .from('cart_items')
-      .select('id, quantity')
-      .eq('cart_id', cartId)
-      .eq('product_id', item.product_id)
-      .limit(1)
-      .maybeSingle()
-    if (existingError) throw existingError
-
-    if (existingItem && item.product_type === 'SUPPLY') {
-      const { error } = await supabase
-        .from('cart_items')
-        .update({ quantity: existingItem.quantity + item.quantity })
-        .eq('id', existingItem.id)
-      if (error) throw error
+    // Alquiler, prótesis y yeso: la base calcula el precio con fechas u opciones, así que se vuelve a leer
+    if (user) {
+      await insertCartItem(await requireCart(user.id), item)
       await fetchCartItems(user.id)
-      return { success: true, message: 'Cantidad actualizada' }
+    } else {
+      addGuestItem(item)
+      await loadGuestItems()
     }
-
-    await insertCartItem(cartId, item)
-    await fetchCartItems(user.id)
-
     return { success: true, message: 'Agregado al carrito' }
   } catch (error) {
     console.error('Error adding to cart:', error)
+    if (error.friendly) return { success: false, message: error.message }
     if (error.message?.includes('rental_not_available')) {
       return { success: false, message: 'No hay disponibilidad para este período.' }
     }
@@ -209,79 +118,68 @@ export async function addToCart(productData, typeSpecificData = {}) {
   }
 }
 
-async function hasStockFor(item) {
-  const { data, error } = await supabase
-    .from('supply_products')
-    .select('stock_qty')
-    .eq('product_id', item.product_id)
-    .maybeSingle()
-  if (error) throw error
-  const inCart = cartItems.value.find(i => i.product_id === item.product_id)?.quantity || 0
-  return inCart + item.quantity <= Number(data?.stock_qty ?? 0)
+// Insumos: se consulta el producto (stock y datos para mostrarlo) a la vez que se busca si ya estaba,
+// y se suma solo el ítem nuevo a la lista en lugar de releer todo el carrito.
+async function addSupply(item, user, preview) {
+  const placeholder = preview && !cartItems.value.some(i => i.product_id === item.product_id)
+    ? showPlaceholder(item, preview)
+    : null
+  try {
+    return await saveSupply(item, user)
+  } finally {
+    if (placeholder) cartItems.value = cartItems.value.filter(i => i !== placeholder)
+  }
 }
 
-async function addToGuestCart(item) {
-  const items = readGuestCart()
-  const existing = items.find(i => i.product_id === item.product_id)
-  let message = 'Producto agregado al carrito'
+// Ítem provisorio para que el carrito y el contador cambien en el momento; `pending` evita que se edite.
+function showPlaceholder(item, preview) {
+  const placeholder = {
+    ...preview,
+    id: `pending-${item.product_id}`,
+    pending: true,
+    unavailable: null,
+    product_id: item.product_id,
+    product_type: 'SUPPLY',
+    price: item.price,
+    quantity: item.quantity
+  }
+  cartItems.value = [...cartItems.value, placeholder]
+  return cartItems.value[cartItems.value.length - 1]
+}
 
-  if (existing && item.product_type === 'SUPPLY') {
-    existing.quantity += item.quantity
-    message = 'Cantidad actualizada'
-  } else {
-    items.push({ id: crypto.randomUUID(), ...item })
+async function saveSupply(item, user) {
+  const cartId = user ? await requireCart(user.id) : null
+  const [product, existing] = await Promise.all([
+    fetchCartProduct(item.product_id),
+    cartId ? findCartRow(cartId, item.product_id) : findGuestItem(item.product_id)
+  ])
+
+  const stock = Number(product?.supply_products?.stock_qty ?? 0)
+  const quantity = (existing?.quantity || 0) + item.quantity
+  if (quantity > stock) {
+    throw friendlyError('No hay más unidades disponibles de este producto.')
   }
 
-  writeGuestCart(items)
-  await loadGuestItems()
-  return { success: true, message }
-}
-
-async function insertCartItem(cartId, item) {
-  const { data: cartItem, error: itemError } = await supabase
-    .from('cart_items')
-    .insert({
-      cart_id: cartId,
-      product_id: item.product_id,
-      quantity: item.quantity,
-      unit_price_snapshot: item.price,
-      options_json: item.options_json
-    })
-    .select('id')
-    .single()
-
-  if (itemError) throw itemError
-
-  if (item.product_type === 'RENTAL' && item.rental) {
-    const { error: rentalError } = await supabase
-      .from('rental_cart_items')
-      .insert({
-        cart_item_id: cartItem.id,
-        start_date: item.rental.start_date,
-        end_date: item.rental.end_date,
-        start_time: item.rental.start_time,
-        end_time: item.rental.end_time,
-        total_days: item.rental.total_days,
-        calculated_price: item.rental.calculated_price
-      })
-
-    if (rentalError) {
-      // Sin fechas el alquiler no sirve: no se deja a medias en el carrito
-      await supabase.from('cart_items').delete().eq('id', cartItem.id)
-      throw rentalError
+  if (existing) {
+    const price = user ? await saveCartQuantity(existing.id, quantity) : setGuestQuantity(existing.id, quantity)
+    const local = cartItems.value.find(i => i.id === existing.id)
+    if (!local) {
+      await reloadCart()
+    } else {
+      local.quantity = quantity
+      local.stock = stock
+      if (price != null) local.price = price
     }
+    return { success: true, message: 'Cantidad actualizada' }
   }
 
-  if (item.product_type === 'PLASTER_SERVICE' && item.plaster) {
-    const { error: plasterError } = await supabase
-      .from('plaster_service_cart_items')
-      .insert({
-        cart_item_id: cartItem.id,
-        custom_description: item.plaster.custom_description
-      })
-
-    if (plasterError) throw plasterError
-  }
+  const [saved, owners] = await Promise.all([
+    user ? insertCartItem(cartId, item) : { id: addGuestItem(item), unit_price_snapshot: item.price },
+    fetchOwnerNames([product.owner_user_id])
+  ])
+  const row = { ...saved, product_id: item.product_id, quantity: item.quantity, options_json: null, products: product }
+  cartItems.value = [...cartItems.value.filter(i => !i.pending || i.product_id !== item.product_id), buildCartItem(row, owners)]
+  return { success: true, message: 'Agregado al carrito' }
 }
 
 async function mergeGuestCart(userId) {
@@ -297,7 +195,7 @@ async function mergeGuestCart(userId) {
     const existing = cartItems.value.find(i => i.product_id === item.product_id)
     try {
       if (existing && item.product_type === 'SUPPLY') {
-        await supabase.from('cart_items').update({ quantity: existing.quantity + item.quantity }).eq('id', existing.id)
+        await saveCartQuantity(existing.id, existing.quantity + item.quantity)
       } else {
         await insertCartItem(cartId, item)
       }
@@ -308,67 +206,96 @@ async function mergeGuestCart(userId) {
 }
 
 export async function removeFromCart(itemId) {
+  if (isPending(itemId)) return
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      writeGuestCart(readGuestCart().filter(i => i.id !== itemId))
-      await loadGuestItems()
-      return
-    }
-
-    const { error } = await supabase
-      .from('cart_items')
-      .delete()
-      .eq('id', itemId)
-
-    if (error) throw error
-
-    await fetchCartItems(user.id)
+    const user = await sessionUser()
+    if (user) await deleteCartItem(itemId)
+    else removeGuestItem(itemId)
+    cartItems.value = cartItems.value.filter(i => i.id !== itemId)
   } catch (error) {
     console.error('Error removing from cart:', error)
+    throw error
   }
 }
 
-export async function updateQuantity(itemId, quantity) {
+function isPending(itemId) {
+  return cartItems.value.some(i => i.id === itemId && i.pending)
+}
+
+// Cambios de cantidad en espera por ítem: la pantalla se actualiza al instante y,
+// si se tocan varios + seguidos, se guarda una sola vez con el valor final.
+const pendingQuantities = new Map()
+const SAVE_DELAY_MS = 400
+
+export function updateQuantity(itemId, quantity) {
+  const current = cartItems.value.find(i => i.id === itemId)
+  if (current?.pending) return Promise.resolve()
+  // Bajar siempre se puede; solo se frena al subir por encima del stock
+  const growing = !current || quantity > current.quantity
+  if (growing && current?.stock != null && quantity > current.stock) {
+    return Promise.reject(friendlyError(stockMessage(current.stock)))
+  }
+  if (quantity <= 0) return removeFromCart(itemId)
+  if (current) current.quantity = quantity
+
+  return new Promise((resolve, reject) => {
+    const pending = pendingQuantities.get(itemId) || { waiting: [] }
+    clearTimeout(pending.timer)
+    pending.waiting.push({ resolve, reject })
+    pending.timer = setTimeout(() => saveQuantity(itemId, quantity), SAVE_DELAY_MS)
+    pendingQuantities.set(itemId, pending)
+  })
+}
+
+async function saveQuantity(itemId, quantity) {
+  const { waiting } = pendingQuantities.get(itemId)
+  pendingQuantities.delete(itemId)
   try {
-    if (quantity <= 0) {
-      await removeFromCart(itemId)
-      return
-    }
-
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await sessionUser()
     if (!user) {
-      writeGuestCart(readGuestCart().map(i => (i.id === itemId ? { ...i, quantity } : i)))
-      await loadGuestItems()
-      return
+      setGuestQuantity(itemId, quantity)
+    } else {
+      // La base recalcula el precio al guardar: se usa ese para que el total quede igual al del servidor
+      const price = await saveCartQuantity(itemId, quantity)
+      const item = cartItems.value.find(i => i.id === itemId)
+      if (item) item.price = price
     }
-
-    const { error } = await supabase
-      .from('cart_items')
-      .update({ quantity })
-      .eq('id', itemId)
-
-    if (error) throw error
-
-    await fetchCartItems(user.id)
+    waiting.forEach(w => w.resolve())
   } catch (error) {
     console.error('Error updating quantity:', error)
+    await reloadCart()
+    waiting.forEach(w => w.reject(error))
   }
 }
 
-/** Solo suma lo que se puede comprar: lo pausado o eliminado queda en el carrito pero no cuenta. */
-export function getCartTotal() {
-  return cartItems.value.filter(item => !item.unavailable).reduce((total, item) => total + (item.price * item.quantity), 0)
+/** Vacía el carrito. La lista se vacía al instante; si la base falla, se vuelve a leer. */
+export async function clearCart() {
+  // Los cambios de cantidad que esperaban guardarse ya no hacen falta
+  pendingQuantities.forEach(pending => {
+    clearTimeout(pending.timer)
+    pending.waiting.forEach(w => w.resolve())
+  })
+  pendingQuantities.clear()
+  const previous = cartItems.value
+  cartItems.value = []
+  try {
+    const user = await sessionUser()
+    if (user) await deleteAllCartItems(await requireCart(user.id))
+    else writeGuestCart([])
+  } catch (error) {
+    console.error('Error clearing cart:', error)
+    cartItems.value = previous
+    await reloadCart()
+    throw error
+  }
 }
 
-/**
- * Sincroniza el carrito al cargar la aplicación
- */
+/** Sincroniza el carrito al cargar la aplicación. */
 export async function syncCartWithSupabase() {
   if (syncing) return syncing
   syncing = (async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await sessionUser()
       if (user) {
         await mergeGuestCart(user.id)
         await fetchCartItems(user.id)

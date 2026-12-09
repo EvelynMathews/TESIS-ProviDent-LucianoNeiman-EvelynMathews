@@ -53,6 +53,14 @@ export default {
             statsError: ''
         }
     },
+    computed: {
+        saveLabel() {
+            return this.loading ? 'Guardando...' : 'Guardar Cambios'
+        },
+        passwordLabel() {
+            return this.loading ? 'Cambiando...' : 'Cambiar Contraseña'
+        }
+    },
     methods: {
         formatDate(date) {
             return date ? formatLongDate(date, true) : '-'

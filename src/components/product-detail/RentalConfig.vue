@@ -28,6 +28,22 @@ export default {
     }
   },
   computed: {
+    periodLabel() {
+      const n = this.totalDays
+      return n === 1 ? '1 día' : `${n} días`
+    },
+    totalLabel() {
+      return `$${formatPrice(this.totalPrice)}`
+    },
+    endMin() {
+      return this.startDate || this.todayISO
+    },
+    busy() {
+      return this.adding || this.quoting
+    },
+    showDatesHint() {
+      return this.inStock && !this.hasDates
+    },
     inStock() {
       return this.product.stock_qty > 0
     },
@@ -57,6 +73,9 @@ export default {
     endDate: 'updateQuote'
   },
   methods: {
+    add() {
+      this.$emit('add-to-cart')
+    },
     formatPrice,
     validateDates() {
       this.errors = { startDate: '', endDate: '', availability: '' }
@@ -137,36 +156,22 @@ export default {
 
 <template>
   <div v-if="!inStock" class="mb-6">
-    <p class="inline-block px-3 py-1.5 rounded-md bg-gray-100 text-gray-800 font-semibold">Sin stock por ahora</p>
+    <p class="out-of-stock-tag">Sin stock por ahora</p>
     <p class="text-sm text-gray-600 mt-2">No hay unidades disponibles para alquilar. Consultá al vendedor.</p>
   </div>
 
-  <div v-else class="mb-6 bg-gray-50 p-4 rounded-lg">
-    <h2 class="font-heading text-lg font-semibold text-gray-800 mb-3">Elegí las fechas</h2>
+  <div v-else class="config-box">
+    <h2 class="config-title">Elegí las fechas</h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
       <div>
         <label for="rental-start" class="field-label">Desde</label>
-        <input
-          id="rental-start"
-          type="date"
-          v-model="startDate"
-          :min="todayISO"
-          :aria-invalid="!!errors.startDate"
-          class="field-input"
-        />
+        <input id="rental-start" v-model="startDate" type="date" :min="todayISO" :aria-invalid="Boolean(errors.startDate)" class="field-input" />
         <p v-if="errors.startDate" class="field-error" role="alert">{{ errors.startDate }}</p>
       </div>
       <div>
         <label for="rental-end" class="field-label">Hasta</label>
-        <input
-          id="rental-end"
-          type="date"
-          v-model="endDate"
-          :min="startDate || todayISO"
-          :aria-invalid="!!errors.endDate"
-          class="field-input"
-        />
+        <input id="rental-end" v-model="endDate" type="date" :min="endMin" :aria-invalid="Boolean(errors.endDate)" class="field-input" />
         <p v-if="errors.endDate" class="field-error" role="alert">{{ errors.endDate }}</p>
       </div>
     </div>
@@ -199,25 +204,14 @@ export default {
       </p>
     </div>
 
-    <div v-if="totalPrice > 0" class="pt-4 border-t border-gray-200">
-      <p class="text-lg text-gray-700 mb-2">
-        Período: <span class="font-semibold">{{ totalDays }} {{ totalDays === 1 ? 'día' : 'días' }}</span>
-      </p>
-      <p class="text-lg text-gray-700 mb-2">
-        Total: <span class="font-bold text-3xl text-secondary">${{ formatPrice(totalPrice) }}</span>
-      </p>
+    <div v-if="totalPrice > 0" class="config-total">
+      <p class="text-lg text-gray-700 mb-2">Período: <span class="font-semibold">{{ periodLabel }}</span></p>
+      <p class="text-lg text-gray-700 mb-2">Total: <span class="config-total-value">{{ totalLabel }}</span></p>
     </div>
   </div>
 
   <slot />
 
-  <button v-if="inStock" @click="$emit('add-to-cart')"
-    type="button"
-    :disabled="!canAdd"
-    class="w-full h-12 bg-primary text-white font-semibold px-6 rounded-lg transition hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed mb-2">
-    {{ buttonLabel }}
-  </button>
-  <p v-if="inStock && !hasDates" class="text-sm text-gray-600 mb-6">
-    Elegí fecha de inicio y de fin para ver el total.
-  </p>
+  <button v-if="inStock" type="button" class="button button-lg button-block button-primary mb-2" :disabled="!canAdd" :aria-busy="busy" @click="add">{{ buttonLabel }}</button>
+  <p v-if="showDatesHint" class="text-sm text-gray-600 mb-6">Elegí fecha de inicio y de fin para ver el total.</p>
 </template>

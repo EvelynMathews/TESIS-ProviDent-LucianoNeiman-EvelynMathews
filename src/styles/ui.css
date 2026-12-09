@@ -1,0 +1,478 @@
+/* Piezas que se repiten en toda la app: botones, tarjetas, avisos, modales y títulos. */
+@layer components {
+  /* Dos botones: en celular uno debajo del otro (el principal arriba), con lugar para el dedo */
+  .stack-buttons {
+    @apply flex flex-col-reverse gap-3 sm:flex-row;
+  }
+
+  .stack-buttons > * {
+    @apply sm:flex-1;
+  }
+
+  /* Botones: .button + un color (+ tamaño opcional) */
+  .button {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2 rounded-lg font-semibold text-center leading-tight transition;
+    @apply disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .button-sm {
+    @apply min-h-9 px-4 py-1.5 text-sm;
+  }
+
+  .button-lg {
+    @apply min-h-12 px-6;
+  }
+
+  .button-block {
+    @apply flex w-full;
+  }
+
+  .button-primary {
+    @apply bg-primary text-white hover:bg-primary-600;
+  }
+
+  .button-outline {
+    @apply border-2 border-primary text-primary hover:bg-primary-50;
+  }
+
+  .button-muted {
+    @apply bg-gray-100 text-gray-700 hover:bg-gray-200;
+  }
+
+  .button-neutral {
+    @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+  }
+
+  .button-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .button-danger-text {
+    @apply text-red-700 hover:bg-red-50;
+  }
+
+  /* Botón redondo solo con ícono (quitar, cerrar) */
+  .icon-btn {
+    @apply inline-flex flex-shrink-0 items-center justify-center w-10 h-10 rounded-full text-gray-500 transition;
+    @apply hover:bg-gray-100 disabled:opacity-50;
+  }
+
+  .icon-btn-sm {
+    @apply w-8 h-8;
+  }
+
+  .icon-btn-danger {
+    @apply hover:text-red-700 hover:bg-red-50;
+  }
+
+  .link {
+    @apply font-semibold text-primary-700 hover:underline;
+  }
+
+  /* Tarjetas */
+  .card {
+    @apply bg-white rounded-xl border border-gray-200;
+  }
+
+  .card-body {
+    @apply p-5 sm:p-6;
+  }
+
+  .state-empty {
+    @apply bg-white rounded-xl border border-gray-200 p-10 sm:p-12 text-center;
+  }
+
+  .state-empty-icon {
+    @apply w-20 h-20 mx-auto text-primary-200 mb-4;
+  }
+
+  /* Avisos */
+  .msg {
+    @apply px-3 py-2 rounded-lg text-sm m-0;
+  }
+
+  .msg-warning {
+    @apply bg-amber-50 text-amber-900;
+  }
+
+  .msg-error {
+    @apply bg-red-50 text-red-800;
+  }
+
+  .msg-success {
+    @apply bg-secondary-50 text-secondary-800;
+  }
+
+  .msg-info {
+    @apply bg-primary-50 text-primary-900;
+  }
+
+  /* Títulos de página y de sección */
+  .page {
+    @apply min-h-screen bg-gray-50 pt-8 pb-16;
+  }
+
+  .page-container {
+    @apply max-w-6xl mx-auto px-4;
+  }
+
+  .title-page {
+    @apply font-heading text-3xl font-bold text-gray-800 m-0;
+  }
+
+  .title-section {
+    @apply font-heading text-xl font-bold text-gray-800 mb-4;
+  }
+
+  /* Modales */
+  .modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50;
+  }
+
+  .modal-panel {
+    @apply w-full max-w-md p-6 bg-white rounded-lg shadow-xl;
+  }
+
+  .modal-heading {
+    @apply font-heading text-xl font-bold text-gray-800 mb-3;
+  }
+
+  .modal-buttons {
+    @apply flex flex-col-reverse gap-3 sm:flex-row sm:justify-end;
+  }
+
+  .price {
+    @apply font-bold tabular-nums;
+  }
+
+  .button-secondary {
+    @apply bg-secondary-700 text-white hover:bg-secondary-800;
+  }
+
+  /* Botón de texto chico (acciones de una fila: Editar, Pausar, Eliminar) */
+  .text-btn {
+    @apply min-h-9 px-3 rounded-lg;
+  }
+
+  /* Página angosta (formularios y configuración) */
+  .page-narrow {
+    @apply bg-gray-50 min-h-screen pb-16;
+  }
+
+  .page-narrow-container {
+    @apply max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8;
+  }
+
+  /* Marca de "Listo" en un paso o una sección */
+  .done-badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-secondary-800;
+  }
+
+  /* Estado en forma de píldora (Activo / Pausado) */
+  .status-pill {
+    @apply text-xs font-semibold px-2 py-0.5 rounded-full;
+  }
+
+  .status-pill-on {
+    @apply bg-secondary-50 text-secondary-800;
+  }
+
+  .status-pill-off {
+    @apply bg-gray-100 text-gray-700;
+  }
+
+  /* Página con formas decorativas de fondo (perfil, publicaciones) */
+  .page-decorated {
+    @apply relative min-h-screen overflow-hidden bg-surface pb-16;
+  }
+
+  .page-wide-container {
+    @apply relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8;
+  }
+
+  /* Título de página con un botón a la derecha */
+  .page-heading {
+    @apply mb-6 flex flex-wrap items-end justify-between gap-4;
+  }
+
+  /* Aviso del resultado de una acción */
+  .notice {
+    @apply mb-4 rounded-lg border border-gray-200 bg-white px-4 py-3 text-gray-800;
+  }
+
+  .state-error {
+    @apply rounded-xl border border-red-200 bg-white p-8 text-center;
+  }
+
+  /* Filtros tipo píldora */
+  .chip {
+    @apply h-9 rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-primary-50;
+  }
+
+  .chip-active {
+    @apply border-primary-700 bg-primary-700 text-white hover:bg-primary-700;
+  }
+
+  /* Bloque blanco con borde para secciones de una página */
+  .panel {
+    @apply rounded-2xl border border-gray-200 bg-white p-5 sm:p-6;
+  }
+
+  .panel-title {
+    @apply font-heading text-lg font-bold text-gray-800 mb-3;
+  }
+
+  .link-underline {
+    @apply font-semibold text-primary-700 underline underline-offset-2;
+  }
+
+  .chip-count {
+    @apply tabular-nums text-gray-500;
+  }
+
+  .chip-active .chip-count {
+    @apply text-primary-100;
+  }
+
+  .chips {
+    @apply flex gap-2;
+  }
+
+  /* Filtros que se deslizan de costado en celular */
+  .chips-scroll {
+    @apply -mx-4 mb-5 overflow-x-auto px-4;
+  }
+
+  .chips-scroll .chip {
+    @apply h-10 whitespace-nowrap;
+  }
+
+  /* Tarjeta de un número (resúmenes de dinero o cantidades) */
+  .stat-tile {
+    @apply rounded-2xl border border-gray-200 bg-white p-5;
+  }
+
+  .stat-tile-label {
+    @apply m-0 font-sans text-sm font-normal text-gray-600;
+  }
+
+  .stat-tile-value {
+    @apply m-0 font-heading text-2xl font-bold tabular-nums text-gray-900;
+  }
+
+  .stat-tile-hint {
+    @apply m-0 mt-1 text-xs text-gray-600;
+  }
+
+  .button-accent {
+    @apply bg-accent-700 text-white hover:bg-accent-800;
+  }
+
+  .link-back {
+    @apply mb-6 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline;
+  }
+
+  /* Grilla de tarjetas de productos (catálogo, perfil de vendedor, portada) */
+  .product-grid {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4;
+  }
+
+  /* Aviso de error destacado (con borde) */
+  .msg-strong {
+    @apply border border-red-200 p-3 font-semibold;
+  }
+
+  .modal-icon {
+    @apply mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-50;
+  }
+
+  /* Ventana que en celular sube desde abajo */
+  .sheet-backdrop {
+    @apply fixed inset-0 z-[200] flex items-end justify-center bg-black/50 sm:items-center sm:p-4;
+  }
+
+  .sheet-panel {
+    @apply max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:max-w-xl sm:rounded-2xl;
+  }
+
+  .sheet-icon {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary;
+  }
+
+  /* Resultado de agregar al carrito en el detalle del producto */
+  .feedback {
+    @apply mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg p-4;
+  }
+
+  .feedback-success {
+    @apply border border-secondary-200 bg-secondary-50 text-secondary-800;
+  }
+
+  .feedback-error {
+    @apply border border-red-200 bg-red-50 text-red-800;
+  }
+
+  .not-found {
+    @apply flex min-h-[70vh] items-center justify-center bg-surface px-4 py-16;
+  }
+
+  .whatsapp-button {
+    @apply fixed bottom-3 right-3 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition;
+    @apply hover:scale-105 hover:shadow-xl sm:bottom-6 sm:right-6 sm:h-14 sm:w-14;
+  }
+
+  .button-danger-outline {
+    @apply border border-red-300 text-red-700 hover:bg-red-50;
+  }
+
+  /* Título de un bloque con un enlace o botón a la derecha */
+  .panel-heading {
+    @apply mb-4 flex items-center justify-between gap-3;
+  }
+
+  /* Error destacado de un formulario o de un pago */
+  .error-box {
+    @apply mb-4 rounded-lg border border-red-200 bg-red-50 p-4 outline-none;
+  }
+
+  /* Tarjeta centrada con un ícono grande arriba (confirmaciones y estados) */
+  .status-card {
+    @apply rounded-lg bg-white p-8 shadow-md;
+  }
+
+  .status-icon {
+    @apply mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full;
+  }
+
+  /* Aviso más grande (resultado de guardar un formulario) */
+  .msg-big {
+    @apply border p-4 font-semibold;
+  }
+
+  .msg-big.msg-error {
+    @apply border-red-200;
+  }
+
+  .msg-big.msg-success {
+    @apply border-secondary-200;
+  }
+
+  /* Aviso amarillo con ícono */
+  .warning-box {
+    @apply flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900;
+  }
+
+  .success-box {
+    @apply mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-800;
+  }
+
+  /* Contacto entre comprador y vendedor */
+  .contact-block {
+    @apply rounded-xl border border-gray-200 bg-gray-50/60 p-4;
+  }
+
+  .contact-button {
+    @apply inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition;
+  }
+
+  .contact-button-whatsapp {
+    @apply bg-[#25D366] text-white hover:brightness-95;
+  }
+
+  .contact-button-outline {
+    @apply border-2 border-primary text-primary hover:bg-primary-50;
+  }
+
+  .contact-button-plain {
+    @apply border border-gray-300 text-gray-700 hover:bg-white;
+  }
+
+  /* Avisos flotantes */
+  .toast-stack {
+    @apply fixed inset-x-4 bottom-22 z-[60] flex flex-col gap-3 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-96;
+  }
+
+  .toast {
+    @apply flex items-start gap-3 rounded-lg border p-4 shadow-lg;
+  }
+
+  .toast-success {
+    @apply border-green-400 bg-green-100 text-green-700;
+  }
+
+  .toast-error {
+    @apply border-red-400 bg-red-100 text-red-700;
+  }
+
+  .toast-info {
+    @apply border-primary-200 bg-primary-50 text-primary-700;
+  }
+
+  .star-button {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-gray-100;
+  }
+
+  .pending-notice {
+    @apply mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center;
+  }
+
+  .classified-dialog {
+    @apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl;
+  }
+
+  .dialog-close {
+    @apply absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/60 text-gray-600 transition hover:bg-white;
+  }
+
+  .support-card {
+    @apply flex flex-col rounded-lg bg-white p-6 shadow-md;
+  }
+
+  .support-icon {
+    @apply mb-4 flex h-12 w-12 items-center justify-center rounded-full;
+  }
+
+  .support-cta {
+    @apply block w-full rounded-lg px-4 py-3 text-center font-semibold text-white shadow-md transition hover:opacity-90;
+  }
+
+  .status-icon-info {
+    @apply bg-primary-50 text-primary;
+  }
+
+  .status-icon-ok {
+    @apply bg-secondary-50 text-secondary-700;
+  }
+
+  .status-icon-bad {
+    @apply bg-red-50 text-red-700;
+  }
+
+  .legal-summary {
+    @apply mb-10 max-w-prose rounded-lg border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-900;
+  }
+
+  .legal-index-link {
+    @apply text-gray-700 underline-offset-4 hover:text-primary-700 hover:underline;
+  }
+
+  .warning-action {
+    @apply inline-flex items-center bg-amber-700 text-sm font-semibold text-white hover:bg-amber-800;
+  }
+
+  .warning-dismiss {
+    @apply border border-amber-300 text-sm font-semibold text-amber-900 hover:bg-amber-100;
+  }
+
+  .text-link-btn {
+    @apply inline-flex items-center text-sm font-semibold text-primary-700 hover:bg-primary-50;
+  }
+
+  .button-soft-green {
+    @apply border border-secondary-300 bg-white text-secondary-800 hover:bg-secondary-50;
+  }
+
+  .button-white {
+    @apply bg-white text-primary shadow-md hover:bg-gray-50;
+  }
+}

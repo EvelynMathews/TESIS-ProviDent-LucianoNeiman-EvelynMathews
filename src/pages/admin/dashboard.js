@@ -14,9 +14,11 @@
 import { supabase } from '../../services/supabase'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatDate } from '../../services/format'
+import adminTable from './admin-table'
 
 export default {
     name: 'AdminDashboard',
+    mixins: [adminTable],
     components: {
         AdminLayout
     },
@@ -33,6 +35,12 @@ export default {
         }
     },
     methods: {
+        stockOf(product) {
+            return this.orDash(product.supply_products?.stock_qty)
+        },
+        activeLabel(product) {
+            return product.is_active ? 'Activo' : 'Inactivo'
+        },
         formatDateTime(value) {
             return formatDate(value, true)
         },

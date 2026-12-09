@@ -1,259 +1,157 @@
 <script>
 /**
  * Vista del carrito de compras del usuario.
- * Propósito: Mostrar los productos y servicios que el usuario agregó, permitir cambiar
- * cantidades (solo insumos), quitar artículos y ver el total del pedido.
- * Funcionamiento: Usa el servicio `cart.js` (sincronizado con Supabase) para leer los ítems
- * (`cartItems`) y modificarlos. Sin sesión el carrito se guarda en el navegador; para pagar
- * se pide iniciar sesión. "Ir al pago" lleva al checkout, donde se elige el domicilio y se
- * paga con Mercado Pago. Si quedó un pago sin terminar, se muestra un aviso para retomarlo.
+ * Muestra lo que se agregó, permite cambiar cantidades (solo insumos), quitar artículos o vaciar el carrito.
+ * Sin sesión el carrito se guarda en el navegador; para pagar se pide iniciar sesión.
+ * "Ir al pago" lleva al checkout. Si quedó un pago sin terminar, se muestra un aviso para retomarlo.
  */
-
 import { getCartItems, updateQuantity, removeFromCart, getCartTotal, syncCartWithSupabase } from '../services/cart'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import { showToast } from '../services/toast'
 import { getPendingOrder, getOrderStatus } from '../services/checkout'
+import { countLabel } from '../services/format'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import UnavailableBadge from '../components/UnavailableBadge.vue'
-import { formatPrice, formatDate } from '../services/format'
-
-const TYPE_LABELS = {
-    SUPPLY: 'Insumo',
-    PROSTHESIS: 'Prótesis',
-    PLASTER_SERVICE: 'Modelado en yeso',
-    RENTAL: 'Alquiler',
-}
+import CartItem from '../components/cart/CartItem.vue'
+import CartSummary from '../components/cart/CartSummary.vue'
+import CartEmpty from '../components/cart/CartEmpty.vue'
+import ClearCartButton from '../components/cart/ClearCartButton.vue'
 
 export default {
-    name: 'Cart',
-    components: {
-        LoadingSpinner,
-        ConfirmModal,
-        UnavailableBadge
-    },
-    data() {
-        return {
-            loading: true,
-            busyId: null,
-            pendingOrderId: null,
-            itemToRemove: null,
-            userId: null,
-        }
-    },
-    computed: {
-        cartItems() {
-            return getCartItems().value
-        },
-        cartTotal() {
-            return getCartTotal()
-        },
-        isEmpty() {
-            return this.cartItems.length === 0
-        },
-        unavailableCount() {
-            return this.cartItems.filter(i => i.unavailable).length
-        },
-        itemCount() {
-            return this.cartItems.reduce((n, i) => n + (i.quantity || 0), 0)
-        }
-    },
-    methods: {
-        formatPrice,
-        formatDate,
-        typeLabel(type) {
-            return TYPE_LABELS[type] || ''
-        },
-        atStockLimit(item) {
-            return item.stock != null && item.quantity >= item.stock
-        },
-        detailPath(item) {
-            return `/productos/${item.product_id}`
-        },
-        async changeQuantity(item, delta) {
-            const next = item.quantity + delta
-            if (next < 1) return
-            this.busyId = item.id
-            try { await updateQuantity(item.id, next) } finally { this.busyId = null }
-        },
-        async confirmRemoveItem() {
-            const item = this.itemToRemove
-            this.itemToRemove = null
-            this.busyId = item.id
-            try {
-                await removeFromCart(item.id)
-                showToast(`${item.name} se quitó del carrito`)
-            } catch {
-                showToast('No se pudo quitar el artículo del carrito', 'error')
-            } finally {
-                this.busyId = null
-            }
-        },
-        openCheckout() {
-            if (!this.userId) {
-                showToast('Iniciá sesión para finalizar tu compra. Tu carrito queda guardado.', 'info', 5000)
-                this.$router.push({ path: '/login', query: { redirect: '/checkout' } })
-                return
-            }
-            this.$router.push('/checkout')
-        },
-    },
-    async mounted() {
-        this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userId = user.id })
-        const pending = getPendingOrder()?.orderId || null
-        if (pending) getOrderStatus(pending).then(status => { if (status === 'CREATED') this.pendingOrderId = pending })
-        try {
-            await syncCartWithSupabase()
-        } finally {
-            this.loading = false
-        }
-    },
-    beforeUnmount() {
-        this.unsubscribeAuth?.()
+  name: 'Cart',
+  components: { LoadingSpinner, ConfirmModal, CartItem, CartSummary, CartEmpty, ClearCartButton },
+  data() {
+    return {
+      loading: true,
+      busyId: null,
+      pendingOrderId: null,
+      itemToRemove: null,
+      userId: null,
     }
+  },
+  computed: {
+    cartItems() {
+      return getCartItems().value
+    },
+    cartTotal() {
+      return getCartTotal()
+    },
+    isEmpty() {
+      return this.cartItems.length === 0
+    },
+    showCount() {
+      return !this.loading && !this.isEmpty
+    },
+    unavailableCount() {
+      return this.cartItems.filter(i => i.unavailable).length
+    },
+    itemCountLabel() {
+      const count = this.cartItems.reduce((n, i) => n + (i.quantity || 0), 0)
+      return countLabel(count, 'artículo', 'artículos')
+    },
+    showPendingPayment() {
+      return Boolean(this.pendingOrderId && this.userId)
+    },
+    pendingPaymentLink() {
+      return { path: '/pago/resultado', query: { orden: this.pendingOrderId } }
+    },
+    removeMessage() {
+      return `¿Querés quitar “${this.itemToRemove?.name}” del carrito?`
+    }
+  },
+  methods: {
+    isBusy(item) {
+      return this.busyId === item.id
+    },
+    async changeQuantity(item, delta) {
+      try {
+        await updateQuantity(item.id, item.quantity + delta)
+      } catch (error) {
+        showToast(error.friendly ? error.message : 'No pudimos cambiar la cantidad. Intentá de nuevo.', 'error')
+      }
+    },
+    askRemove(item) {
+      this.itemToRemove = item
+    },
+    cancelRemove() {
+      this.itemToRemove = null
+    },
+    async confirmRemoveItem() {
+      const item = this.itemToRemove
+      this.itemToRemove = null
+      this.busyId = item.id
+      try {
+        await removeFromCart(item.id)
+        showToast(`${item.name} se quitó del carrito`)
+      } catch {
+        showToast('No se pudo quitar el artículo del carrito', 'error')
+      } finally {
+        this.busyId = null
+      }
+    },
+    openCheckout() {
+      if (!this.userId) {
+        showToast('Iniciá sesión para finalizar tu compra. Tu carrito queda guardado.', 'info', 5000)
+        this.$router.push({ path: '/login', query: { redirect: '/checkout' } })
+        return
+      }
+      this.$router.push('/checkout')
+    },
+    async checkPendingPayment() {
+      const pending = getPendingOrder()?.orderId
+      if (pending && await getOrderStatus(pending) === 'CREATED') this.pendingOrderId = pending
+    }
+  },
+  async mounted() {
+    this.unsubscribeAuth = subscribeToAuthStateChanges(user => { this.userId = user.id })
+    this.checkPendingPayment()
+    try {
+      await syncCartWithSupabase()
+    } finally {
+      this.loading = false
+    }
+  },
+  beforeUnmount() {
+    this.unsubscribeAuth?.()
+  }
 }
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50 pt-8 pb-16">
-        <div class="max-w-6xl mx-auto px-4">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-                <h1 class="font-heading text-3xl font-bold text-gray-800 m-0">Mi carrito</h1>
-                <p v-if="!loading && !isEmpty" class="text-gray-600 m-0">{{ itemCount }} {{ itemCount === 1 ? 'artículo' : 'artículos' }}</p>
-            </div>
-
-            <div v-if="pendingOrderId && userId" class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3" role="status">
-                <p class="m-0 text-sm text-primary-900 flex-1">Tenés un pago iniciado que todavía no se confirmó.</p>
-                <RouterLink :to="{ path: '/pago/resultado', query: { orden: pendingOrderId } }" class="text-sm font-semibold text-primary-800 underline underline-offset-4">Ver estado del pago</RouterLink>
-            </div>
-
-            <LoadingSpinner v-if="loading" message="Cargando carrito..." />
-
-            <div v-else-if="isEmpty" class="bg-white rounded-xl border border-gray-200 p-10 sm:p-12 text-center">
-                <svg class="w-20 h-20 mx-auto text-primary-200 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                </svg>
-                <h2 class="font-heading text-2xl font-bold text-gray-800 mb-2">Tu carrito está vacío</h2>
-                <p class="text-gray-600 mb-6">Agregá insumos, prótesis o alquileres desde el catálogo.</p>
-                <RouterLink to="/productos"
-                    class="inline-block px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                    Ver catálogo
-                </RouterLink>
-            </div>
-
-            <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-                <ul class="lg:col-span-2 space-y-4" aria-label="Artículos en el carrito">
-                    <li v-for="item in cartItems" :key="item.id"
-                        class="rounded-xl border p-4 sm:p-5 transition-opacity"
-                        :class="[item.unavailable ? 'bg-gray-100 border-gray-200 text-gray-500' : 'bg-white border-gray-200', { 'opacity-60': busyId === item.id }]"
-                        :title="item.unavailable ? `No disponible: ${item.unavailable}` : null">
-                        <div class="flex gap-4">
-                            <RouterLink :to="detailPath(item)" class="flex-shrink-0" tabindex="-1" aria-hidden="true">
-                                <img :src="item.image || '/placeholder-product.svg'" alt=""
-                                    class="w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-lg bg-gray-100"
-                                    :class="{ 'grayscale opacity-60': item.unavailable }" />
-                            </RouterLink>
-
-                            <div class="flex-1 min-w-0">
-                                <div class="flex justify-between items-start gap-2">
-                                    <div class="min-w-0">
-                                        <p v-if="typeLabel(item.product_type)" class="text-xs font-semibold text-secondary-800 mb-0.5">{{ typeLabel(item.product_type) }}</p>
-                                        <h2 class="font-heading text-base sm:text-lg font-bold text-gray-800 mb-0.5 leading-snug">
-                                            <RouterLink :to="detailPath(item)" class="hover:underline">{{ item.name }}</RouterLink>
-                                        </h2>
-                                        <p class="text-xs text-gray-600 m-0">Vendido por {{ item.seller?.username }}</p>
-                                        <UnavailableBadge v-if="item.unavailable" :reason="item.unavailable" />
-                                    </div>
-                                    <button @click="itemToRemove = item" type="button" :disabled="busyId === item.id"
-                                        :aria-label="`Quitar ${item.name} del carrito`"
-                                        class="flex-shrink-0 w-10 h-10 -mr-2 -mt-1 rounded-full flex items-center justify-center text-gray-500 hover:text-red-700 hover:bg-red-50 transition">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                <div v-if="item.product_type === 'RENTAL' && item.rental_details" class="mt-3 bg-primary-50 px-3 py-2 rounded-lg text-sm text-gray-700">
-                                    <p class="m-0"><span class="font-medium">Del</span> {{ formatDate(item.rental_details.start_date) }} ({{ item.rental_details.start_time }}) <span class="font-medium">al</span> {{ formatDate(item.rental_details.end_date) }} ({{ item.rental_details.end_time }})</p>
-                                    <p class="m-0 text-gray-600">{{ item.rental_details.total_days }} {{ item.rental_details.total_days === 1 ? 'día' : 'días' }}</p>
-                                </div>
-
-                                <div v-if="item.product_type === 'PLASTER_SERVICE' && item.custom_description" class="mt-3 bg-secondary-50 px-3 py-2 rounded-lg">
-                                    <p class="text-xs font-semibold text-gray-700 mb-0.5">Tu pedido</p>
-                                    <p class="text-sm text-gray-700 m-0 line-clamp-3">{{ item.custom_description }}</p>
-                                </div>
-
-                                <p v-if="item.product_type === 'PROSTHESIS' && item.config" class="mt-3 text-sm text-gray-700 bg-accent-50 px-3 py-2 rounded-lg m-0">
-                                    {{ (item.config.teeth?.length || item.config.combinations?.length || 0) }}
-                                    {{ (item.config.teeth?.length || item.config.combinations?.length || 0) === 1 ? 'pieza' : 'piezas' }} configuradas
-                                </p>
-
-                                <div class="flex items-end justify-between gap-3 mt-3">
-                                    <div v-if="item.product_type === 'SUPPLY' && !item.unavailable" class="flex items-center border border-gray-300 rounded-lg" role="group" :aria-label="`Cantidad de ${item.name}`">
-                                        <button @click="changeQuantity(item, -1)" type="button" aria-label="Restar uno"
-                                            class="w-10 h-10 text-lg hover:bg-gray-100 transition rounded-l-lg disabled:opacity-40 disabled:cursor-not-allowed"
-                                            :disabled="item.quantity <= 1 || busyId === item.id">
-                                            −
-                                        </button>
-                                        <output class="w-10 text-center font-semibold tabular-nums" aria-live="polite">{{ item.quantity }}</output>
-                                        <button @click="changeQuantity(item, 1)" type="button" aria-label="Sumar uno"
-                                            :disabled="busyId === item.id || atStockLimit(item)"
-                                            class="w-10 h-10 text-lg hover:bg-gray-100 transition rounded-r-lg disabled:opacity-40">
-                                            +
-                                        </button>
-                                    </div>
-                                    <span v-else></span>
-
-                                    <div class="text-right">
-                                        <p v-if="item.quantity > 1" class="text-xs text-gray-600 m-0 tabular-nums">${{ formatPrice(item.price) }} c/u</p>
-                                        <p class="text-lg font-bold m-0 tabular-nums" :class="item.unavailable ? 'text-gray-500 line-through' : 'text-gray-900'">${{ formatPrice(item.price * item.quantity) }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                </ul>
-
-                <aside class="bg-white rounded-xl border border-gray-200 p-6 lg:sticky lg:top-24" aria-labelledby="summary-title">
-                    <h2 id="summary-title" class="font-heading text-xl font-bold text-gray-800 mb-4">Resumen</h2>
-
-                    <dl class="space-y-3 mb-5 pb-5 border-b border-gray-200 text-gray-700">
-                        <div class="flex justify-between">
-                            <dt>Subtotal</dt>
-                            <dd class="tabular-nums m-0">${{ formatPrice(cartTotal) }}</dd>
-                        </div>
-                        <div class="flex justify-between">
-                            <dt>Envío</dt>
-                            <dd class="text-sm text-gray-600 m-0 text-right">Se calcula al elegir el domicilio</dd>
-                        </div>
-                    </dl>
-
-                    <div class="flex justify-between items-baseline mb-6">
-                        <span class="font-heading text-lg font-bold text-gray-800">Total sin envío</span>
-                        <span class="font-heading text-2xl font-bold text-gray-900 tabular-nums">${{ formatPrice(cartTotal) }}</span>
-                    </div>
-
-                    <p v-if="unavailableCount" class="mb-3 px-3 py-2 rounded-lg bg-amber-50 text-amber-900 text-sm" role="status">
-                        {{ unavailableCount === 1 ? 'Un producto ya no está disponible' : `${unavailableCount} productos ya no están disponibles` }}. Quitalos del carrito para poder pagar.
-                    </p>
-                    <button ref="checkoutButton" @click="openCheckout" type="button" :disabled="unavailableCount > 0"
-                        class="w-full h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition mb-3 disabled:opacity-50 disabled:cursor-not-allowed">
-                        Ir al pago
-                    </button>
-
-                    <RouterLink to="/productos"
-                        class="block w-full text-center py-3 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition">
-                        Seguir comprando
-                    </RouterLink>
-                </aside>
-            </div>
+  <div class="page">
+    <div class="page-container">
+      <div class="cart-header">
+        <h1 class="title-page">Mi carrito</h1>
+        <div v-if="showCount" class="cart-header-actions">
+          <p class="text-gray-600 m-0">{{ itemCountLabel }}</p>
+          <ClearCartButton />
         </div>
+      </div>
 
-        <ConfirmModal v-if="itemToRemove"
-            title="Quitar del carrito"
-            :message="`¿Querés quitar “${itemToRemove.name}” del carrito?`"
-            confirm-text="Quitar"
-            @confirm="confirmRemoveItem"
-            @cancel="itemToRemove = null" />
+      <div v-if="showPendingPayment" class="cart-pending" role="status">
+        <p class="m-0 text-sm text-primary-900 flex-1">Tenés un pago iniciado que todavía no se confirmó.</p>
+        <RouterLink :to="pendingPaymentLink" class="text-sm font-semibold text-primary-800 underline underline-offset-4">Ver estado del pago</RouterLink>
+      </div>
+
+      <LoadingSpinner v-if="loading" message="Cargando carrito..." />
+
+      <CartEmpty v-else-if="isEmpty" />
+
+      <div v-else class="cart-layout">
+        <ul class="lg:col-span-2 space-y-4" aria-label="Artículos en el carrito">
+          <CartItem v-for="item in cartItems" :key="item.id" :item="item" :busy="isBusy(item)"
+            @change="changeQuantity(item, $event)" @remove="askRemove(item)" />
+        </ul>
+
+        <CartSummary :total="cartTotal" :unavailable-count="unavailableCount" @checkout="openCheckout" />
+      </div>
     </div>
+
+    <ConfirmModal v-if="itemToRemove"
+      title="Quitar del carrito"
+      :message="removeMessage"
+      confirm-text="Quitar"
+      @confirm="confirmRemoveItem"
+      @cancel="cancelRemove" />
+  </div>
 </template>

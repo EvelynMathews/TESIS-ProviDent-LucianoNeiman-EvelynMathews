@@ -74,22 +74,22 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="user in filteredUsers" :key="user.id" :class="{ protected: isProtected(user) }">
+                    <tr v-for="user in filteredUsers" :key="user.id" :class="rowClass(user)">
                         <td>
                             <div class="user-name">{{ user.first_name }} {{ user.last_name }}</div>
-                            <div class="user-email">{{ user.email || '-' }}</div>
+                            <div class="user-email">{{ orDash(user.email) }}</div>
                         </td>
                         <td>
                             <div class="role-list">
-                                <span v-for="role in user.roles" :key="role" class="role-badge" :class="role.toLowerCase()">
-                                    {{ roleLabels[role] || role }}
+                                <span v-for="role in user.roles" :key="role" class="role-badge" :class="codeClass(role)">
+                                    {{ roleLabel(role) }}
                                 </span>
                             </div>
                         </td>
-                        <td>{{ user.location || '-' }}</td>
+                        <td>{{ orDash(user.location) }}</td>
                         <td>
-                            <span class="status-badge" :class="user.is_active ? 'active' : 'inactive'">
-                                {{ user.is_active ? 'Activo' : 'Dado de baja' }}
+                            <span class="status-badge" :class="statusClass(user.is_active)">
+                                {{ activeLabel(user) }}
                             </span>
                         </td>
                         <td>{{ formatDate(user.created_at) }}</td>
@@ -110,16 +110,16 @@
                                 </button>
                             </div>
                             <div v-else class="action-buttons">
-                                <RouterLink :to="`/admin/users/${user.id}/edit`" class="btn-icon edit" title="Editar" aria-label="Editar">
+                                <RouterLink :to="editPath(user)" class="btn-icon edit" title="Editar" aria-label="Editar">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" stroke="currentColor" stroke-width="2"/>
                                     </svg>
                                 </RouterLink>
                                 <button type="button" class="btn-icon"
-                                    :class="user.is_active ? 'deactivate' : 'activate'"
-                                    :title="user.is_active ? 'Dar de baja' : 'Dar de alta'"
-                                    :aria-label="user.is_active ? 'Dar de baja' : 'Dar de alta'"
-                                    :disabled="busyId === user.id" @click="userToToggle = user">
+                                    :class="toggleClass(user)"
+                                    :title="toggleLabel(user)"
+                                    :aria-label="toggleLabel(user)"
+                                    :disabled="isBusy(user)" @click="askToggle(user)">
                                     <svg v-if="user.is_active" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
                                         <path d="M4.93 4.93l14.14 14.14" stroke="currentColor" stroke-width="2"/>
@@ -136,10 +136,10 @@
             </table>
         </div>
 
-        <div v-if="userToToggle" class="modal-overlay" @click.self="userToToggle = null">
+        <div v-if="userToToggle" class="modal-overlay" @click.self="cancelToggle">
             <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="toggle-user-title">
                 <h2 id="toggle-user-title" class="modal-title">
-                    {{ userToToggle.is_active ? 'Dar de baja usuario' : 'Dar de alta usuario' }}
+                    {{ toggleTitle }}
                 </h2>
                 <p v-if="userToToggle.is_active" class="modal-body">
                     ¿Dar de baja a {{ userToToggle.first_name }} {{ userToToggle.last_name }}? No va a poder iniciar sesión,
@@ -150,10 +150,10 @@
                     y sus productos activos vuelven a verse.
                 </p>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" @click="userToToggle = null">Cancelar</button>
-                    <button type="button" class="btn" :class="userToToggle.is_active ? 'btn-danger' : 'btn-primary'"
-                        :disabled="busyId === userToToggle.id" @click="confirmToggle">
-                        {{ busyId === userToToggle.id ? 'Guardando...' : (userToToggle.is_active ? 'Dar de baja' : 'Dar de alta') }}
+                    <button type="button" class="btn btn-secondary" @click="cancelToggle">Cancelar</button>
+                    <button type="button" class="btn" :class="confirmClass"
+                        :disabled="isBusy(userToToggle)" @click="confirmToggle">
+                        {{ confirmLabel }}
                     </button>
                 </div>
             </div>

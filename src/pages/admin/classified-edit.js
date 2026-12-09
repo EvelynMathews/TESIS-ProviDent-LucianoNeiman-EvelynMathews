@@ -40,6 +40,13 @@ export default {
         }
     },
     computed: {
+        pageTitle() {
+            return this.adId ? 'Editar anuncio' : 'Nuevo anuncio'
+        },
+        saveLabel() {
+            if (this.saving) return 'Guardando...'
+            return this.adId ? 'Guardar cambios' : 'Crear anuncio'
+        },
         adId() {
             return this.$route.params.id || null
         }

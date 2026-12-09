@@ -60,6 +60,27 @@ export default {
         }
     },
     computed: {
+        stepLabel() {
+            return `Paso ${this.displayStep} de ${this.totalSteps}`
+        },
+        showType() {
+            return this.currentStep === 1 && !this.previewMode
+        },
+        showService() {
+            return this.currentStep === 2 && this.publicationType === 'service' && !this.previewMode
+        },
+        showForm() {
+            return this.currentStep === 3 && !this.previewMode
+        },
+        showPreview() {
+            return this.previewMode && !this.published
+        },
+        isProduct() {
+            return this.publicationType === 'product'
+        },
+        missingText() {
+            return this.missingFields.join(', ')
+        },
         formType() {
             return this.publicationType === 'product' ? 'supply' : this.serviceType
         },
@@ -103,6 +124,12 @@ export default {
         }
     },
     methods: {
+        setShippingConfigured(value) {
+            this.shippingConfigured = value
+        },
+        cancelPhone() {
+            this.askPhone = false
+        },
         showError(message) {
             this.errorMessage = message
             setTimeout(() => { this.errorMessage = null }, 5000)
@@ -195,14 +222,14 @@ export default {
 </script>
 
 <template>
-    <section class="min-h-screen bg-gray-50 pb-16">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <section class="page-narrow">
+        <div class="page-narrow-container max-w-4xl py-8">
             <div v-if="!published" class="mb-8">
                 <h1 class="font-heading text-3xl font-bold text-gray-800 mb-2">Publicar en ProviDent</h1>
                 <p class="text-gray-600">Seguí los pasos para crear tu publicación</p>
             </div>
 
-            <div v-if="errorMessage" class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg" role="alert">
+            <div v-if="errorMessage" class="error-box mb-6" role="alert">
                 <div class="flex items-start">
                     <svg class="w-5 h-5 text-red-500 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd"
@@ -214,22 +241,18 @@ export default {
             </div>
 
             <div v-if="!published" class="mb-8">
-                <p class="mb-2 text-sm font-semibold text-primary">
-                    Paso {{ displayStep }} de {{ totalSteps }}
-                </p>
-                <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-                    <div class="h-full transition-all duration-300 rounded-full bg-linear-90 from-primary to-secondary"
-                        :class="progressWidth">
-                    </div>
+                <p class="mb-2 text-sm font-semibold text-primary">{{ stepLabel }}</p>
+                <div class="publish-progress">
+                    <div class="publish-progress-bar" :class="progressWidth"></div>
                 </div>
             </div>
 
-            <PublishTypeStep v-if="currentStep === 1 && !previewMode" :selected="publicationType" @select="selectPublicationType" />
+            <PublishTypeStep v-if="showType" :selected="publicationType" @select="selectPublicationType" />
 
-            <PublishServiceStep v-if="currentStep === 2 && publicationType === 'service' && !previewMode"
+            <PublishServiceStep v-if="showService"
                 :selected="serviceType" @select="selectServiceType" @back="prevStep" />
 
-            <div v-if="currentStep === 3 && !previewMode && formType" class="bg-white rounded-lg shadow-md p-5 sm:p-8">
+            <div v-if="showForm && formType" class="publish-box p-5 sm:p-8">
                 <div class="p-4 rounded-lg mb-6" :class="formHeader.box">
                     <h2 class="font-heading text-xl font-bold mb-2" :class="formHeader.text">{{ formHeader.title }}</h2>
                     <p class="text-sm text-gray-600">{{ formHeader.subtitle }}</p>
@@ -240,26 +263,20 @@ export default {
                 <PlasterForm v-else-if="formType === 'plaster'" :form="forms.plaster" is-new @invalid="showError" />
                 <RentalForm v-else-if="formType === 'rental'" :form="forms.rental" is-new @invalid="showError" />
 
-                <SupplyShippingPicker v-if="formType === 'supply'" :form="forms.supply" @configured="shippingConfigured = $event" />
+                <SupplyShippingPicker v-if="formType === 'supply'" :form="forms.supply" @configured="setShippingConfigured" />
             </div>
 
-            <div v-if="currentStep === 3 && !previewMode" class="mt-6">
-                <p v-if="missingFields.length" class="mb-3 text-sm text-gray-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3" role="status">
-                    Para continuar completá: <strong>{{ missingFields.join(', ') }}</strong>.
+            <div v-if="showForm" class="mt-6">
+                <p v-if="missingFields.length" class="missing-fields" role="status">
+                    Para continuar completá: <strong>{{ missingText }}</strong>.
                 </p>
                 <div class="flex gap-4">
-                    <button @click="prevStep" type="button"
-                        class="flex-1 h-12 px-6 border-2 border-primary text-primary font-semibold rounded-lg transition hover:bg-primary-50">
-                        Anterior
-                    </button>
-                    <button @click="nextStep" type="button" :disabled="!canProceed"
-                        class="flex-1 h-12 px-6 bg-primary text-white font-semibold rounded-lg transition hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                        Revisar y publicar
-                    </button>
+                    <button type="button" class="button button-lg button-outline flex-1" @click="prevStep">Anterior</button>
+                    <button type="button" class="button button-lg button-primary flex-1" :disabled="!canProceed" @click="nextStep">Revisar y publicar</button>
                 </div>
             </div>
 
-            <div v-if="previewMode && !published" class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div v-if="showPreview" class="publish-box overflow-hidden">
                 <div class="p-4 bg-linear-135 from-primary to-secondary">
                     <h2 class="font-heading text-xl font-bold text-white mb-1">Preview de tu publicación</h2>
                     <p class="text-sm text-white opacity-90">Revisá que todo esté correcto antes de publicar</p>
@@ -270,18 +287,12 @@ export default {
                 </div>
 
                 <div class="p-6 border-t border-gray-200 flex gap-4">
-                    <button @click="prevStep"
-                        class="flex-1 px-6 py-3 border-2 font-semibold rounded-lg transition hover:bg-gray-50 text-primary border-primary">
-                        Editar
-                    </button>
-                    <button @click="publishListing"
-                        class="flex-1 px-6 py-3 text-white font-semibold rounded-lg shadow-md transition hover:opacity-90 bg-secondary">
-                        Confirmar y publicar
-                    </button>
+                    <button type="button" class="button button-lg button-outline flex-1" @click="prevStep">Editar</button>
+                    <button type="button" class="button button-lg flex-1 bg-secondary text-white shadow-md hover:opacity-90" @click="publishListing">Confirmar y publicar</button>
                 </div>
             </div>
 
-            <PublishSuccess v-if="published" :is-product="publicationType === 'product'" @restart="goBackToStart" />
+            <PublishSuccess v-if="published" :is-product="isProduct" @restart="goBackToStart" />
 
             <PhonePromptModal v-if="askPhone"
                 title="Cargá tu teléfono para publicar"
@@ -289,7 +300,7 @@ export default {
                 submit-text="Guardar y publicar"
                 :initial-phone="userPhone"
                 @saved="onPhoneSaved"
-                @cancel="askPhone = false" />
+                @cancel="cancelPhone" />
         </div>
     </section>
 </template>

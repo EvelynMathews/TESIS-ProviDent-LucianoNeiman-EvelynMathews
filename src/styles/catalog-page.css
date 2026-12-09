@@ -1,0 +1,212 @@
+/* Página del catálogo: buscador, orden, filtros por tipo y formas de fondo. */
+@layer components {
+  .catalog-toolbar {
+    @apply mb-7 flex flex-col gap-3 sm:mb-8 sm:flex-row;
+  }
+
+  .catalog-search-icon {
+    @apply pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500;
+  }
+
+  .catalog-search-input {
+    @apply h-12 w-full rounded-lg border border-gray-300 bg-white pl-12 pr-12 text-base shadow-sm;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+  }
+
+  .catalog-search-clear {
+    @apply absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gray-500;
+    @apply hover:bg-gray-100 hover:text-gray-800;
+  }
+
+  .catalog-sort {
+    @apply flex flex-col gap-1 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-2;
+  }
+
+  .catalog-sort-select {
+    @apply h-12 w-full min-w-0 shrink-0 rounded-lg border border-gray-300 bg-white px-3 shadow-sm;
+    @apply min-[360px]:w-auto min-[360px]:flex-1 sm:flex-none;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+  }
+
+  /* Filtros por tipo */
+  .type-filters {
+    @apply grid gap-2 sm:flex sm:flex-wrap;
+  }
+
+  .type-filter {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-1.5;
+    @apply text-left text-sm font-medium leading-tight text-gray-700 transition hover:border-primary-300 hover:bg-primary-50;
+    @apply sm:min-h-10 sm:rounded-full sm:px-4 sm:whitespace-nowrap;
+  }
+
+  .type-filter-active {
+    @apply border-primary-700 bg-primary-700 text-white hover:border-primary-700 hover:bg-primary-700;
+  }
+
+  .type-filter-icon {
+    @apply h-5 w-5 shrink-0 sm:h-4 sm:w-4;
+  }
+
+  .catalog-empty-icon {
+    @apply mx-auto mb-4 h-14 w-14 rounded-xl bg-primary-50 p-3 text-primary;
+  }
+}
+
+/* Formas de fondo */
+.catalog-shape {
+  position: absolute;
+  border-radius: 50% 40% 60% 50%;
+  opacity: 0.6;
+  z-index: 0;
+}
+
+.catalog-shape-1 {
+  width: 500px;
+  height: 500px;
+  background: #A4C5DF;
+  top: 100px;
+  right: -100px;
+  animation: catalog-float 34s ease-in-out infinite;
+}
+
+.catalog-shape-2 {
+  width: 700px;
+  height: 700px;
+  background: #D4F4EC;
+  bottom: -200px;
+  left: -150px;
+  border-radius: 60% 50% 40% 60%;
+  animation: catalog-float 42s ease-in-out infinite reverse;
+}
+
+.catalog-shape-3 {
+  width: 400px;
+  height: 400px;
+  background: #F8E8E2;
+  top: 50%;
+  left: -100px;
+  border-radius: 40% 60% 50% 40%;
+  animation: catalog-float 51s ease-in-out infinite;
+}
+
+.catalog-shape-4 {
+  width: 350px;
+  height: 350px;
+  background: #E3EEF8;
+  top: 30%;
+  right: 10%;
+  border-radius: 55% 45% 60% 40%;
+  animation: catalog-float 37s ease-in-out infinite;
+}
+
+.catalog-shape-5 {
+  width: 600px;
+  height: 600px;
+  background: #A4C5DF;
+  bottom: -250px;
+  right: -200px;
+  border-radius: 45% 55% 40% 60%;
+  animation: catalog-float 48s ease-in-out infinite reverse;
+}
+
+.catalog-shape-6 {
+  width: 300px;
+  height: 300px;
+  background: #D4F4EC;
+  top: 70%;
+  right: -80px;
+  border-radius: 50% 50% 45% 55%;
+  animation: catalog-float 60s ease-in-out infinite;
+}
+
+.catalog-footer-shape {
+  animation: catalog-float 45s ease-in-out infinite;
+}
+
+/* Detrás de los filtros: se ubican respecto de ellos para no quedar bajo el título ni los textos */
+.filter-shape {
+  z-index: -1;
+}
+
+.filter-shape-1 {
+  width: 195px;
+  height: 195px;
+  top: -55px;
+  left: 40%;
+  opacity: 0.42;
+  border-radius: 55% 45% 60% 40%;
+  animation: catalog-float 37s ease-in-out infinite;
+}
+
+.filter-shape-2 {
+  width: 130px;
+  height: 130px;
+  top: 70px;
+  left: 22%;
+  opacity: 0.3;
+  border-radius: 45% 55% 40% 60%;
+  animation: catalog-float 46s ease-in-out infinite reverse;
+}
+
+.filter-shape-3 {
+  width: 170px;
+  height: 170px;
+  top: -10px;
+  left: -105px;
+  opacity: 0.22;
+  border-radius: 60% 40% 50% 50%;
+  animation: catalog-float 42s ease-in-out infinite reverse;
+}
+
+@media (min-width: 640px) {
+  .filter-shape-1 {
+    width: 250px;
+    height: 250px;
+    top: -45px;
+  }
+
+  .filter-shape-2 {
+    top: -5px;
+    left: 34%;
+  }
+
+  .filter-shape-3 {
+    width: 210px;
+    height: 210px;
+    top: -40px;
+    left: -110px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .filter-shape-1 {
+    width: 340px;
+    height: 340px;
+    top: -52px;
+    left: 54%;
+  }
+
+  .filter-shape-2 {
+    width: 180px;
+    height: 180px;
+    top: -30px;
+    left: 24%;
+  }
+
+  .filter-shape-3 {
+    width: 240px;
+    height: 240px;
+    top: -45px;
+    left: -130px;
+  }
+}
+
+/* Movimiento suave y lento: más amplio mareaba detrás de los filtros */
+@keyframes catalog-float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(22px, -18px) rotate(5deg);
+  }
+}

@@ -17,6 +17,9 @@ import ProfileAddresses from '../components/profile/ProfileAddresses.vue'
 import ProfileOrders from '../components/profile/ProfileOrders.vue'
 import ProfileSellerCard from '../components/profile/ProfileSellerCard.vue'
 import ProfileAccount from '../components/profile/ProfileAccount.vue'
+import ProfileBanner from '../components/profile/ProfileBanner.vue'
+import ProfilePersonal from '../components/profile/ProfilePersonal.vue'
+import SellInvite from '../components/profile/SellInvite.vue'
 
 export default {
     name: 'MyProfile',
@@ -26,7 +29,10 @@ export default {
         ProfileAddresses,
         ProfileOrders,
         ProfileSellerCard,
-        ProfileAccount
+        ProfileAccount,
+        ProfileBanner,
+        ProfilePersonal,
+        SellInvite
     },
     data() {
         return {
@@ -51,6 +57,12 @@ export default {
         }
     },
     methods: {
+        reload() {
+            this.loadProfile()
+        },
+        reloadSilently() {
+            this.loadProfile({ silent: true })
+        },
         // silent: recarga sin spinner, para no perder los avisos de las secciones
         async loadProfile({ silent = false } = {}) {
             if (!silent) this.loading = true
@@ -106,100 +118,39 @@ export default {
 </script>
 
 <template>
-    <section class="min-h-screen pb-16 relative overflow-hidden bg-surface">
+    <section class="page-decorated">
         <OrganicShapes variant="profile" :count="6" />
         <div class="organic-shape-footer organic-shape-footer-1"></div>
         <div class="organic-shape-footer organic-shape-footer-2"></div>
 
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
+        <div class="page-wide-container max-w-6xl">
             <LoadingSpinner v-if="loading" message="Cargando tu perfil..." />
 
-            <div v-else-if="loadError" class="bg-white rounded-xl border border-red-200 p-8 text-center" role="alert">
+            <div v-else-if="loadError" class="state-error" role="alert">
                 <p class="text-red-800 font-semibold mb-4">{{ loadError }}</p>
-                <button type="button" @click="loadProfile()" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
+                <button type="button" class="button button-primary" @click="reload">Reintentar</button>
             </div>
 
             <div v-else-if="userProfile" class="space-y-6">
-                <!-- Encabezado -->
-                <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                    <div class="h-24 sm:h-28 bg-linear-135 from-primary-100 via-secondary-soft to-accent-100"></div>
-                    <div class="px-6 pb-6">
-                        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 -mt-12">
-                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden flex-shrink-0 border-4 border-white bg-primary-50 shadow-sm">
-                                <img v-if="userProfile.avatar_url" :src="userProfile.avatar_url" alt="Tu foto de perfil" class="w-full h-full object-cover" @error="userProfile.avatar_url = ''" />
-                                <div v-else class="w-full h-full flex items-center justify-center text-3xl font-bold text-primary" aria-hidden="true">
-                                    {{ initials }}
-                                </div>
-                            </div>
-
-                            <div class="flex-1 text-center sm:text-left min-w-0 sm:pt-14">
-                                <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-1 break-words">
-                                    {{ userProfile.name }} {{ userProfile.lastName }}
-                                </h1>
-                                <p class="text-gray-600 m-0 break-all">{{ userProfile.email }}</p>
-                                <div class="flex flex-wrap gap-2 justify-center sm:justify-start mt-2">
-                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-primary-50 text-primary-800">Comprador</span>
-                                    <span v-if="isSeller" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-secondary-50 text-secondary-800">Vendedor</span>
-                                </div>
-                            </div>
-
-                            <RouterLink to="/mi-perfil/editar"
-                                class="inline-flex items-center gap-2 h-11 px-5 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition sm:mt-16">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" /></svg>
-                                Editar perfil
-                            </RouterLink>
-                        </div>
+                <ProfileBanner :avatar="userProfile.avatar_url" avatar-alt="Tu foto de perfil" :initials="initials">
+                    <h1 class="profile-name">{{ fullName }}</h1>
+                    <p class="text-gray-600 m-0 break-all">{{ userProfile.email }}</p>
+                    <div class="profile-roles">
+                        <span class="role-pill bg-primary-50 text-primary-800">Comprador</span>
+                        <span v-if="isSeller" class="role-pill bg-secondary-50 text-secondary-800">Vendedor</span>
                     </div>
-                </div>
+                    <template #actions>
+                        <RouterLink to="/mi-perfil/editar" class="button button-outline sm:mt-16">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" /></svg>
+                            Editar perfil
+                        </RouterLink>
+                    </template>
+                </ProfileBanner>
 
-                <!-- Invitación a vender -->
-                <div v-if="!isSeller" class="rounded-2xl p-6 sm:p-8 border border-accent-200 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left bg-accent-50">
-                    <div class="flex-1">
-                        <h2 class="font-heading text-xl font-bold text-gray-800 mb-1">¿Querés vender en ProviDent?</h2>
-                        <p class="text-gray-700 m-0">Activá tu cuenta de vendedor y publicá insumos, prótesis o alquileres. Empezás con el plan Básico (5% de comisión por venta).</p>
-                        <RouterLink to="/planes" class="inline-block mt-1 text-sm font-semibold text-accent-800 hover:underline">Ver los planes</RouterLink>
-                    </div>
-                    <RouterLink to="/seller-setup"
-                        class="inline-flex items-center h-12 px-6 bg-accent-700 text-white font-semibold rounded-lg hover:bg-accent-800 transition whitespace-nowrap">
-                        Empezar a vender
-                    </RouterLink>
-                </div>
+                <SellInvite v-if="!isSeller" />
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Datos personales -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-6">
-                        <h2 class="font-heading text-xl font-bold text-gray-800 mb-4">Datos personales</h2>
-                        <dl class="space-y-4">
-                            <div>
-                                <dt class="text-sm text-gray-600">Nombre completo</dt>
-                                <dd class="font-semibold text-gray-800 m-0">{{ userProfile.name }} {{ userProfile.lastName }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm text-gray-600">Email</dt>
-                                <dd class="font-semibold text-gray-800 m-0 break-all">{{ userProfile.email }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm text-gray-600">Ubicación</dt>
-                                <dd class="m-0" :class="userProfile.location ? 'font-semibold text-gray-800' : 'text-gray-600'">
-                                    {{ userProfile.location || 'Sin completar' }}
-                                    <RouterLink v-if="!userProfile.location" to="/mi-perfil/editar" class="ml-1 text-sm font-semibold text-primary-700 hover:underline">Agregar</RouterLink>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-sm text-gray-600">Sobre vos</dt>
-                                <dd class="m-0 whitespace-pre-line" :class="userProfile.bio ? 'text-gray-800' : 'text-gray-600'">{{ userProfile.bio || 'Sin completar' }}<RouterLink v-if="!userProfile.bio" to="/mi-perfil/editar" class="ml-2 text-sm font-semibold text-primary-700 hover:underline">Agregar</RouterLink></dd>
-                            </div>
-                        </dl>
-
-                        <div class="mt-6 pt-5 border-t border-gray-100">
-                            <h3 class="text-base font-semibold text-gray-800 mb-3">Contraseña</h3>
-                            <RouterLink to="/mi-perfil/editar#cambiar-contrasena"
-                                class="inline-flex items-center h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition">
-                                Cambiar contraseña
-                            </RouterLink>
-                        </div>
-                    </div>
-
+                    <ProfilePersonal :profile="userProfile" />
                     <ProfileAddresses :provinces="provinces" :default-recipient="fullName" />
                 </div>
 
@@ -208,7 +159,7 @@ export default {
                     <ProfileSellerCard v-if="isSeller" :products="myProducts" :has-payment="hasPayment" :plan="plan" />
                 </div>
 
-                <ProfileAccount :is-seller="isSeller" @seller-changed="loadProfile({ silent: true })" />
+                <ProfileAccount :is-seller="isSeller" @seller-changed="reloadSilently" />
             </div>
         </div>
     </section>

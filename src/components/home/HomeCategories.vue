@@ -8,7 +8,7 @@ export default {
   components: { CategoryIcon, OrganicShapes },
   data() {
     return {
-      categories: catalogTypes
+      categories: catalogTypes.map(c => ({ ...c, link: { path: '/productos', query: { tipo: c.slug } } }))
     }
   }
 }
@@ -20,11 +20,9 @@ export default {
 
     <div class="max-w-7xl mx-auto px-4 relative z-10">
       <h2 class="font-heading text-2xl font-bold mb-6 text-primary">Categorías principales</h2>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <RouterLink v-for="category in categories" :key="category.id"
-          :to="{ path: '/productos', query: { tipo: category.slug } }"
-          class="group bg-white rounded-xl p-4 sm:p-6 text-center border border-primary-100 hover:border-primary-300 hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200">
-          <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-3 sm:mb-4 p-2.5 rounded-xl bg-primary-50 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        <RouterLink v-for="category in categories" :key="category.id" :to="category.link" class="category-card">
+          <div class="category-card-icon">
             <CategoryIcon :icon="category.icon" />
           </div>
           <h3 class="font-heading font-semibold text-gray-800 text-base sm:text-lg mb-1">{{ category.name }}</h3>

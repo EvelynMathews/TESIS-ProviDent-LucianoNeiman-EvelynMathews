@@ -16,6 +16,11 @@ import { passwordError as checkPassword, PASSWORD_HINT, PASSWORD_MIN } from '../
 
 export default {
     name: 'AuthCallback',
+    computed: {
+        saveLabel() {
+            return this.savingPassword ? 'Guardando...' : 'Guardar nueva contraseña'
+        }
+    },
     data() {
         return {
             loading: true,
@@ -107,10 +112,10 @@ export default {
 </script>
 
 <template>
-    <section class="min-h-[calc(100vh-4rem)] bg-gray-50 py-12 flex items-center justify-center">
-        <div class="max-w-md mx-auto px-4 text-center">
-            <div v-if="loading" class="bg-white rounded-lg shadow-md p-8">
-                <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center bg-linear-135 from-primary to-secondary">
+    <section class="auth-page">
+        <div class="max-w-md mx-auto text-center">
+            <div v-if="loading" class="status-card">
+                <div class="status-icon bg-linear-135 from-primary to-secondary">
                     <svg class="animate-spin w-10 h-10 text-white" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -120,34 +125,29 @@ export default {
                 <p class="text-gray-600">Esto solo tomará un momento</p>
             </div>
 
-            <div v-else-if="isRecovery" class="bg-white rounded-lg shadow-md p-8">
+            <div v-else-if="isRecovery" class="status-card">
                 <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2 text-center">Elegí tu nueva contraseña</h1>
                 <p class="text-gray-600 mb-6 text-center">Ingresá una nueva contraseña para tu cuenta</p>
-                <form @submit.prevent="handleSetNewPassword" class="space-y-4 text-left">
+                <form class="space-y-4 text-left" @submit.prevent="handleSetNewPassword">
                     <div>
-                        <label for="newPassword" class="block text-sm font-semibold text-gray-700 mb-2">Nueva contraseña</label>
-                        <input id="newPassword" type="password" v-model="newPassword" :minlength="passwordMin" required
-                            :placeholder="passwordHint"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 transition" />
+                        <label for="newPassword" class="field-label">Nueva contraseña</label>
+                        <input id="newPassword" v-model="newPassword" type="password" :minlength="passwordMin" required
+                            :placeholder="passwordHint" class="field-input" />
                     </div>
                     <div>
-                        <label for="confirmNewPassword" class="block text-sm font-semibold text-gray-700 mb-2">Confirmar contraseña</label>
-                        <input id="confirmNewPassword" type="password" v-model="confirmPassword" :minlength="passwordMin" required
-                            placeholder="Repetí tu contraseña"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 transition" />
+                        <label for="confirmNewPassword" class="field-label">Confirmar contraseña</label>
+                        <input id="confirmNewPassword" v-model="confirmPassword" type="password" :minlength="passwordMin" required
+                            placeholder="Repetí tu contraseña" class="field-input" />
                     </div>
-                    <div v-if="passwordError" class="p-4 rounded-lg bg-red-50 border border-red-200">
+                    <div v-if="passwordError" class="error-box mb-0">
                         <p class="text-red-600 text-sm font-semibold">{{ passwordError }}</p>
                     </div>
-                    <button type="submit" :disabled="savingPassword"
-                        class="w-full py-3 px-4 text-white font-semibold rounded-lg shadow-md transition hover:opacity-90 disabled:opacity-50 bg-primary">
-                        {{ savingPassword ? 'Guardando...' : 'Guardar nueva contraseña' }}
-                    </button>
+                    <button type="submit" class="button button-lg button-block button-primary shadow-md" :disabled="savingPassword">{{ saveLabel }}</button>
                 </form>
             </div>
 
-            <div v-else class="bg-white rounded-lg shadow-md p-8">
-                <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center bg-red-100">
+            <div v-else class="status-card">
+                <div class="status-icon bg-red-100">
                     <svg class="w-10 h-10 text-red-600" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
                     </svg>
@@ -155,14 +155,8 @@ export default {
                 <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">Enlace no válido</h1>
                 <p class="text-gray-600 mb-6">{{ error }}</p>
                 <div class="space-y-3">
-                    <RouterLink to="/register"
-                        class="block px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">
-                        Crear una cuenta
-                    </RouterLink>
-                    <RouterLink to="/login"
-                        class="block px-6 py-3 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50">
-                        Ir a iniciar sesión
-                    </RouterLink>
+                    <RouterLink to="/register" class="button button-lg button-block button-primary">Crear una cuenta</RouterLink>
+                    <RouterLink to="/login" class="button button-lg button-block button-outline">Ir a iniciar sesión</RouterLink>
                 </div>
             </div>
         </div>

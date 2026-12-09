@@ -8,7 +8,8 @@ import { supabase } from './supabase'
 const REASON_LABELS = {
   paused: 'El vendedor pausó esta publicación',
   deleted: 'Esta publicación ya no existe',
-  seller_inactive: 'El vendedor no está vendiendo por ahora'
+  seller_inactive: 'El vendedor no está vendiendo por ahora',
+  out_of_stock: 'Se agotó el stock'
 }
 
 export function unavailableLabel(reason) {

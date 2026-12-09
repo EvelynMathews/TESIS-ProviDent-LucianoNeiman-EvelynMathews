@@ -51,6 +51,18 @@ export default {
         }
     },
     computed: {
+        isSupply() {
+            return this.formType === 'supply'
+        },
+        saveDisabled() {
+            return !this.canSave || this.saving
+        },
+        saveLabel() {
+            return this.saving ? 'Guardando...' : 'Guardar cambios'
+        },
+        missingText() {
+            return this.missing.join(', ')
+        },
         title() {
             return TITLES[this.formType]
         },
@@ -241,8 +253,8 @@ export default {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50 pt-8 pb-16">
-        <div class="max-w-4xl mx-auto px-4">
+    <div class="page">
+        <div class="page-container max-w-4xl">
             <div class="mb-6">
                 <button type="button" @click="cancel" class="text-primary hover:text-primary-700 font-medium">
                     ← Mis publicaciones
@@ -251,22 +263,22 @@ export default {
 
             <LoadingSpinner v-if="loading" message="Cargando producto..." />
 
-            <div v-else-if="!form" class="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div v-else-if="!form" class="error-box">
                 <p class="text-red-800">{{ errorMessage }}</p>
             </div>
 
-            <div v-else class="bg-white rounded-lg shadow-md p-5 sm:p-8">
+            <div v-else class="publish-box p-5 sm:p-8">
                 <h1 class="font-heading text-3xl font-bold text-gray-800 mb-6">{{ title }}</h1>
 
-                <div v-if="errorMessage" class="mb-4 bg-red-50 border border-red-200 rounded-lg p-4" role="alert">
+                <div v-if="errorMessage" class="error-box" role="alert">
                     <p class="text-red-800">{{ errorMessage }}</p>
                 </div>
 
-                <div v-if="successMessage" class="mb-4 bg-green-50 border border-green-200 rounded-lg p-4" role="status">
+                <div v-if="successMessage" class="success-box" role="status">
                     <p class="text-green-800">{{ successMessage }}</p>
                 </div>
 
-                <template v-if="formType === 'supply'">
+                <template v-if="isSupply">
                     <SupplyForm :form="form" @invalid="showError" />
                     <div class="mt-6">
                         <label for="edit-shipping" class="field-label">Método de envío</label>
@@ -274,7 +286,7 @@ export default {
                             <option :value="null">Sin envío: retiro o entrega a coordinar</option>
                             <option v-for="m in shippingMethods" :key="m.id" :value="m.id">{{ shippingOptionLabel(m) }}</option>
                         </select>
-                        <p class="field-hint">El comprador paga este envío al comprar, según la provincia de su domicilio. <RouterLink to="/seller-setup" class="font-semibold text-primary-700 hover:underline">Configurar métodos</RouterLink></p>
+                        <p class="field-hint">El comprador paga este envío al comprar, según la provincia de su domicilio. <RouterLink to="/seller-setup" class="link">Configurar métodos</RouterLink></p>
                     </div>
                 </template>
                 <ProsthesisForm v-if="formType === 'prosthesis'" :form="form" @invalid="showError" />
@@ -282,26 +294,19 @@ export default {
                 <RentalForm v-else-if="formType === 'rental'" :form="form" @invalid="showError" />
 
                 <div class="flex items-center gap-3 mt-6">
-                    <input id="edit-is-active" v-model="form.is_active" type="checkbox"
-                        class="w-4 h-4 accent-primary border-gray-300 rounded" />
+                    <input id="edit-is-active" v-model="form.is_active" type="checkbox" class="field-checkbox w-4 h-4" />
                     <label for="edit-is-active" class="text-sm font-medium text-gray-700">
                         Producto activo (visible para compradores)
                     </label>
                 </div>
 
-                <p v-if="missing.length" class="mt-6 text-sm text-gray-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3" role="status">
-                    Para guardar completá: <strong>{{ missing.join(', ') }}</strong>.
+                <p v-if="missing.length" class="missing-fields mt-6 mb-0" role="status">
+                    Para guardar completá: <strong>{{ missingText }}</strong>.
                 </p>
 
-                <div class="flex gap-3 pt-6">
-                    <button type="button" @click="saveChanges" :disabled="!canSave || saving"
-                        class="flex-1 sm:flex-none h-12 px-6 bg-primary text-white font-semibold rounded-lg whitespace-nowrap hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                        {{ saving ? 'Guardando...' : 'Guardar cambios' }}
-                    </button>
-                    <button type="button" @click="cancel" :disabled="saving"
-                        class="h-12 px-6 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 disabled:opacity-50">
-                        Cancelar
-                    </button>
+                <div class="flex flex-col gap-3 pt-6 sm:flex-row">
+                    <button type="button" class="button button-lg button-primary" :disabled="saveDisabled" @click="saveChanges">{{ saveLabel }}</button>
+                    <button type="button" class="button button-lg button-neutral" :disabled="saving" @click="cancel">Cancelar</button>
                 </div>
             </div>
         </div>

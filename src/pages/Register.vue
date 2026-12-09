@@ -8,11 +8,12 @@
  */
 import { register, translateAuthError } from '../services/auth'
 import { passwordError, PASSWORD_HINT } from '../services/password'
+import PasswordToggle from '../components/auth/PasswordToggle.vue'
 import EmailConfirmWait from '../components/EmailConfirmWait.vue'
 
 export default {
     name: 'Register',
-    components: { EmailConfirmWait },
+    components: { EmailConfirmWait, PasswordToggle },
     data() {
         return {
             user: {
@@ -44,6 +45,23 @@ export default {
         isValid() {
             return Object.keys(this.errors).length === 0
         },
+        passwordType() {
+            return this.showPassword ? 'text' : 'password'
+        },
+        // Qué campos marcar como inválidos (solo después de tocarlos)
+        invalid() {
+            const fields = ['name', 'lastName', 'email', 'password', 'confirmPassword']
+            return Object.fromEntries(fields.map(f => [f, Boolean(this.showError(f))]))
+        },
+        submitLabel() {
+            return this.loading ? 'Creando cuenta…' : 'Crear cuenta'
+        },
+        loginLink() {
+            return { path: '/login', query: this.redirectQuery }
+        },
+        trimmedEmail() {
+            return this.user.email.trim()
+        },
         redirectQuery() {
             return this.$route.query.redirect ? { redirect: this.$route.query.redirect } : {}
         },
@@ -53,6 +71,9 @@ export default {
         }
     },
     methods: {
+        togglePassword() {
+            this.showPassword = !this.showPassword
+        },
         showError(field) {
             return this.touched[field] && this.errors[field]
         },
@@ -93,9 +114,9 @@ export default {
 </script>
 
 <template>
-    <section class="min-h-[calc(100vh-4rem)] bg-gray-50 flex items-center justify-center py-12 px-4">
+    <section class="auth-page">
         <div class="max-w-lg w-full">
-            <EmailConfirmWait v-if="registrationSuccess" :email="user.email.trim()" :password="user.password"
+            <EmailConfirmWait v-if="registrationSuccess" :email="trimmedEmail" :password="user.password"
                 :redirect="afterLogin" :login-query="redirectQuery" />
 
             <template v-else>
@@ -104,19 +125,19 @@ export default {
                     <p class="text-gray-600 m-0">Es gratis y te lleva menos de un minuto.</p>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-[0_12px_32px_-16px_rgba(18,45,70,0.25)] p-6 sm:p-8">
-                    <form @submit.prevent="handleSubmit" class="space-y-5" novalidate>
+                <div class="auth-card">
+                    <form class="space-y-5" novalidate @submit.prevent="handleSubmit">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="name" class="field-label">Nombre</label>
                                 <input type="text" id="name" v-model="user.name" @blur="touch('name')" autocomplete="given-name"
-                                    class="field-input" :aria-invalid="!!showError('name')" aria-describedby="name-error" />
+                                    class="field-input" :aria-invalid="invalid.name" aria-describedby="name-error" />
                                 <p v-if="showError('name')" id="name-error" class="field-error">{{ errors.name }}</p>
                             </div>
                             <div>
                                 <label for="lastName" class="field-label">Apellido</label>
                                 <input type="text" id="lastName" v-model="user.lastName" @blur="touch('lastName')" autocomplete="family-name"
-                                    class="field-input" :aria-invalid="!!showError('lastName')" aria-describedby="lastName-error" />
+                                    class="field-input" :aria-invalid="invalid.lastName" aria-describedby="lastName-error" />
                                 <p v-if="showError('lastName')" id="lastName-error" class="field-error">{{ errors.lastName }}</p>
                             </div>
                         </div>
@@ -124,27 +145,17 @@ export default {
                         <div>
                             <label for="email" class="field-label">Email</label>
                             <input type="email" id="email" v-model="user.email" @blur="touch('email')" autocomplete="email" inputmode="email"
-                                class="field-input" placeholder="tu@email.com" :aria-invalid="!!showError('email')" aria-describedby="email-error" />
+                                class="field-input" placeholder="tu@email.com" :aria-invalid="invalid.email" aria-describedby="email-error" />
                             <p v-if="showError('email')" id="email-error" class="field-error">{{ errors.email }}</p>
                         </div>
 
                         <div>
                             <label for="password" class="field-label">Contraseña</label>
                             <div class="relative">
-                                <input :type="showPassword ? 'text' : 'password'" id="password" v-model="user.password" @blur="touch('password')"
+                                <input id="password" v-model="user.password" :type="passwordType" @blur="touch('password')"
                                     autocomplete="new-password" class="field-input pr-12"
-                                    :aria-invalid="!!showError('password')" aria-describedby="password-hint password-error" />
-                                <button type="button" @click="showPassword = !showPassword"
-                                    class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                                    :aria-label="showPassword ? 'Ocultar contraseñas' : 'Mostrar contraseñas'" :aria-pressed="showPassword">
-                                    <svg v-if="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                    <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                                    </svg>
-                                </button>
+                                    :aria-invalid="invalid.password" aria-describedby="password-hint password-error" />
+                                <PasswordToggle :visible="showPassword" what="contraseñas" @toggle="togglePassword" />
                             </div>
                             <p v-if="showError('password')" id="password-error" class="field-error">{{ errors.password }}</p>
                             <p v-else id="password-hint" class="field-hint">{{ passwordHint }}</p>
@@ -152,35 +163,30 @@ export default {
 
                         <div>
                             <label for="confirmPassword" class="field-label">Repetí la contraseña</label>
-                            <input :type="showPassword ? 'text' : 'password'" id="confirmPassword" v-model="user.confirmPassword" @blur="touch('confirmPassword')"
+                            <input id="confirmPassword" v-model="user.confirmPassword" :type="passwordType" @blur="touch('confirmPassword')"
                                 autocomplete="new-password" class="field-input"
-                                :aria-invalid="!!showError('confirmPassword')" aria-describedby="confirmPassword-error" />
+                                :aria-invalid="invalid.confirmPassword" aria-describedby="confirmPassword-error" />
                             <p v-if="showError('confirmPassword')" id="confirmPassword-error" class="field-error">{{ errors.confirmPassword }}</p>
                         </div>
 
-                        <div v-if="errorMessage" class="p-4 rounded-lg bg-red-50 border border-red-200" role="alert">
+                        <div v-if="errorMessage" class="error-box mb-0" role="alert">
                             <p class="text-red-800 text-sm font-semibold m-0">{{ errorMessage }}</p>
                         </div>
 
-                        <button type="submit" :disabled="loading"
-                            class="w-full h-12 px-4 bg-primary text-white font-semibold rounded-lg transition hover:bg-primary-600 disabled:opacity-60">
-                            {{ loading ? 'Creando cuenta…' : 'Crear cuenta' }}
-                        </button>
+                        <button type="submit" class="button button-lg button-block button-primary" :disabled="loading">{{ submitLabel }}</button>
 
                         <p class="text-xs text-gray-600 text-center m-0">
                             Al crear tu cuenta aceptás los
-                            <RouterLink to="/terminos" class="font-semibold text-primary-700 underline underline-offset-2">Términos y condiciones</RouterLink>
+                            <RouterLink to="/terminos" class="link-underline">Términos y condiciones</RouterLink>
                             y la
-                            <RouterLink to="/privacidad" class="font-semibold text-primary-700 underline underline-offset-2">Política de privacidad</RouterLink>.
+                            <RouterLink to="/privacidad" class="link-underline">Política de privacidad</RouterLink>.
                         </p>
                     </form>
                 </div>
 
                 <p class="mt-6 text-center text-gray-600">
                     ¿Ya tenés cuenta?
-                    <RouterLink :to="{ path: '/login', query: redirectQuery }" class="font-semibold text-primary-700 hover:underline underline-offset-4">
-                        Iniciá sesión
-                    </RouterLink>
+                    <RouterLink :to="loginLink" class="link underline-offset-4">Iniciá sesión</RouterLink>
                 </p>
             </template>
         </div>

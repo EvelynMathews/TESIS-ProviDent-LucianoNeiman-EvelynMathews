@@ -1,0 +1,48 @@
+/* Portada: botones grandes, categorías, clasificados y noticias. */
+@layer components {
+  .button-hero {
+    @apply bg-primary text-white shadow-md hover:opacity-90;
+  }
+
+  /* Con el borde de 2px queda igual de alto que el botón lleno de al lado */
+  .button-hero-outline {
+    @apply min-h-13 border-2 border-primary bg-white text-primary shadow-md hover:bg-gray-100;
+  }
+
+  .category-card {
+    @apply rounded-xl border border-primary-100 bg-white p-4 text-center transition-all duration-200 sm:p-6;
+    @apply hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-card-hover;
+  }
+
+  .category-card-icon {
+    @apply mx-auto mb-3 h-12 w-12 rounded-xl bg-primary-50 p-2.5 text-primary transition-colors sm:mb-4 sm:h-14 sm:w-14;
+  }
+
+  .category-card:hover .category-card-icon {
+    @apply bg-primary text-white;
+  }
+
+  .classifieds-board {
+    @apply rounded-3xl border border-gray-200 bg-paper p-5 shadow-sm sm:p-8 lg:p-10;
+  }
+
+  .classifieds-cta {
+    @apply mt-10 flex flex-col gap-6 rounded-2xl bg-linear-135 from-primary to-secondary p-6 text-white sm:p-8 md:flex-row md:items-center;
+  }
+
+  .classifieds-cta-icon {
+    @apply flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-white/20;
+  }
+
+  .classified-card {
+    @apply flex flex-col rounded-2xl p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-xl;
+  }
+
+  .job-type-tag {
+    @apply rounded-full border border-gray-200 bg-white/70 px-3 py-1 text-xs font-semibold text-gray-700;
+  }
+
+  .news-card {
+    @apply block overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:shadow-card-hover;
+  }
+}

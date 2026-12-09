@@ -4,17 +4,28 @@
  * Las combinaciones que no existen en el catálogo (ej: carilla en molar) quedan deshabilitadas.
  */
 import ProductImageInput from './ProductImageInput.vue'
-import { WORK_TYPES, TOOTH_GROUPS, setImage, clearImage } from './listing-form'
+import listingFormFields from './listing-form-fields'
+import { WORK_TYPES, TOOTH_GROUPS } from './listing-form'
 import { loadWorkTypes, loadToothGroups, loadValidWorkGroupCombinations, loadMaterials } from '../../services/products'
 
 export default {
   name: 'ProsthesisForm',
   components: { ProductImageInput },
-  props: {
-    form: { type: Object, required: true },
-    isNew: { type: Boolean, default: false }
+  mixins: [listingFormFields],
+  computed: {
+    // Filas de la matriz: cada celda sabe si esa combinación se puede cargar
+    matrixRows() {
+      return Object.entries(this.workTypeLabels).map(([workType, label]) => ({
+        workType,
+        label,
+        cells: Object.entries(this.groupLabels).map(([group, groupLabel]) => ({
+          group,
+          ariaLabel: `${label} ${groupLabel}`,
+          disabled: !this.isValidCombination(workType, group)
+        }))
+      }))
+    }
   },
-  emits: ['invalid'],
   data() {
     return {
       workTypeLabels: WORK_TYPES,
@@ -26,8 +37,6 @@ export default {
     }
   },
   methods: {
-    onImage(file) { setImage(this.form, file) },
-    onRemoveImage() { clearImage(this.form) },
     onMaterialChange() {
       this.form.materialName = this.materials.find(m => m.id === this.form.material)?.name || ''
     },
@@ -80,7 +89,7 @@ export default {
     </div>
 
     <div>
-      <label for="prosthesis-image" class="field-label">Imagen{{ isNew ? ' *' : '' }}</label>
+      <label for="prosthesis-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="prosthesis-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
         @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
     </div>
@@ -99,18 +108,16 @@ export default {
         <table class="w-full table-fixed border-collapse border border-gray-300 text-sm sm:text-base">
           <thead>
             <tr class="bg-primary-50">
-              <th class="w-24 sm:w-auto border border-gray-300 px-2 sm:px-4 py-2 text-left font-semibold text-primary">Tipo de trabajo</th>
-              <th v-for="(label, group) in groupLabels" :key="group" class="border border-gray-300 px-1 sm:px-4 py-2 text-center font-semibold text-primary">{{ label }}</th>
+              <th class="price-matrix-head w-24 text-left sm:w-auto">Tipo de trabajo</th>
+              <th v-for="(label, group) in groupLabels" :key="group" class="price-matrix-head text-center">{{ label }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(label, workType) in workTypeLabels" :key="workType">
-              <th scope="row" class="border border-gray-300 px-2 sm:px-4 py-2 text-left font-semibold break-words hyphens-auto">{{ label }}</th>
-              <td v-for="(groupLabel, group) in groupLabels" :key="group" class="border border-gray-300 p-1 sm:p-2">
-                <input v-model="form.pricingMatrix[workType][group]" type="number" step="0.01" min="0"
-                  :disabled="!isValidCombination(workType, group)" :aria-label="`${label} ${groupLabel}`"
-                  class="matrix-input"
-                  placeholder="$" />
+            <tr v-for="row in matrixRows" :key="row.workType">
+              <th scope="row" class="price-matrix-row">{{ row.label }}</th>
+              <td v-for="cell in row.cells" :key="cell.group" class="border border-gray-300 p-1 sm:p-2">
+                <input v-model="form.pricingMatrix[row.workType][cell.group]" type="number" step="0.01" min="0"
+                  :disabled="cell.disabled" :aria-label="cell.ariaLabel" class="matrix-input" placeholder="$" />
               </td>
             </tr>
           </tbody>

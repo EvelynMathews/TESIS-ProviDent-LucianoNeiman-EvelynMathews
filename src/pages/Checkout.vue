@@ -89,6 +89,22 @@ export default {
                 && !this.cartItems.some(i => i.unavailable)
                 && this.shippingReady && !this.uncovered.length
         },
+        ready() {
+            return !this.loading && !this.loadError && this.cartItems.length > 0
+        },
+        isEmpty() {
+            return this.cartItems.length === 0
+        },
+        hasAddress() {
+            return Boolean(this.selectedAddressId)
+        },
+        // En celular el paso 1 sigue solo con un domicilio elegido y guardado
+        needsAddress() {
+            return !this.selectedAddressId || this.showAddressForm
+        },
+        hasProblems() {
+            return this.problems.length > 0
+        },
         payHint() {
             if (this.ownItems.length) return 'Tu carrito tiene publicaciones tuyas. Quitalas para poder pagar.'
             if (this.cartItems.some(i => i.unavailable)) return 'Hay productos que ya no están disponibles. Quitalos del carrito para poder pagar.'
@@ -114,6 +130,21 @@ export default {
         goStep(n) {
             this.mobileStep = n
             window.scrollTo({ top: 0 })
+        },
+        toAddress() {
+            this.goStep(1)
+        },
+        toOrder() {
+            this.goStep(2)
+        },
+        toPayment() {
+            this.goStep(3)
+        },
+        reload() {
+            this.load()
+        },
+        cancelPhone() {
+            this.askPhone = false
         },
         shippingFor(sellerId) {
             return this.shipping.filter(g => g.seller_id === sellerId)
@@ -210,8 +241,8 @@ export default {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50 pt-6 pb-16">
-        <div class="max-w-6xl mx-auto px-4">
+    <div class="page pt-6">
+        <div class="page-container">
             <nav aria-label="Ruta de navegación" class="mb-4 text-sm">
                 <ol class="flex flex-wrap items-center gap-1 text-gray-600">
                     <li><RouterLink to="/carrito" class="text-primary-700 font-medium hover:underline">Carrito</RouterLink></li>
@@ -224,70 +255,58 @@ export default {
 
             <LoadingSpinner v-if="loading" message="Preparando tu compra..." />
 
-            <div v-else-if="loadError" class="bg-white rounded-xl border border-red-200 p-8 text-center" role="alert">
+            <div v-else-if="loadError" class="state-error" role="alert">
                 <p class="text-red-800 font-semibold mb-4">{{ loadError }}</p>
-                <button type="button" @click="load()" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
+                <button type="button" class="button button-primary" @click="reload">Reintentar</button>
             </div>
 
-            <div v-else-if="!cartItems.length" class="bg-white rounded-xl border border-gray-200 p-10 text-center">
+            <div v-else-if="isEmpty" class="state-empty">
                 <h2 class="font-heading text-2xl font-bold text-gray-800 mb-2">Tu carrito está vacío</h2>
                 <p class="text-gray-600 mb-6">Agregá productos antes de finalizar la compra.</p>
-                <RouterLink to="/productos" class="inline-block px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                    Ver catálogo
-                </RouterLink>
+                <RouterLink to="/productos" class="button button-lg button-primary">Ver catálogo</RouterLink>
             </div>
 
-            <CheckoutMobileSteps v-if="!loading && !loadError && cartItems.length" :current="mobileStep" @go="goStep" />
+            <CheckoutMobileSteps v-if="ready" :current="mobileStep" @go="goStep" />
 
-            <div v-if="!loading && !loadError && cartItems.length" class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
+            <div v-if="ready" class="cart-layout">
                 <div class="lg:col-span-2 space-y-6">
                     <div :class="stepClass(1)">
                         <CheckoutAddressStep v-model="selectedAddressId" v-model:show-form="showAddressForm"
                             :addresses="addresses" :provinces="provinces" :charges-shipping="chargesShipping"
                             @saved="onAddressSaved" />
                         <div class="lg:hidden mt-4">
-                            <button type="button" @click="goStep(2)" :disabled="!selectedAddressId || showAddressForm"
-                                class="w-full h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition disabled:opacity-50">
-                                Continuar
-                            </button>
-                            <p v-if="!selectedAddressId || showAddressForm" class="text-sm text-gray-600 mt-2 mb-0">Elegí o guardá un domicilio para continuar.</p>
+                            <button type="button" class="button button-lg button-block button-primary" :disabled="needsAddress" @click="toOrder">Continuar</button>
+                            <p v-if="needsAddress" class="text-sm text-gray-600 mt-2 mb-0">Elegí o guardá un domicilio para continuar.</p>
                         </div>
                     </div>
 
-                    <section :class="stepClass(2)" class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6" aria-labelledby="order-title">
-                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
+                    <section :class="stepClass(2)" class="panel" aria-labelledby="order-title">
+                        <div class="checkout-step-heading">
                             <h2 id="order-title" class="font-heading text-xl font-bold text-gray-800 m-0">
                                 <span class="step-badge" aria-hidden="true">2</span>Revisá tu pedido
                             </h2>
-                            <RouterLink to="/carrito" class="text-sm font-semibold text-primary-700 hover:underline whitespace-nowrap">Editar carrito</RouterLink>
+                            <RouterLink to="/carrito" class="link text-sm whitespace-nowrap">Editar carrito</RouterLink>
                         </div>
 
                         <div class="space-y-5">
                             <CheckoutSellerGroup v-for="group in groups" :key="group.sellerId"
                                 :group="group" :shipping="shippingFor(group.sellerId)" :problems="problemsByProduct" />
                         </div>
-                        <div class="lg:hidden mt-5 grid grid-cols-2 gap-3">
-                            <button type="button" @click="goStep(1)"
-                                class="h-12 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition">
-                                Volver
-                            </button>
-                            <button type="button" @click="goStep(3)"
-                                class="h-12 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-                                Ir al pago
-                            </button>
+                        <div class="lg:hidden mt-5 stack-buttons">
+                            <button type="button" class="button button-lg button-outline" @click="toAddress">Volver</button>
+                            <button type="button" class="button button-lg button-primary" @click="toPayment">Ir al pago</button>
                         </div>
                     </section>
                 </div>
 
                 <div :class="stepClass(3)" class="lg:sticky lg:top-24">
-                    <button type="button" @click="goStep(2)"
-                        class="lg:hidden mb-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
+                    <button type="button" class="link-back lg:hidden mb-3" @click="toOrder">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
                         Volver al pedido
                     </button>
-                <CheckoutSummary ref="summary" :item-count="itemCount" :total="total" :shipping="shipping"
-                    :shipping-loading="shippingLoading" :has-address="!!selectedAddressId"
-                    :pay-error="payError" :has-problems="problems.length > 0"
+                    <CheckoutSummary ref="summary" :item-count="itemCount" :total="total" :shipping="shipping"
+                    :shipping-loading="shippingLoading" :has-address="hasAddress"
+                    :pay-error="payError" :has-problems="hasProblems"
                     :can-pay="canPay" :paying="paying" :pay-hint="payHint" @pay="pay" />
                 </div>
             </div>
@@ -299,6 +318,6 @@ export default {
             submit-text="Guardar y continuar"
             :initial-phone="userPhone"
             @saved="onPhoneSaved"
-            @cancel="askPhone = false" />
+            @cancel="cancelPhone" />
     </div>
 </template>

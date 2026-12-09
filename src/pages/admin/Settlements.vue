@@ -28,6 +28,14 @@ export default {
         }
     },
     computed: {
+        confirmMessage() {
+            const seller = this.toConfirm
+            if (!seller) return ''
+            return `¿Ya transferiste ${formatMoney(this.selectedTotal(seller))} a ${seller.name}? Se va a registrar como pagado y el vendedor lo verá en Mis ventas.`
+        },
+        otherSellersTitle() {
+            return `Vendedores sin transferencias pendientes (${this.otherSellers.length})`
+        },
         pendingSellers() {
             return this.sellers.filter(s => Number(s.pending_total) > 0)
         },
@@ -43,6 +51,54 @@ export default {
         }
     },
     methods: {
+        headingId(seller) {
+            return `seller-${seller.seller_id}`
+        },
+        referenceId(seller) {
+            return `ref-${seller.seller_id}`
+        },
+        mailto(seller) {
+            return `mailto:${seller.email}`
+        },
+        copyCbu(seller) {
+            this.copy(this.account(seller).cbu_cvu, 'CBU/CVU')
+        },
+        copyAlias(seller) {
+            this.copy(this.account(seller).alias, 'Alias')
+        },
+        copyCbuLabel(seller) {
+            return `Copiar CBU de ${seller.name}`
+        },
+        copyAliasLabel(seller) {
+            return `Copiar alias de ${seller.name}`
+        },
+        selectAllLabel(seller) {
+            return `Seleccionar todas las ventas de ${seller.name}`
+        },
+        itemLabel(item) {
+            return `Incluir ${item.product_name} del pedido ${shortOrderId(item.order_id)}`
+        },
+        isChecked(seller, item) {
+            return Boolean((this.selected[seller.seller_id] || {})[item.split_id])
+        },
+        onToggleAll(seller, event) {
+            this.toggleAll(seller, event.target.checked)
+        },
+        onToggle(seller, item, event) {
+            this.toggle(seller, item.split_id, event.target.checked)
+        },
+        hasSelection(seller) {
+            return this.selectedIds(seller).length > 0
+        },
+        markLabel(seller) {
+            return `Marcar ${formatMoney(this.selectedTotal(seller))} como transferido`
+        },
+        askConfirm(seller) {
+            this.toConfirm = seller
+        },
+        cancelConfirm() {
+            this.toConfirm = null
+        },
         formatMoney,
         formatDate,
         shortOrderId,
@@ -122,7 +178,7 @@ export default {
 
         <div v-else-if="loadError" class="rounded-xl border border-red-200 bg-red-50 p-6 text-red-800" role="alert">
             <p class="font-semibold m-0">{{ loadError }}</p>
-            <button type="button" @click="load" class="mt-3 px-4 py-2 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600">Reintentar</button>
+            <button type="button" @click="load" class="settle-button mt-3 h-auto px-4 py-2">Reintentar</button>
         </div>
 
         <template v-else>
@@ -155,11 +211,11 @@ export default {
                 No hay transferencias pendientes. Cuando un comprador confirme que recibió su compra (o pasen 7 días del envío), aparece acá.
             </p>
 
-            <section v-for="seller in pendingSellers" :key="seller.seller_id" class="seller-card" :aria-labelledby="`seller-${seller.seller_id}`">
+            <section v-for="seller in pendingSellers" :key="seller.seller_id" class="seller-card" :aria-labelledby="headingId(seller)">
                 <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
                     <div>
-                        <h2 :id="`seller-${seller.seller_id}`" class="text-xl font-bold text-gray-900 m-0">{{ seller.name }}</h2>
-                        <a :href="`mailto:${seller.email}`" class="text-sm text-primary-700 hover:underline">{{ seller.email }}</a>
+                        <h2 :id="headingId(seller)" class="text-xl font-bold text-gray-900 m-0">{{ seller.name }}</h2>
+                        <a :href="mailto(seller)" class="text-sm text-primary-700 hover:underline">{{ seller.email }}</a>
                     </div>
                     <p class="m-0 text-right">
                         <span class="block text-sm text-gray-600">Le debemos</span>
@@ -178,14 +234,14 @@ export default {
                         <p class="m-0 text-gray-600">CBU/CVU</p>
                         <p class="m-0 flex items-center gap-2">
                             <span class="font-semibold text-gray-900 tabular-nums break-all">{{ account(seller).cbu_cvu }}</span>
-                            <button type="button" class="copy-btn" @click="copy(account(seller).cbu_cvu, 'CBU/CVU')" :aria-label="`Copiar CBU de ${seller.name}`">Copiar</button>
+                            <button type="button" class="copy-btn" :aria-label="copyCbuLabel(seller)" @click="copyCbu(seller)">Copiar</button>
                         </p>
                     </div>
                     <div v-if="account(seller).alias">
                         <p class="m-0 text-gray-600">Alias</p>
                         <p class="m-0 flex items-center gap-2">
                             <span class="font-semibold text-gray-900 break-all">{{ account(seller).alias }}</span>
-                            <button type="button" class="copy-btn" @click="copy(account(seller).alias, 'Alias')" :aria-label="`Copiar alias de ${seller.name}`">Copiar</button>
+                            <button type="button" class="copy-btn" :aria-label="copyAliasLabel(seller)" @click="copyAlias(seller)">Copiar</button>
                         </p>
                     </div>
                 </div>
@@ -200,8 +256,8 @@ export default {
                         <thead class="text-left text-gray-600 border-b border-gray-200">
                             <tr>
                                 <th scope="col" class="py-2 pr-2 w-10">
-                                    <input type="checkbox" class="w-5 h-5 rounded border-gray-300 text-primary" :checked="allSelected(seller)"
-                                        @change="toggleAll(seller, $event.target.checked)" :aria-label="`Seleccionar todas las ventas de ${seller.name}`" />
+                                    <input type="checkbox" class="settle-check" :checked="allSelected(seller)"
+                                        :aria-label="selectAllLabel(seller)" @change="onToggleAll(seller, $event)" />
                                 </th>
                                 <th scope="col" class="py-2 px-2 font-semibold">Pedido</th>
                                 <th scope="col" class="py-2 px-2 font-semibold">Producto</th>
@@ -214,10 +270,8 @@ export default {
                         <tbody>
                             <tr v-for="item in seller.pending_items" :key="item.split_id" class="border-b border-gray-100">
                                 <td class="py-3 pr-2">
-                                    <input type="checkbox" class="w-5 h-5 rounded border-gray-300 text-primary"
-                                        :checked="!!(selected[seller.seller_id] || {})[item.split_id]"
-                                        @change="toggle(seller, item.split_id, $event.target.checked)"
-                                        :aria-label="`Incluir ${item.product_name} del pedido ${shortOrderId(item.order_id)}`" />
+                                    <input type="checkbox" class="settle-check" :checked="isChecked(seller, item)"
+                                        :aria-label="itemLabel(item)" @change="onToggle(seller, item, $event)" />
                                 </td>
                                 <td class="py-3 px-2 tabular-nums whitespace-nowrap">{{ shortOrderId(item.order_id) }}</td>
                                 <td class="py-3 px-2 text-gray-800">{{ item.product_name }} <span class="text-gray-500">× {{ item.quantity }}</span></td>
@@ -232,19 +286,18 @@ export default {
 
                 <div class="mt-4 flex flex-col md:flex-row md:items-end gap-3">
                     <div class="flex-1">
-                        <label :for="`ref-${seller.seller_id}`" class="block text-sm font-medium text-gray-700 mb-1">Referencia de la transferencia <span class="font-normal text-gray-500">(opcional)</span></label>
-                        <input :id="`ref-${seller.seller_id}`" v-model="references[seller.seller_id]" type="text" placeholder="Ej: N.° de operación del banco"
-                            class="w-full h-11 px-3 border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                        <label :for="referenceId(seller)" class="block text-sm font-medium text-gray-700 mb-1">Referencia de la transferencia <span class="font-normal text-gray-500">(opcional)</span></label>
+                        <input :id="referenceId(seller)" v-model="references[seller.seller_id]" type="text" placeholder="Ej: N.° de operación del banco"
+                            class="settle-input" />
                     </div>
-                    <button type="button" :disabled="!selectedIds(seller).length" @click="toConfirm = seller"
-                        class="h-11 px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
-                        Marcar {{ formatMoney(selectedTotal(seller)) }} como transferido
+                    <button type="button" class="settle-button" :disabled="!hasSelection(seller)" @click="askConfirm(seller)">
+                        {{ markLabel(seller) }}
                     </button>
                 </div>
             </section>
 
             <details v-if="otherSellers.length" class="mt-8 rounded-xl border-2 border-primary-50 bg-white p-5">
-                <summary class="cursor-pointer font-semibold text-gray-800">Vendedores sin transferencias pendientes ({{ otherSellers.length }})</summary>
+                <summary class="cursor-pointer font-semibold text-gray-800">{{ otherSellersTitle }}</summary>
                 <ul class="mt-4 divide-y divide-gray-100 text-sm">
                     <li v-for="s in otherSellers" :key="s.seller_id" class="py-3 flex flex-wrap justify-between gap-2">
                         <span class="font-medium text-gray-800">{{ s.name }}</span>
@@ -256,77 +309,13 @@ export default {
 
         <ConfirmModal v-if="toConfirm"
             title="Registrar transferencia"
-            :message="`¿Ya transferiste ${formatMoney(selectedTotal(toConfirm))} a ${toConfirm.name}? Se va a registrar como pagado y el vendedor lo verá en Mis ventas.`"
+            :message="confirmMessage"
             confirm-text="Sí, ya transferí"
             :danger="false"
             :loading="saving"
             @confirm="confirmPayout"
-            @cancel="toConfirm = null" />
+            @cancel="cancelConfirm" />
     </AdminLayout>
 </template>
 
-<style scoped>
-.page-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 2rem;
-}
-
-.page-title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: #2A6FAF;
-    margin-bottom: 0.5rem;
-}
-
-.page-subtitle {
-    color: #4B5563;
-    font-size: 1rem;
-}
-
-.stat {
-    background: white;
-    border: 2px solid #E3EEF8;
-    border-radius: 0.75rem;
-    padding: 1.25rem;
-}
-
-.stat-label {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: #4B5563;
-    margin: 0 0 0.25rem;
-}
-
-.stat-value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #111827;
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-}
-
-.seller-card {
-    background: white;
-    border: 2px solid #E3EEF8;
-    border-radius: 0.75rem;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-}
-
-.copy-btn {
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    border: 1px solid #8FBBE3;
-    color: #1A4369;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.copy-btn:hover {
-    background: #E3EEF8;
-}
-</style>
+<style src="./settlements.css" scoped></style>

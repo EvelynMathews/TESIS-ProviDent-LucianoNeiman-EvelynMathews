@@ -46,3 +46,8 @@ export function formatLongDate(value, withTime = false) {
   if (withTime) Object.assign(options, { hour: '2-digit', minute: '2-digit' })
   return d.toLocaleDateString('es-AR', options)
 }
+
+/** "1 artículo" / "3 artículos" */
+export function countLabel(count, singular, plural) {
+  return `${count} ${count === 1 ? singular : plural}`
+}

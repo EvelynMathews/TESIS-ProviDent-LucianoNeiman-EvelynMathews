@@ -24,14 +24,8 @@ export default {
             Conectamos productos odontológicos con quienes lo necesitan
           </p>
           <div class="flex flex-wrap gap-3 justify-center md:justify-start mt-8">
-            <RouterLink to="/productos"
-              class="px-6 py-3 text-white font-semibold rounded-lg transition shadow-md hover:opacity-90 bg-primary">
-              Explorar productos
-            </RouterLink>
-            <RouterLink v-if="!loggedIn" to="/register"
-              class="px-6 py-3 bg-white font-semibold rounded-lg hover:bg-gray-100 transition shadow-md text-primary border-2 border-primary">
-              Crear cuenta
-            </RouterLink>
+            <RouterLink to="/productos" class="button button-lg button-hero">Explorar productos</RouterLink>
+            <RouterLink v-if="!loggedIn" to="/register" class="button button-lg button-hero-outline">Crear cuenta</RouterLink>
           </div>
         </div>
         <div class="flex-1 hidden md:block">

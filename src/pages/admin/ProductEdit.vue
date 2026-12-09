@@ -50,7 +50,7 @@
                         </div>
                     </div>
                     <label for="product-image" class="btn btn-secondary btn-block">
-                        {{ imagePreview ? 'Cambiar imagen' : 'Subir imagen' }}
+                        {{ imageButtonLabel }}
                     </label>
                     <input id="product-image" type="file" accept="image/*" class="file-input" @change="handleImageChange" />
                     <p v-if="imageFile" class="form-help-text">La imagen nueva se guarda al tocar "Guardar cambios"</p>
@@ -126,11 +126,11 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="(label, work) in workTypeLabels" :key="work">
-                                        <td>{{ label }}</td>
-                                        <td v-for="(groupLabel, group) in groupLabels" :key="group">
-                                            <input v-model="form.pricingMatrix[work][group]" type="number" min="0" step="0.01"
-                                                class="form-input" :aria-label="`${label} ${groupLabel}`" placeholder="-" />
+                                    <tr v-for="row in matrixRows" :key="row.work">
+                                        <td>{{ row.label }}</td>
+                                        <td v-for="cell in row.cells" :key="cell.group">
+                                            <input v-model="form.pricingMatrix[row.work][cell.group]" type="number" min="0" step="0.01"
+                                                class="form-input" :aria-label="cell.ariaLabel" placeholder="-" />
                                         </td>
                                     </tr>
                                 </tbody>
@@ -173,7 +173,7 @@
             <div class="form-actions">
                 <RouterLink to="/admin/products" class="btn btn-secondary">Cancelar</RouterLink>
                 <button type="submit" class="btn btn-primary" :disabled="saving">
-                    {{ saving ? 'Guardando...' : 'Guardar cambios' }}
+                    {{ saveLabel }}
                 </button>
             </div>
         </form>

@@ -97,7 +97,7 @@ export default {
           <thead>
             <tr class="bg-primary-50">
               <th class="border border-gray-300 px-4 py-2 text-left font-semibold text-primary">Tipo de trabajo</th>
-              <th v-for="(label, group) in groupLabels" :key="group" class="border border-gray-300 px-4 py-2 text-center font-semibold text-primary">{{ label }}</th>
+              <th v-for="(label, group) in groupLabels" :key="group" class="price-cell text-center font-semibold text-primary">{{ label }}</th>
             </tr>
           </thead>
           <tbody>

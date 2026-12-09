@@ -13,9 +13,11 @@ import { showToast } from '../../services/toast'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import ClassifiedModal from '../../components/ClassifiedModal.vue'
 import { formatDate } from '../../services/format'
+import adminTable from './admin-table'
 
 export default {
     name: 'AdminClassifieds',
+    mixins: [adminTable],
     components: {
         AdminLayout,
         ClassifiedModal
@@ -33,6 +35,9 @@ export default {
         }
     },
     computed: {
+        deleteLabel() {
+            return this.isBusy(this.adToDelete) ? 'Eliminando...' : 'Eliminar'
+        },
         stats() {
             return {
                 total: this.ads.length,
@@ -54,6 +59,27 @@ export default {
         }
     },
     methods: {
+        editPath(ad) {
+            return `/admin/classifieds/${ad.id}/edit`
+        },
+        visibilityLabel(ad) {
+            return ad.is_active ? 'Publicado' : 'Oculto'
+        },
+        toggleLabel(ad) {
+            return ad.is_active ? 'Ocultar' : 'Publicar'
+        },
+        view(ad) {
+            this.adToView = ad
+        },
+        closeView() {
+            this.adToView = null
+        },
+        askDelete(ad) {
+            this.adToDelete = ad
+        },
+        cancelDelete() {
+            this.adToDelete = null
+        },
         formatDate,
         async loadAds() {
             this.loadError = ''

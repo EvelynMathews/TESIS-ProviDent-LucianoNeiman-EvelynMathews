@@ -26,7 +26,24 @@ export default {
       addressNotice: ''
     }
   },
+  computed: {
+    dialogTitle() {
+      return this.editingAddress.id ? 'Editar domicilio' : 'Nuevo domicilio'
+    }
+  },
   methods: {
+    addNew() {
+      this.openAddressForm()
+    },
+    addressClass(a) {
+      return { 'address-card-primary': a.is_primary }
+    },
+    askDelete(a) {
+      this.addressToDelete = a
+    },
+    cancelDelete() {
+      this.addressToDelete = null
+    },
     async loadAddresses() {
       this.addressesError = ''
       try {
@@ -92,20 +109,17 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl border border-gray-200 p-6">
-    <div class="flex items-center justify-between gap-3 mb-4">
-      <h2 class="font-heading text-xl font-bold text-gray-800 m-0">Domicilios</h2>
-      <button v-if="addresses.length" type="button" @click="openAddressForm()"
-        class="h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition">
-        Agregar
-      </button>
+  <div class="panel p-6">
+    <div class="panel-heading">
+      <h2 class="title-section m-0">Domicilios</h2>
+      <button v-if="addresses.length" type="button" class="button button-sm button-outline h-10" @click="addNew">Agregar</button>
     </div>
 
-    <p v-if="addressNotice" class="mb-3 text-sm text-secondary-800 bg-secondary-50 rounded-lg px-3 py-2" role="status">{{ addressNotice }}</p>
-    <p v-if="addressesError" class="mb-3 text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2" role="alert">{{ addressesError }}</p>
+    <p v-if="addressNotice" class="msg msg-success mb-3" role="status">{{ addressNotice }}</p>
+    <p v-if="addressesError" class="msg msg-error mb-3" role="alert">{{ addressesError }}</p>
 
     <ul v-if="addresses.length" class="space-y-3">
-      <li v-for="a in addresses" :key="a.id" class="p-4 rounded-xl border" :class="a.is_primary ? 'border-primary-200 bg-primary-50/50' : 'border-gray-200'">
+      <li v-for="a in addresses" :key="a.id" class="address-card" :class="addressClass(a)">
         <div class="min-w-0">
           <p v-if="a.is_primary" class="text-xs font-semibold text-primary-800 mb-1">Principal</p>
           <p class="font-semibold text-gray-800 m-0 break-words">{{ a.street }}</p>
@@ -113,25 +127,21 @@ export default {
           <p v-if="a.recipient_name" class="text-sm text-gray-600 m-0">Recibe: {{ a.recipient_name }}</p>
         </div>
         <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm font-semibold">
-          <button type="button" @click="openAddressForm(a)" class="text-primary-700 hover:underline">Editar</button>
-          <button v-if="!a.is_primary" type="button" @click="makePrimary(a)" class="text-primary-700 hover:underline">Usar como principal</button>
-          <button type="button" @click="addressToDelete = a" class="text-red-700 hover:underline">Eliminar</button>
+          <button type="button" class="text-primary-700 hover:underline" @click="openAddressForm(a)">Editar</button>
+          <button v-if="!a.is_primary" type="button" class="text-primary-700 hover:underline" @click="makePrimary(a)">Usar como principal</button>
+          <button type="button" class="text-red-700 hover:underline" @click="askDelete(a)">Eliminar</button>
         </div>
       </li>
     </ul>
 
     <div v-else-if="!addressesError" class="text-center py-6">
       <p class="text-gray-600 mb-4">Todavía no cargaste ningún domicilio. Lo vas a necesitar para recibir tus pedidos.</p>
-      <button type="button" @click="openAddressForm()"
-        class="h-11 px-5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">
-        Agregar domicilio
-      </button>
+      <button type="button" class="button button-primary" @click="addNew">Agregar domicilio</button>
     </div>
 
-    <div v-if="showAddressEdit" class="fixed inset-0 bg-gray-900/50 flex items-end sm:items-center justify-center z-50 sm:p-4" @click.self="closeAddressForm">
-      <div role="dialog" aria-modal="true" aria-labelledby="address-dialog-title"
-        class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-lg p-6 max-h-[90dvh] overflow-y-auto">
-        <h2 id="address-dialog-title" class="text-xl font-bold text-gray-800 mb-4">{{ editingAddress.id ? 'Editar domicilio' : 'Nuevo domicilio' }}</h2>
+    <div v-if="showAddressEdit" class="sheet-backdrop z-50 bg-gray-900/50" @click.self="closeAddressForm">
+      <div role="dialog" aria-modal="true" aria-labelledby="address-dialog-title" class="sheet-panel sm:max-w-lg max-h-[90dvh] shadow-2xl">
+        <h2 id="address-dialog-title" class="text-xl font-bold text-gray-800 mb-4">{{ dialogTitle }}</h2>
         <AddressForm :address="editingAddress" :provinces="provinces" id-prefix="addr" show-primary
           @saved="onAddressSaved" @cancel="closeAddressForm" />
       </div>
@@ -142,6 +152,6 @@ export default {
       message="¿Querés eliminar este domicilio? Esta acción no se puede deshacer."
       confirm-text="Eliminar"
       @confirm="removeAddress"
-      @cancel="addressToDelete = null" />
+      @cancel="cancelDelete" />
   </div>
 </template>

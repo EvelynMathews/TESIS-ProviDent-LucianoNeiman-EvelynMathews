@@ -72,7 +72,7 @@
                     <tr v-for="item in filteredNews" :key="item.id">
                         <td>
                             <div class="flex items-center gap-3">
-                                <img :src="item.image || '/placeholder-news.svg'" alt="" class="w-16 h-12 rounded object-cover flex-shrink-0" />
+                                <img :src="thumbnail(item)" alt="" class="w-16 h-12 rounded object-cover flex-shrink-0" />
                                 <div>
                                     <div class="ad-title">{{ item.title }}</div>
                                     <div class="ad-company line-clamp-1">{{ item.preview }}</div>
@@ -80,26 +80,26 @@
                             </div>
                         </td>
                         <td>
-                            <span class="status-badge" :class="item.is_published ? 'active' : 'inactive'">
-                                {{ item.is_published ? 'Publicada' : 'Borrador' }}
+                            <span class="status-badge" :class="statusClass(item.is_published)">
+                                {{ publishedLabel(item) }}
                             </span>
                         </td>
                         <td>{{ formatDate(item.published_at) }}</td>
                         <td>
                             <div class="action-buttons">
-                                <RouterLink v-if="item.is_published" :to="`/noticias/${item.slug}`" target="_blank" class="btn-icon view" title="Ver" aria-label="Ver">
+                                <RouterLink v-if="item.is_published" :to="publicPath(item)" target="_blank" class="btn-icon view" title="Ver" aria-label="Ver">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
                                         <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                     </svg>
                                 </RouterLink>
-                                <RouterLink :to="`/admin/news/${item.id}/edit`" class="btn-icon edit" title="Editar" aria-label="Editar">
+                                <RouterLink :to="editPath(item)" class="btn-icon edit" title="Editar" aria-label="Editar">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" stroke="currentColor" stroke-width="2"/>
                                     </svg>
                                 </RouterLink>
-                                <button type="button" class="btn-icon toggle" :disabled="busyId === item.id"
-                                    :title="item.is_published ? 'Ocultar' : 'Publicar'" :aria-label="item.is_published ? 'Ocultar' : 'Publicar'"
+                                <button type="button" class="btn-icon toggle" :disabled="isBusy(item)"
+                                    :title="toggleLabel(item)" :aria-label="toggleLabel(item)"
                                     @click="togglePublished(item)">
                                     <svg v-if="item.is_published" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/>
@@ -111,7 +111,7 @@
                                     </svg>
                                 </button>
                                 <button type="button" class="btn-icon delete" title="Eliminar" aria-label="Eliminar"
-                                    :disabled="busyId === item.id" @click="newsToDelete = item">
+                                    :disabled="isBusy(item)" @click="askDelete(item)">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2"/>
                                     </svg>
@@ -123,7 +123,7 @@
             </table>
         </div>
 
-        <div v-if="newsToDelete" class="modal-overlay" @click.self="newsToDelete = null">
+        <div v-if="newsToDelete" class="modal-overlay" @click.self="cancelDelete">
             <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-news-title">
                 <h2 id="delete-news-title" class="modal-title">Confirmar eliminación</h2>
                 <p class="modal-body">
@@ -131,9 +131,9 @@
                     Esta acción no se puede deshacer.
                 </p>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" @click="newsToDelete = null">Cancelar</button>
-                    <button type="button" class="btn btn-danger" :disabled="busyId === newsToDelete.id" @click="removeNews">
-                        {{ busyId === newsToDelete.id ? 'Eliminando...' : 'Eliminar' }}
+                    <button type="button" class="btn btn-secondary" @click="cancelDelete">Cancelar</button>
+                    <button type="button" class="btn btn-danger" :disabled="isBusy(newsToDelete)" @click="removeNews">
+                        {{ deleteLabel }}
                     </button>
                 </div>
             </div>

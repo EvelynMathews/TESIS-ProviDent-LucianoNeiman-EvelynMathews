@@ -4,22 +4,15 @@
  * Recibe el objeto `form` de la página y completa sus campos.
  */
 import ProductImageInput from './ProductImageInput.vue'
-import { SUPPLY_UNITS, setImage, clearImage } from './listing-form'
+import listingFormFields from './listing-form-fields'
+import { SUPPLY_UNITS } from './listing-form'
 
 export default {
   name: 'SupplyForm',
   components: { ProductImageInput },
-  props: {
-    form: { type: Object, required: true },
-    isNew: { type: Boolean, default: false }
-  },
-  emits: ['invalid'],
+  mixins: [listingFormFields],
   data() {
     return { units: SUPPLY_UNITS }
-  },
-  methods: {
-    onImage(file) { setImage(this.form, file) },
-    onRemoveImage() { clearImage(this.form) }
   }
 }
 </script>
@@ -38,7 +31,7 @@ export default {
     </div>
 
     <div>
-      <label for="supply-image" class="field-label">Imagen{{ isNew ? ' *' : '' }}</label>
+      <label for="supply-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="supply-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
         @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
     </div>
@@ -66,7 +59,7 @@ export default {
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
         <label for="supply-stock" class="field-label">Stock disponible *</label>
-        <input id="supply-stock" v-model="form.stock" type="number" :min="isNew ? 1 : 0" step="1" class="field-input" placeholder="Cantidad disponible" />
+        <input id="supply-stock" v-model="form.stock" type="number" :min="stockMin" step="1" class="field-input" placeholder="Cantidad disponible" />
       </div>
 
       <div>

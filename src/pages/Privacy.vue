@@ -6,6 +6,11 @@
  */
 export default {
     name: 'Privacy',
+    computed: {
+        sectionLinks() {
+            return this.sections.map(s => ({ ...s, href: `#${s.id}` }))
+        }
+    },
     data() {
         return {
             sections: [
@@ -29,15 +34,15 @@ export default {
                 <p class="text-gray-600 m-0">Última actualización: 23 de octubre de 2026</p>
             </header>
 
-            <p class="max-w-prose mb-10 px-4 py-3 rounded-lg bg-primary-50 border border-primary-100 text-primary-900 text-sm">
+            <p class="legal-summary">
                 ProviDent es un proyecto académico (tesis de la Escuela Da Vinci). Esta política describe cómo se tratan los datos dentro de la plataforma.
             </p>
 
             <div class="grid lg:grid-cols-[14rem_1fr] gap-10">
                 <nav aria-label="Contenido" class="hidden lg:block">
                     <ol class="sticky top-24 space-y-2 text-sm">
-                        <li v-for="s in sections" :key="s.id">
-                            <a :href="`#${s.id}`" class="text-gray-700 hover:text-primary-700 hover:underline underline-offset-4">{{ s.title }}</a>
+                        <li v-for="s in sectionLinks" :key="s.id">
+                            <a :href="s.href" class="legal-index-link">{{ s.title }}</a>
                         </li>
                     </ol>
                 </nav>
@@ -76,19 +81,3 @@ export default {
         </div>
     </section>
 </template>
-
-<style scoped>
-.legal :deep(h2) {
-    scroll-margin-top: 6rem;
-    margin: 2.25rem 0 0.75rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #111827;
-}
-.legal :deep(h2:first-child) { margin-top: 0; }
-.legal :deep(p), .legal :deep(li) { line-height: 1.75; }
-.legal :deep(p) { margin: 0 0 1rem; }
-.legal :deep(ul) { list-style: disc; padding-left: 1.25rem; margin: 0 0 1rem; }
-.legal :deep(li) { margin-bottom: 0.4rem; }
-.legal :deep(a) { color: #1A4369; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-</style>

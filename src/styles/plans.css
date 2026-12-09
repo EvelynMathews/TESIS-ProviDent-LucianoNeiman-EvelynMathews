@@ -1,0 +1,78 @@
+/* Planes para vendedores: tarjetas de la portada y /planes, y la elección compacta de Configurar ventas. */
+@layer components {
+  .plan-card-big {
+    @apply relative flex flex-col items-center rounded-2xl p-6 text-center transition-all duration-300 sm:p-8;
+    @apply hover:-translate-y-2 hover:shadow-xl;
+  }
+
+  .plan-tag {
+    @apply absolute top-4 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+
+  .plan-soon {
+    @apply border border-white bg-white/80 text-gray-800 shadow-sm;
+  }
+
+  .plan-icon {
+    @apply mb-6 flex h-20 w-20 items-center justify-center rounded-full;
+  }
+
+  .plan-cta {
+    @apply w-full rounded-lg px-6 py-3 font-semibold transition;
+  }
+
+  .plan-cta-current {
+    @apply cursor-default border-2 border-primary bg-white/80 text-primary-800;
+  }
+
+  /* Elección compacta (radio) */
+  .plan-option {
+    @apply block cursor-pointer transition-opacity;
+  }
+
+  .plan-card {
+    @apply flex h-full flex-col rounded-xl border-2 border-gray-200 p-4 transition;
+  }
+
+  .plan-option:hover .plan-card {
+    @apply border-primary-200;
+  }
+
+  .plan-option.is-soon {
+    @apply cursor-default opacity-85;
+  }
+
+  .plan-option.is-soon:hover .plan-card {
+    @apply border-gray-200;
+  }
+
+  .plan-option.is-soon .radio-dot {
+    @apply invisible;
+  }
+
+  .peer:checked + .plan-card {
+    @apply border-primary;
+    box-shadow: 0 0 0 3px rgba(42, 111, 175, 0.25);
+  }
+
+  .peer:focus-visible + .plan-card {
+    outline: 2px solid #2A6FAF;
+    outline-offset: 2px;
+  }
+
+  .radio-dot {
+    @apply h-5 w-5 flex-shrink-0 rounded-full border-2 border-gray-400 bg-white;
+  }
+
+  .peer:checked + .plan-card .radio-dot {
+    border: 6px solid #2A6FAF;
+  }
+
+  .plan-soon-tag {
+    @apply mt-2 inline-block self-start rounded-full border border-white bg-white/80 px-2 py-0.5 text-[0.7rem] font-semibold text-gray-800;
+  }
+
+  .current-plan-pill {
+    @apply mt-4 mb-0 inline-block rounded-full bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-800;
+  }
+}

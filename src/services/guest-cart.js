@@ -20,6 +20,25 @@ export function writeGuestCart(items) {
   else localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items))
 }
 
+export function findGuestItem(productId) {
+  return readGuestCart().find(i => i.product_id === productId) || null
+}
+
+/** Guarda un ítem nuevo y devuelve su id. */
+export function addGuestItem(item) {
+  const id = crypto.randomUUID()
+  writeGuestCart([...readGuestCart(), { id, ...item }])
+  return id
+}
+
+export function setGuestQuantity(itemId, quantity) {
+  writeGuestCart(readGuestCart().map(i => (i.id === itemId ? { ...i, quantity } : i)))
+}
+
+export function removeGuestItem(itemId) {
+  writeGuestCart(readGuestCart().filter(i => i.id !== itemId))
+}
+
 /** Filas del carrito de invitado con los datos actuales de cada producto, en el formato de Supabase. */
 export async function guestCartRows() {
   const guest = readGuestCart()

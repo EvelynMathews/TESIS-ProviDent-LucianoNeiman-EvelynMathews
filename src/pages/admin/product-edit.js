@@ -56,6 +56,20 @@ export default {
         }
     },
     computed: {
+        imageButtonLabel() {
+            return this.imagePreview ? 'Cambiar imagen' : 'Subir imagen'
+        },
+        saveLabel() {
+            return this.saving ? 'Guardando...' : 'Guardar cambios'
+        },
+        // Filas de la matriz de precios con la etiqueta de cada celda
+        matrixRows() {
+            return Object.entries(this.workTypeLabels).map(([work, label]) => ({
+                work,
+                label,
+                cells: Object.entries(this.groupLabels).map(([group, groupLabel]) => ({ group, ariaLabel: `${label} ${groupLabel}` }))
+            }))
+        },
         typeName() {
             const types = {
                 SUPPLY: 'Insumo',

@@ -65,6 +65,24 @@ export default {
     }
   },
   computed: {
+    errorTitle() {
+      return this.loadError ? 'No pudimos cargar esta publicación' : 'No encontramos esta publicación'
+    },
+    errorText() {
+      return this.loadError ? 'Revisá tu conexión e intentá de nuevo.' : 'Puede que ya no esté disponible o que el enlace sea incorrecto.'
+    },
+    errorRole() {
+      return this.loadError ? 'alert' : null
+    },
+    imageClass() {
+      return { 'grayscale opacity-60': this.product.is_active === false }
+    },
+    description() {
+      return this.product.description || 'El vendedor no agregó una descripción.'
+    },
+    hasRelated() {
+      return Boolean(this.product) && this.relatedProducts.length > 0
+    },
     typeLabel() {
       return { SUPPLY: 'Insumo', PROSTHESIS: 'Prótesis por encargo', PLASTER_SERVICE: 'Modelado en yeso', RENTAL: 'Alquiler de equipo' }[this.product?.product_type] || ''
     },
@@ -111,6 +129,12 @@ export default {
     }
   },
   methods: {
+    onImageError() {
+      this.imageFailed = true
+    },
+    reload() {
+      this.loadProduct()
+    },
     async addToCart() {
       if (this.addingToCart) return
       if (this.product.is_active === false) {
@@ -138,19 +162,12 @@ export default {
         this.needsLogin = !!result.needsAuth
 
         if (result.success) {
-          this.cartMessage = result.message
-          this.cartMessageType = 'success'
-          showToast(result.message || 'Producto agregado al carrito')
+          // El aviso del costado alcanza: no se repite el mensaje junto al botón
+          showToast(`${this.product.name} se agregó al carrito`, 'success', 4000, { label: 'Ver carrito', to: '/carrito' })
           purchase.reset?.()
-
-          clearTimeout(this._msgTimer)
-          this._msgTimer = setTimeout(() => {
-            this.cartMessage = ''
-          }, 5000)
         } else {
           this.cartMessage = result.message || 'Error al agregar al carrito'
           this.cartMessageType = 'error'
-          if (!result.needsAuth) showToast(this.cartMessage, 'error')
         }
       } catch (error) {
         console.error('Error in addToCart:', error)
@@ -225,47 +242,44 @@ export default {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 pt-6 pb-16">
-    <div class="max-w-7xl mx-auto px-4">
+  <div class="page pt-6">
+    <div class="page-container max-w-7xl">
       <nav aria-label="Ruta de navegación" class="mb-6 text-sm">
         <ol class="flex flex-wrap items-center gap-1 text-gray-600">
           <li><RouterLink to="/productos" class="text-primary-700 font-medium hover:underline">Catálogo</RouterLink></li>
-          <li v-if="product" aria-hidden="true">/</li>
-          <li v-if="product" class="truncate max-w-[60vw] text-gray-700" aria-current="page">{{ product.name }}</li>
+          <template v-if="product">
+            <li aria-hidden="true">/</li>
+            <li class="truncate max-w-[60vw] text-gray-700" aria-current="page">{{ product.name }}</li>
+          </template>
         </ol>
       </nav>
 
       <LoadingSpinner v-if="loading" message="Cargando producto..." />
 
-      <div v-else-if="!product" class="bg-white rounded-xl border border-gray-200 p-10 sm:p-12 text-center" :role="loadError ? 'alert' : null">
-        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">
-          {{ loadError ? 'No pudimos cargar esta publicación' : 'No encontramos esta publicación' }}
-        </h1>
-        <p class="text-gray-600 mb-6">
-          {{ loadError ? 'Revisá tu conexión e intentá de nuevo.' : 'Puede que ya no esté disponible o que el enlace sea incorrecto.' }}
-        </p>
+      <div v-else-if="!product" class="state-empty" :role="errorRole">
+        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">{{ errorTitle }}</h1>
+        <p class="text-gray-600 mb-6">{{ errorText }}</p>
         <div class="flex flex-wrap gap-3 justify-center">
-          <button v-if="loadError" type="button" @click="loadProduct" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition">Reintentar</button>
-          <RouterLink to="/productos" class="px-5 py-2.5 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition">Ver catálogo</RouterLink>
+          <button v-if="loadError" type="button" class="button button-primary" @click="reload">Reintentar</button>
+          <RouterLink to="/productos" class="button button-outline">Ver catálogo</RouterLink>
         </div>
       </div>
 
-      <div v-else class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8">
+      <div v-else class="card overflow-hidden">
+        <div class="product-detail">
           <div>
-            <img :src="imageSrc" :alt="product.name" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-100 md:sticky md:top-24"
-              :class="{ 'grayscale opacity-60': product.is_active === false }" @error="imageFailed = true" />
+            <img :src="imageSrc" :alt="product.name" class="product-detail-image" :class="imageClass" @error="onImageError" />
           </div>
 
           <div>
-            <p v-if="typeLabel" class="inline-block mb-3 px-2.5 py-1 rounded-md bg-secondary-50 text-secondary-800 text-xs font-semibold">{{ typeLabel }}</p>
+            <p v-if="typeLabel" class="product-type-tag">{{ typeLabel }}</p>
 
             <h1 class="font-heading text-2xl sm:text-3xl font-bold text-gray-800 mb-3">{{ product.name }}</h1>
 
-            <div v-if="unavailableMessage" class="mb-6 px-4 py-3 rounded-lg bg-gray-100 border border-gray-200 text-gray-800" role="status">
+            <div v-if="unavailableMessage" class="product-unavailable" role="status">
               <p class="m-0 font-semibold">No disponible</p>
               <p class="m-0 text-sm">{{ unavailableMessage }}</p>
-              <RouterLink to="/productos" class="inline-block mt-2 text-sm font-semibold text-primary-700 hover:underline">Ver otras publicaciones</RouterLink>
+              <RouterLink to="/productos" class="link inline-block mt-2 text-sm">Ver otras publicaciones</RouterLink>
             </div>
 
             <ProductRating :rating="product.rating" class="mb-6 text-sm" />
@@ -274,16 +288,10 @@ export default {
 
             <div class="mb-6">
               <h2 class="font-heading text-lg font-semibold text-gray-800 mb-2">Descripción</h2>
-              <p class="text-gray-700 leading-relaxed whitespace-pre-line max-w-prose">{{ product.description || 'El vendedor no agregó una descripción.' }}</p>
+              <p class="text-gray-700 leading-relaxed whitespace-pre-line max-w-prose">{{ description }}</p>
             </div>
 
-            <component
-              v-if="purchaseComponent"
-              :is="purchaseComponent"
-              ref="purchase"
-              v-bind="purchaseProps"
-              @add-to-cart="addToCart"
-            >
+            <component v-if="purchaseComponent" :is="purchaseComponent" ref="purchase" v-bind="purchaseProps" @add-to-cart="addToCart">
               <CartFeedback :message="cartMessage" :type="cartMessageType" :needs-login="needsLogin" />
             </component>
 
@@ -292,15 +300,10 @@ export default {
         </div>
       </div>
 
-      <div v-if="product && relatedProducts.length > 0" class="mt-12">
+      <div v-if="hasRelated" class="mt-12">
         <h2 class="font-heading text-2xl font-bold text-gray-800 mb-6">También te puede interesar</h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
-          <ProductCard
-            v-for="relatedProduct in relatedProducts"
-            :key="relatedProduct.id"
-            :product="relatedProduct"
-            :heading-level="3"
-          />
+        <div class="product-grid md:grid-cols-4">
+          <ProductCard v-for="relatedProduct in relatedProducts" :key="relatedProduct.id" :product="relatedProduct" :heading-level="3" />
         </div>
       </div>
     </div>

@@ -19,20 +19,25 @@ export default {
         return {
             supportEmail: SUPPORT.email
         }
+    },
+    methods: {
+        close() {
+            this.$emit('close')
+        }
     }
 }
 </script>
 
 <template>
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="$emit('close')">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6" role="dialog" aria-modal="true" aria-labelledby="forgot-password-title">
-            <div class="w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center bg-primary-50">
+    <div class="modal-backdrop" @click.self="close">
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="forgot-password-title">
+            <div class="modal-icon">
                 <svg class="w-7 h-7 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
             </div>
 
-            <h3 id="forgot-password-title" class="font-heading text-xl font-bold text-gray-800 text-center mb-3">
+            <h3 id="forgot-password-title" class="modal-heading text-center">
                 ¿Olvidaste tu contraseña?
             </h3>
             <p class="text-gray-600 text-sm text-center mb-4">{{ message }}</p>
@@ -42,10 +47,7 @@ export default {
                 <p class="font-semibold text-primary break-all">{{ supportEmail }}</p>
             </div>
 
-            <button type="button" @click="$emit('close')"
-                class="w-full py-3 px-4 rounded-lg text-white font-semibold shadow-md bg-primary hover:opacity-90 transition">
-                Entendido
-            </button>
+            <button type="button" class="button button-lg button-block button-primary shadow-md" @click="close">Entendido</button>
         </div>
     </div>
 </template>

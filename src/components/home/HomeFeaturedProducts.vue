@@ -18,6 +18,11 @@ export default {
       loading: false
     }
   },
+  computed: {
+    publishLink() {
+      return this.loggedIn ? '/seller-setup' : '/register'
+    }
+  },
   methods: {
     refresh() {
       clearCatalogCache()
@@ -52,25 +57,17 @@ export default {
     <div class="max-w-7xl mx-auto px-4 relative z-10">
       <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
         <h2 class="font-heading text-2xl font-bold m-0 text-primary">Productos destacados</h2>
-        <RouterLink to="/productos"
-          class="shrink-0 font-semibold text-primary-700 hover:underline underline-offset-4">
-          Ver todos
-        </RouterLink>
+        <RouterLink to="/productos" class="link shrink-0 underline-offset-4">Ver todos</RouterLink>
       </div>
 
       <LoadingSpinner v-if="loading" message="Cargando productos..." />
 
       <p v-else-if="!products.length" class="text-gray-600 bg-white/70 rounded-xl p-6 text-center">
-        Todavía no hay productos publicados. <RouterLink :to="loggedIn ? '/seller-setup' : '/register'" class="text-primary-700 font-semibold underline">Publicá el primero</RouterLink>.
+        Todavía no hay productos publicados. <RouterLink :to="publishLink" class="text-primary-700 font-semibold underline">Publicá el primero</RouterLink>.
       </p>
 
-      <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
-        <ProductCard
-          v-for="product in products"
-          :key="product.id"
-          :product="product"
-          :heading-level="3"
-        />
+      <div v-else class="product-grid md:grid-cols-4">
+        <ProductCard v-for="product in products" :key="product.id" :product="product" :heading-level="3" />
       </div>
     </div>
   </section>

@@ -15,9 +15,18 @@ export default {
   computed: {
     descriptionLength() {
       return this.description.trim().length
+    },
+    countLabel() {
+      return `${this.descriptionLength} / mínimo 10 caracteres`
+    },
+    addLabel() {
+      return this.adding ? 'Agregando…' : 'Agregar pedido al carrito'
     }
   },
   methods: {
+    add() {
+      this.$emit('add-to-cart')
+    },
     validate() {
       this.error = ''
 
@@ -51,28 +60,17 @@ export default {
 </script>
 
 <template>
-  <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+  <div class="config-box">
     <label for="plaster-description" class="block font-heading font-semibold text-gray-800 mb-1">¿Qué necesitás?</label>
     <p id="plaster-description-hint" class="text-sm text-gray-600 mb-3">Contale al laboratorio el tipo de modelo, cantidad y cualquier detalle importante.</p>
-    <textarea
-      id="plaster-description"
-      v-model="description"
-      rows="4"
+    <textarea id="plaster-description" v-model="description" rows="4" class="field-input resize-y"
       placeholder="Ej: 2 modelos de trabajo en yeso tipo IV, arcada superior completa"
-      aria-describedby="plaster-description-hint plaster-description-count"
-      :aria-invalid="!!error"
-      class="field-input resize-y"
-    ></textarea>
+      aria-describedby="plaster-description-hint plaster-description-count" :aria-invalid="Boolean(error)"></textarea>
     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-    <p id="plaster-description-count" class="field-hint">
-      {{ descriptionLength }} / mínimo 10 caracteres
-    </p>
+    <p id="plaster-description-count" class="field-hint">{{ countLabel }}</p>
   </div>
 
   <slot />
 
-  <button @click="$emit('add-to-cart')" type="button" :disabled="adding"
-    class="w-full h-12 bg-primary text-white font-semibold px-6 rounded-lg transition hover:bg-primary-600 disabled:opacity-70 mb-6">
-    {{ adding ? 'Agregando…' : 'Agregar pedido al carrito' }}
-  </button>
+  <button type="button" class="button button-lg button-block button-primary mb-6 disabled:opacity-70" :disabled="adding" @click="add">{{ addLabel }}</button>
 </template>

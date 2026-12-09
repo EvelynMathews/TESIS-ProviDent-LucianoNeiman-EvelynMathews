@@ -19,7 +19,7 @@
 
         <form v-else @submit.prevent="saveAd" novalidate>
             <div class="edit-header">
-                <h1 class="edit-title">{{ adId ? 'Editar anuncio' : 'Nuevo anuncio' }}</h1>
+                <h1 class="edit-title">{{ pageTitle }}</h1>
                 <p class="edit-subtitle">Los campos con * son obligatorios</p>
             </div>
 
@@ -98,7 +98,7 @@
             <div class="form-actions">
                 <RouterLink to="/admin/classifieds" class="btn btn-secondary">Cancelar</RouterLink>
                 <button type="submit" class="btn btn-primary" :disabled="saving">
-                    {{ saving ? 'Guardando...' : (adId ? 'Guardar cambios' : 'Crear anuncio') }}
+                    {{ saveLabel }}
                 </button>
             </div>
         </form>

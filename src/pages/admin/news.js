@@ -7,9 +7,11 @@ import { listAllNews, updateNews, deleteNews } from '../../services/news'
 import { showToast } from '../../services/toast'
 import { formatDate } from '../../services/format'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
+import adminTable from './admin-table'
 
 export default {
     name: 'AdminNews',
+    mixins: [adminTable],
     components: {
         AdminLayout
     },
@@ -25,6 +27,9 @@ export default {
         }
     },
     computed: {
+        deleteLabel() {
+            return this.isBusy(this.newsToDelete) ? 'Eliminando...' : 'Eliminar'
+        },
         stats() {
             const active = this.news.filter(n => n.is_published).length
             return { total: this.news.length, active, inactive: this.news.length - active }
@@ -42,6 +47,27 @@ export default {
         }
     },
     methods: {
+        thumbnail(item) {
+            return item.image || '/placeholder-news.svg'
+        },
+        publicPath(item) {
+            return `/noticias/${item.slug}`
+        },
+        editPath(item) {
+            return `/admin/news/${item.id}/edit`
+        },
+        publishedLabel(item) {
+            return item.is_published ? 'Publicada' : 'Borrador'
+        },
+        toggleLabel(item) {
+            return item.is_published ? 'Ocultar' : 'Publicar'
+        },
+        askDelete(item) {
+            this.newsToDelete = item
+        },
+        cancelDelete() {
+            this.newsToDelete = null
+        },
         formatDate,
         async loadNews() {
             this.loadError = ''

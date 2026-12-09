@@ -13,25 +13,38 @@ export default {
         // false = acción normal (botón azul); true = acción destructiva (botón rojo)
         danger: { type: Boolean, default: true }
     },
-    emits: ['confirm', 'cancel']
+    emits: ['confirm', 'cancel'],
+    computed: {
+        confirmLabel() {
+            return this.loading ? 'Procesando...' : this.confirmText
+        },
+        confirmClass() {
+            return this.danger ? 'button-danger' : 'button-primary'
+        }
+    },
+    methods: {
+        confirm() {
+            this.$emit('confirm')
+        },
+        cancel() {
+            this.$emit('cancel')
+        },
+        // Clic en el fondo oscuro: cierra, salvo mientras se procesa
+        backdropCancel() {
+            if (!this.loading) this.cancel()
+        }
+    }
 }
 </script>
 
 <template>
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="!loading && $emit('cancel')">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
-            <h3 id="confirm-modal-title" class="font-heading text-xl font-bold text-gray-800 mb-3">{{ title }}</h3>
+    <div class="modal-backdrop" @click.self="backdropCancel">
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+            <h3 id="confirm-modal-title" class="modal-heading">{{ title }}</h3>
             <p class="text-gray-600 text-sm mb-6">{{ message }}</p>
-            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-                <button type="button" :disabled="loading" @click="$emit('cancel')"
-                    class="px-5 py-2.5 rounded-lg font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition disabled:opacity-50">
-                    Cancelar
-                </button>
-                <button type="button" :disabled="loading" @click="$emit('confirm')"
-                    class="px-5 py-2.5 rounded-lg font-semibold text-white transition disabled:opacity-50"
-                    :class="danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-primary-600'">
-                    {{ loading ? 'Procesando...' : confirmText }}
-                </button>
+            <div class="modal-buttons">
+                <button type="button" class="button button-muted" :disabled="loading" @click="cancel">Cancelar</button>
+                <button type="button" class="button" :class="confirmClass" :disabled="loading" @click="confirm">{{ confirmLabel }}</button>
             </div>
         </div>
     </div>

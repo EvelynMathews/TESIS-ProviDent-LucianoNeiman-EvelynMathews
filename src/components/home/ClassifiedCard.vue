@@ -8,12 +8,21 @@ export default {
     look: { type: Object, required: true }
   },
   emits: ['open'],
-  methods: { formatLongDate }
+  computed: {
+    published() {
+      return `Publicado el ${formatLongDate(this.ad.published_at)}`
+    }
+  },
+  methods: {
+    open() {
+      this.$emit('open')
+    }
+  }
 }
 </script>
 
 <template>
-  <div class="rounded-2xl p-6 flex flex-col hover:shadow-xl hover:-translate-y-2 transition-all duration-300" :class="look.card">
+  <div class="classified-card" :class="look.card">
     <div class="flex items-start justify-between gap-3 mb-4">
       <div class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" :class="look.icon">
         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -21,9 +30,7 @@ export default {
           <path d="M2 13.692V16a2 2 0 002 2h12a2 2 0 002-2v-2.308A24.974 24.974 0 0110 15c-2.796 0-5.487-.46-8-1.308z"></path>
         </svg>
       </div>
-      <span v-if="ad.job_type" class="px-3 py-1 text-xs font-semibold rounded-full bg-white/70 text-gray-700 border border-gray-200">
-        {{ ad.job_type }}
-      </span>
+      <span v-if="ad.job_type" class="job-type-tag">{{ ad.job_type }}</span>
     </div>
     <h3 class="font-heading text-lg font-bold text-gray-800 mb-1">{{ ad.title }}</h3>
     <p class="text-sm font-semibold text-gray-700">{{ ad.company }}</p>
@@ -33,12 +40,8 @@ export default {
       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
         <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
       </svg>
-      Publicado el {{ formatLongDate(ad.published_at) }}
+      {{ published }}
     </p>
-    <button type="button" @click="$emit('open')"
-      class="w-full py-3 px-6 rounded-lg font-semibold transition shadow-md hover:opacity-90"
-      :class="look.button">
-      Ver aviso
-    </button>
+    <button type="button" class="plan-cta shadow-md hover:opacity-90" :class="look.button" @click="open">Ver aviso</button>
   </div>
 </template>

@@ -101,7 +101,7 @@
 
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary" :disabled="loading">
-                            {{ loading ? 'Guardando...' : 'Guardar Cambios' }}
+                            {{ saveLabel }}
                         </button>
                     </div>
                 </form>
@@ -155,7 +155,7 @@
 
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary" :disabled="loading">
-                            {{ loading ? 'Cambiando...' : 'Cambiar Contraseña' }}
+                            {{ passwordLabel }}
                         </button>
                     </div>
                 </form>

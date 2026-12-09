@@ -15,10 +15,7 @@ export default {
         </div>
         <h2 class="font-heading text-2xl font-bold text-gray-800 mb-2">Vendé en ProviDent</h2>
         <p class="text-gray-600 mb-6">Publicá tus productos o servicios y llegá a profesionales de todo el país.</p>
-        <RouterLink to="/seller-setup"
-          class="inline-block px-6 py-3 text-white font-semibold rounded-lg shadow-sm transition bg-accent-700 hover:bg-accent-800">
-          Empezar a vender
-        </RouterLink>
+        <RouterLink to="/seller-setup" class="button button-lg button-accent shadow-sm">Empezar a vender</RouterLink>
       </div>
     </div>
   </section>

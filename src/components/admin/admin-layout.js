@@ -33,7 +33,21 @@ export default {
             this.showMobileMenu = false
         }
     },
+    computed: {
+        displayName() {
+            return this.user.username || 'Admin'
+        },
+        menuLabel() {
+            return `Menú de ${this.displayName}`
+        }
+    },
     methods: {
+        toggleMobileMenu() {
+            this.showMobileMenu = !this.showMobileMenu
+        },
+        closeMobileMenu() {
+            this.showMobileMenu = false
+        },
         toggleUserMenu() {
             this.showUserMenu = !this.showUserMenu
         },

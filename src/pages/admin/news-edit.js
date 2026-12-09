@@ -35,6 +35,16 @@ export default {
         }
     },
     computed: {
+        pageTitle() {
+            return this.newsId ? 'Editar noticia' : 'Nueva noticia'
+        },
+        imageButtonLabel() {
+            return this.imagePreview ? 'Cambiar imagen' : 'Subir imagen'
+        },
+        saveLabel() {
+            if (this.saving) return 'Guardando...'
+            return this.newsId ? 'Guardar cambios' : 'Crear noticia'
+        },
         newsId() {
             return this.$route.params.id || null
         }

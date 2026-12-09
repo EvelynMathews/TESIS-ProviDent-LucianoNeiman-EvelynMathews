@@ -60,7 +60,7 @@ export default {
     <span class="inline-flex">
       <button v-for="option in options" :key="option.n" type="button" :disabled="saving"
         :aria-label="option.label" :aria-pressed="option.pressed" :class="option.color"
-        class="w-9 h-9 inline-flex items-center justify-center rounded-lg hover:bg-gray-100" @click="rate(option.n)">
+        class="star-button" @click="rate(option.n)">
         <StarIcon />
       </button>
     </span>

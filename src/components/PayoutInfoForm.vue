@@ -42,9 +42,29 @@ export default {
         },
         isValid() {
             return Object.keys(this.errors).length === 0
+        },
+        // id del campo, id del mensaje de error y si está marcado como inválido
+        fields() {
+            const field = (key, ...errorKeys) => ({
+                id: `${this.idPrefix}-${key}`,
+                errorId: `${this.idPrefix}-${key}-error`,
+                invalid: errorKeys.some(k => Boolean(this.show(k)))
+            })
+            return {
+                holder: field('holder', 'holder_name'),
+                cbu: field('cbu', 'cbu_cvu', 'account'),
+                alias: field('alias', 'alias', 'account'),
+                cuit: field('cuit', 'cuit')
+            }
+        },
+        submitLabel() {
+            return this.saving ? 'Guardando…' : this.submitText
         }
     },
     methods: {
+        cancel() {
+            this.$emit('cancel')
+        },
         show(field) {
             return this.touched && this.errors[field]
         },
@@ -68,47 +88,41 @@ export default {
 </script>
 
 <template>
-    <form class="space-y-4" novalidate @submit.prevent="submit">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="sm:col-span-2">
-                <label :for="`${idPrefix}-holder`" class="field-label">Titular de la cuenta</label>
-                <input :id="`${idPrefix}-holder`" v-model="form.holder_name" type="text" autocomplete="name" class="field-input"
-                    :aria-invalid="!!show('holder_name')" :aria-describedby="`${idPrefix}-holder-error`" />
-                <p v-if="show('holder_name')" :id="`${idPrefix}-holder-error`" class="field-error">{{ errors.holder_name }}</p>
+                <label :for="fields.holder.id" class="field-label">Titular de la cuenta</label>
+                <input :id="fields.holder.id" v-model="form.holder_name" type="text" autocomplete="name" class="field-input"
+                    :aria-invalid="fields.holder.invalid" :aria-describedby="fields.holder.errorId" />
+                <p v-if="show('holder_name')" :id="fields.holder.errorId" class="field-error">{{ errors.holder_name }}</p>
             </div>
             <div>
-                <label :for="`${idPrefix}-cbu`" class="field-label">CBU o CVU</label>
-                <input :id="`${idPrefix}-cbu`" v-model="form.cbu_cvu" type="text" inputmode="numeric" maxlength="26" class="field-input tabular-nums"
-                    placeholder="22 números" :aria-invalid="!!(show('cbu_cvu') || show('account'))" :aria-describedby="`${idPrefix}-cbu-error`" />
-                <p v-if="show('cbu_cvu')" :id="`${idPrefix}-cbu-error`" class="field-error">{{ errors.cbu_cvu }}</p>
+                <label :for="fields.cbu.id" class="field-label">CBU o CVU</label>
+                <input :id="fields.cbu.id" v-model="form.cbu_cvu" type="text" inputmode="numeric" maxlength="26" class="field-input tabular-nums"
+                    placeholder="22 números" :aria-invalid="fields.cbu.invalid" :aria-describedby="fields.cbu.errorId" />
+                <p v-if="show('cbu_cvu')" :id="fields.cbu.errorId" class="field-error">{{ errors.cbu_cvu }}</p>
             </div>
             <div>
-                <label :for="`${idPrefix}-alias`" class="field-label">Alias</label>
-                <input :id="`${idPrefix}-alias`" v-model="form.alias" type="text" autocapitalize="characters" class="field-input"
-                    placeholder="Ej: consultorio.sur" :aria-invalid="!!(show('alias') || show('account'))" :aria-describedby="`${idPrefix}-alias-error`" />
-                <p v-if="show('alias')" :id="`${idPrefix}-alias-error`" class="field-error">{{ errors.alias }}</p>
+                <label :for="fields.alias.id" class="field-label">Alias</label>
+                <input :id="fields.alias.id" v-model="form.alias" type="text" autocapitalize="characters" class="field-input"
+                    placeholder="Ej: consultorio.sur" :aria-invalid="fields.alias.invalid" :aria-describedby="fields.alias.errorId" />
+                <p v-if="show('alias')" :id="fields.alias.errorId" class="field-error">{{ errors.alias }}</p>
             </div>
             <p v-if="show('account')" class="field-error sm:col-span-2 m-0" role="alert">{{ errors.account }}</p>
             <div>
-                <label :for="`${idPrefix}-cuit`" class="field-label">CUIT/CUIL <span class="font-normal text-gray-600">(opcional)</span></label>
-                <input :id="`${idPrefix}-cuit`" v-model="form.cuit" type="text" inputmode="numeric" maxlength="13" class="field-input tabular-nums"
-                    placeholder="11 números" :aria-invalid="!!show('cuit')" :aria-describedby="`${idPrefix}-cuit-error`" />
-                <p v-if="show('cuit')" :id="`${idPrefix}-cuit-error`" class="field-error">{{ errors.cuit }}</p>
+                <label :for="fields.cuit.id" class="field-label">CUIT/CUIL <span class="font-normal text-gray-600">(opcional)</span></label>
+                <input :id="fields.cuit.id" v-model="form.cuit" type="text" inputmode="numeric" maxlength="13" class="field-input tabular-nums"
+                    placeholder="11 números" :aria-invalid="fields.cuit.invalid" :aria-describedby="fields.cuit.errorId" />
+                <p v-if="show('cuit')" :id="fields.cuit.errorId" class="field-error">{{ errors.cuit }}</p>
             </div>
         </div>
 
         <p class="field-hint m-0">Usamos estos datos solo para transferirte el dinero de tus ventas. Podés cargar CBU, CVU (Mercado Pago, Ualá, etc.) o alias.</p>
-        <p v-if="error" class="text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2 m-0" role="alert">{{ error }}</p>
+        <p v-if="error" class="msg msg-error" role="alert">{{ error }}</p>
 
-        <div class="flex flex-col-reverse sm:flex-row gap-3">
-            <button v-if="initial" type="button" @click="$emit('cancel')"
-                class="h-11 px-5 font-semibold text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                Cancelar
-            </button>
-            <button type="submit" :disabled="saving"
-                class="h-11 px-5 font-semibold text-white bg-primary rounded-lg hover:bg-primary-600 transition disabled:opacity-60">
-                {{ saving ? 'Guardando…' : submitText }}
-            </button>
+        <div class="form-buttons">
+            <button v-if="initial" type="button" class="button button-neutral" @click="cancel">Cancelar</button>
+            <button type="submit" class="button button-primary" :disabled="saving">{{ submitLabel }}</button>
         </div>
     </form>
 </template>

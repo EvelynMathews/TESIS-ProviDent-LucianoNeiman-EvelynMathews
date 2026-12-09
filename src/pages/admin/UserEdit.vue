@@ -97,7 +97,7 @@
             <div class="form-actions">
                 <RouterLink to="/admin/users" class="btn btn-secondary">Cancelar</RouterLink>
                 <button type="submit" class="btn btn-primary" :disabled="saving">
-                    {{ saving ? 'Guardando...' : 'Guardar cambios' }}
+                    {{ saveLabel }}
                 </button>
             </div>
         </form>

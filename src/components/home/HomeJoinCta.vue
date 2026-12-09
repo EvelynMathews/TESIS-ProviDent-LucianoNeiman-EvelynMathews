@@ -12,14 +12,8 @@ export default {
         Accedé a productos, servicios y proveedores de confianza en un solo lugar
       </p>
       <div class="flex flex-wrap gap-3 justify-center">
-        <RouterLink to="/register"
-          class="px-8 py-3 text-white font-semibold rounded-lg transition shadow-md hover:opacity-90 bg-primary">
-          Crear cuenta
-        </RouterLink>
-        <RouterLink to="/login"
-          class="px-8 py-3 bg-white font-semibold rounded-lg hover:bg-gray-100 transition shadow-md text-primary border-2 border-primary">
-          Iniciar sesión
-        </RouterLink>
+        <RouterLink to="/register" class="button button-lg button-hero px-8">Crear cuenta</RouterLink>
+        <RouterLink to="/login" class="button button-lg button-hero-outline px-8">Iniciar sesión</RouterLink>
       </div>
     </div>
   </section>

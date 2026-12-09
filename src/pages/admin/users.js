@@ -15,9 +15,11 @@ import { listUsers, setUserActive } from '../../services/admin'
 import { showToast } from '../../services/toast'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatDate } from '../../services/format'
+import adminTable from './admin-table'
 
 export default {
     name: 'AdminUsers',
+    mixins: [adminTable],
     components: {
         AdminLayout
     },
@@ -40,6 +42,16 @@ export default {
         }
     },
     computed: {
+        toggleTitle() {
+            return this.userToToggle?.is_active ? 'Dar de baja usuario' : 'Dar de alta usuario'
+        },
+        confirmClass() {
+            return this.userToToggle?.is_active ? 'btn-danger' : 'btn-primary'
+        },
+        confirmLabel() {
+            if (this.isBusy(this.userToToggle)) return 'Guardando...'
+            return this.toggleLabel(this.userToToggle)
+        },
         stats() {
             return {
                 total: this.users.length,
@@ -59,6 +71,30 @@ export default {
         }
     },
     methods: {
+        roleLabel(role) {
+            return this.roleLabels[role] || role
+        },
+        activeLabel(user) {
+            return user.is_active ? 'Activo' : 'Dado de baja'
+        },
+        editPath(user) {
+            return `/admin/users/${user.id}/edit`
+        },
+        toggleClass(user) {
+            return user.is_active ? 'deactivate' : 'activate'
+        },
+        toggleLabel(user) {
+            return user.is_active ? 'Dar de baja' : 'Dar de alta'
+        },
+        rowClass(user) {
+            return { protected: this.isProtected(user) }
+        },
+        askToggle(user) {
+            this.userToToggle = user
+        },
+        cancelToggle() {
+            this.userToToggle = null
+        },
         formatDate,
         isProtected(user) {
             return user.roles.includes('ADMIN')

@@ -1,0 +1,48 @@
+/* Pie de página. */
+.footer-title {
+  margin-bottom: 1rem;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.footer-link {
+  overflow-wrap: anywhere;
+  color: #C7EFE7;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.footer-link:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+
+footer :focus-visible {
+  outline-color: #fff;
+}
+
+@layer components {
+  .footer-inline-link {
+    @apply font-semibold underline decoration-secondary-300 underline-offset-4 hover:decoration-white;
+  }
+
+  .footer-social {
+    @apply flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20;
+  }
+
+  .footer-consumer {
+    @apply mt-12 flex flex-col gap-3 rounded-xl border border-white/15 bg-white/5 px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-6;
+  }
+
+  .footer-bottom {
+    @apply mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm sm:px-6 lg:flex-row lg:items-center lg:px-8;
+  }
+
+  .footer-legal-links {
+    @apply flex flex-wrap gap-x-6 gap-y-2 whitespace-nowrap lg:ml-6 lg:shrink-0 lg:flex-nowrap;
+  }
+}

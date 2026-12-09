@@ -76,29 +76,29 @@
                             <div class="ad-title">{{ ad.title }}</div>
                             <div class="ad-company">{{ ad.company }}</div>
                         </td>
-                        <td>{{ ad.job_type || '-' }}</td>
-                        <td>{{ ad.location || '-' }}</td>
+                        <td>{{ orDash(ad.job_type) }}</td>
+                        <td>{{ orDash(ad.location) }}</td>
                         <td>
-                            <span class="status-badge" :class="ad.is_active ? 'active' : 'inactive'">
-                                {{ ad.is_active ? 'Publicado' : 'Oculto' }}
+                            <span class="status-badge" :class="statusClass(ad.is_active)">
+                                {{ visibilityLabel(ad) }}
                             </span>
                         </td>
                         <td>{{ formatDate(ad.published_at) }}</td>
                         <td>
                             <div class="action-buttons">
-                                <button type="button" class="btn-icon view" title="Ver" aria-label="Ver" @click="adToView = ad">
+                                <button type="button" class="btn-icon view" title="Ver" aria-label="Ver" @click="view(ad)">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
                                         <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                     </svg>
                                 </button>
-                                <RouterLink :to="`/admin/classifieds/${ad.id}/edit`" class="btn-icon edit" title="Editar" aria-label="Editar">
+                                <RouterLink :to="editPath(ad)" class="btn-icon edit" title="Editar" aria-label="Editar">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" stroke="currentColor" stroke-width="2"/>
                                     </svg>
                                 </RouterLink>
-                                <button type="button" class="btn-icon toggle" :disabled="busyId === ad.id"
-                                    :title="ad.is_active ? 'Ocultar' : 'Publicar'" :aria-label="ad.is_active ? 'Ocultar' : 'Publicar'"
+                                <button type="button" class="btn-icon toggle" :disabled="isBusy(ad)"
+                                    :title="toggleLabel(ad)" :aria-label="toggleLabel(ad)"
                                     @click="toggleActive(ad)">
                                     <svg v-if="ad.is_active" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/>
@@ -110,7 +110,7 @@
                                     </svg>
                                 </button>
                                 <button type="button" class="btn-icon delete" title="Eliminar" aria-label="Eliminar"
-                                    :disabled="busyId === ad.id" @click="adToDelete = ad">
+                                    :disabled="isBusy(ad)" @click="askDelete(ad)">
                                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2"/>
                                     </svg>
@@ -122,9 +122,9 @@
             </table>
         </div>
 
-        <ClassifiedModal v-if="adToView" :ad="adToView" @close="adToView = null" />
+        <ClassifiedModal v-if="adToView" :ad="adToView" @close="closeView" />
 
-        <div v-if="adToDelete" class="modal-overlay" @click.self="adToDelete = null">
+        <div v-if="adToDelete" class="modal-overlay" @click.self="cancelDelete">
             <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-ad-title">
                 <h2 id="delete-ad-title" class="modal-title">Confirmar eliminación</h2>
                 <p class="modal-body">
@@ -132,9 +132,9 @@
                     Esta acción no se puede deshacer.
                 </p>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" @click="adToDelete = null">Cancelar</button>
-                    <button type="button" class="btn btn-danger" :disabled="busyId === adToDelete.id" @click="deleteAd">
-                        {{ busyId === adToDelete.id ? 'Eliminando...' : 'Eliminar' }}
+                    <button type="button" class="btn btn-secondary" @click="cancelDelete">Cancelar</button>
+                    <button type="button" class="btn btn-danger" :disabled="isBusy(adToDelete)" @click="deleteAd">
+                        {{ deleteLabel }}
                     </button>
                 </div>
             </div>

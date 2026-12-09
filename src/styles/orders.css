@@ -1,0 +1,124 @@
+/* Compras y ventas: detalle del pedido, seguimiento del envío y estados. */
+@layer components {
+  .order-status {
+    @apply px-3 py-1.5 rounded-full text-sm font-semibold;
+  }
+
+  .order-status-done {
+    @apply bg-secondary-50 text-secondary-800;
+  }
+
+  .order-status-active {
+    @apply bg-primary-50 text-primary-800;
+  }
+
+  .order-status-waiting {
+    @apply bg-amber-100 text-amber-900;
+  }
+
+  .order-status-other {
+    @apply bg-gray-100 text-gray-700;
+  }
+
+  .order-awaiting {
+    @apply mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center;
+  }
+
+  .order-item-image {
+    @apply w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-lg object-cover bg-gray-100;
+  }
+
+  .order-item-note {
+    @apply mt-1 mb-0 text-sm text-gray-700;
+  }
+
+  /* Seguimiento: Pagado → Enviado → Entregado */
+  .track {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-xs;
+  }
+
+  .track-step {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold;
+  }
+
+  .track-done {
+    @apply bg-secondary-50 text-secondary-800;
+  }
+
+  .track-todo {
+    @apply bg-gray-100 text-gray-600;
+  }
+
+  .track-sep {
+    @apply w-4 h-0.5 bg-gray-300;
+  }
+
+  .payout-callout {
+    @apply mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5;
+  }
+
+  .sale-order {
+    @apply overflow-hidden rounded-2xl border border-gray-200 bg-white;
+  }
+
+  .sale-order-header {
+    @apply space-y-3 border-b border-gray-100 bg-gray-50/60 p-5;
+  }
+
+  .sale-item {
+    @apply grid grid-cols-1 gap-4 p-5 lg:grid-cols-[1fr_15rem];
+  }
+
+  .sale-item-image {
+    @apply w-16 h-16 flex-shrink-0 rounded-lg object-cover bg-gray-100;
+  }
+
+  .sale-item-money {
+    @apply flex flex-col gap-3 lg:border-l lg:border-gray-100 lg:pl-5;
+  }
+
+  .sale-line {
+    @apply flex justify-between gap-3;
+  }
+
+  .sale-line dd {
+    @apply m-0 tabular-nums text-gray-800;
+  }
+
+  .sale-line-total {
+    @apply border-t border-gray-100 pt-1;
+  }
+
+  .sale-line-total dt {
+    @apply font-semibold text-gray-800;
+  }
+
+  .sale-line-total dd {
+    @apply font-bold text-gray-900;
+  }
+
+  .sale-status {
+    @apply rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  /* Mis compras */
+  .purchase-row {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 p-4 transition hover:bg-primary-50/40 sm:flex-nowrap sm:p-5;
+  }
+
+  .purchase-row-arrow {
+    @apply hidden h-5 w-5 text-gray-400 transition-colors sm:block;
+  }
+
+  .purchase-row:hover .purchase-row-arrow {
+    @apply text-primary;
+  }
+
+  .purchase-rating {
+    @apply border-t border-gray-100 bg-gray-50/70 px-4 py-3 sm:px-5;
+  }
+
+  .purchase-awaiting {
+    @apply m-0 border-t border-gray-100 px-4 py-2.5 text-xs text-gray-600 sm:px-5;
+  }
+}

@@ -29,9 +29,7 @@ export default {
     <div class="flex items-center gap-3">
       <img v-if="seller?.avatar_url" :src="seller.avatar_url" alt=""
         class="w-12 h-12 rounded-full object-cover" />
-      <div v-else class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-lg font-bold text-gray-700">
-        {{ initials }}
-      </div>
+      <div v-else class="seller-initials">{{ initials }}</div>
       <div>
         <RouterLink :to="profileLink" class="font-semibold text-gray-800 hover:underline">
           {{ seller.username }}

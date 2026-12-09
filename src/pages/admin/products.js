@@ -14,9 +14,11 @@ import { updateProduct, deleteProductById } from '../../services/products'
 import { expireProductCheckouts } from '../../services/checkout'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatDate } from '../../services/format'
+import adminTable from './admin-table'
 
 export default {
     name: 'AdminProducts',
+    mixins: [adminTable],
     components: {
         AdminLayout
     },
@@ -34,6 +36,9 @@ export default {
         }
     },
     computed: {
+        deleteName() {
+            return this.productToDelete?.name || ''
+        },
         productStats() {
             return {
                 total: this.products.length,
@@ -43,6 +48,15 @@ export default {
         }
     },
     methods: {
+        activeLabel(product) {
+            return product.is_active ? 'Activo' : 'Inactivo'
+        },
+        editPath(product) {
+            return `/admin/products/${product.id}/edit`
+        },
+        toggleLabel(product) {
+            return product.is_active ? 'Desactivar' : 'Activar'
+        },
         formatDate,
         async loadProducts() {
             try {

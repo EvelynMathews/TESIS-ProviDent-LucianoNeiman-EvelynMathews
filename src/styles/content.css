@@ -1,0 +1,46 @@
+/* Textos largos: términos, privacidad y el cuerpo de las noticias. */
+.legal h2 {
+  scroll-margin-top: 6rem;
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.legal h2:first-child {
+  margin-top: 0;
+}
+
+.legal p,
+.legal li {
+  line-height: 1.75;
+}
+
+.legal p {
+  margin: 0 0 1rem;
+}
+
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.legal li {
+  margin-bottom: 0.4rem;
+}
+
+.legal a {
+  color: #1A4369;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.news-body p {
+  margin-bottom: 1rem;
+}
+
+.news-body p:last-child {
+  margin-bottom: 0;
+}

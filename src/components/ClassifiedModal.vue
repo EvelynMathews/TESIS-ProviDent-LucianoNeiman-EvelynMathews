@@ -10,6 +10,11 @@ export default {
         accentClass: { type: String, default: 'bg-linear-135 from-[#D4E9F4] to-[#C3DEF0]' }
     },
     emits: ['close'],
+    methods: {
+        close() {
+            this.$emit('close')
+        }
+    },
     computed: {
         mailtoLink() {
             const subject = encodeURIComponent(`Postulación: ${this.ad.title}`)
@@ -30,19 +35,16 @@ export default {
 
 <template>
     <Teleport to="body">
-    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4" @click.self="$emit('close')">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
+    <div class="modal-backdrop z-[200]" @click.self="close">
+        <div class="classified-dialog"
             role="dialog" aria-modal="true" aria-labelledby="classified-title">
             <div class="p-6 rounded-t-2xl relative" :class="accentClass">
-                <button type="button" aria-label="Cerrar" @click="$emit('close')"
-                    class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/60 hover:bg-white flex items-center justify-center text-gray-600 transition">
+                <button type="button" class="dialog-close" aria-label="Cerrar" @click="close">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
-                <span v-if="ad.job_type" class="inline-block mb-3 px-3 py-1 text-xs font-semibold rounded-full bg-white/70 text-gray-700">
-                    {{ ad.job_type }}
-                </span>
+                <span v-if="ad.job_type" class="job-type-tag mb-3 inline-block border-0">{{ ad.job_type }}</span>
                 <h3 id="classified-title" class="font-heading text-2xl font-bold text-gray-800 pr-8 mb-1">{{ ad.title }}</h3>
                 <p class="text-gray-700 font-semibold">{{ ad.company }}</p>
                 <p v-if="ad.location" class="text-sm text-gray-600 flex items-center gap-1 mt-1">
@@ -67,10 +69,7 @@ export default {
                 <div v-if="ad.contact_email" class="pt-4 border-t border-gray-200">
                     <p class="text-sm text-gray-600 mb-1">Para postularte, enviá tu CV a</p>
                     <p class="font-semibold text-primary break-all mb-4">{{ ad.contact_email }}</p>
-                    <a :href="mailtoLink"
-                        class="block w-full text-center py-3 px-6 rounded-lg font-semibold text-white bg-primary hover:opacity-90 transition shadow-md">
-                        Postularme por email
-                    </a>
+                    <a :href="mailtoLink" class="button button-lg button-block button-hero">Postularme por email</a>
                 </div>
             </div>
         </div>

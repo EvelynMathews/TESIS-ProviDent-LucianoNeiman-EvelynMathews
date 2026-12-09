@@ -21,11 +21,26 @@ export default {
       get() { return this.modelValue },
       set(id) { this.$emit('update:modelValue', id) }
     },
+    showList() {
+      return this.addresses.length > 0 && !this.showForm
+    },
+    canCancel() {
+      return this.addresses.length > 0
+    },
     newAddressDefaults() {
       return { is_primary: this.addresses.length === 0 }
     }
   },
   methods: {
+    openForm() {
+      this.$emit('update:showForm', true)
+    },
+    closeForm() {
+      this.$emit('update:showForm', false)
+    },
+    saved(id) {
+      this.$emit('saved', id)
+    },
     addressLine(a) {
       return [a.city, a.province_name, a.postal_code ? `CP ${a.postal_code}` : ''].filter(Boolean).join(' · ')
     }
@@ -34,30 +49,27 @@ export default {
 </script>
 
 <template>
-  <section class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6" aria-labelledby="delivery-title">
-    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
+  <section class="panel" aria-labelledby="delivery-title">
+    <div class="checkout-step-heading">
       <h2 id="delivery-title" class="font-heading text-xl font-bold text-gray-800 m-0">
         <span class="step-badge" aria-hidden="true">1</span>¿Dónde lo recibís?
       </h2>
-      <button v-if="addresses.length && !showForm" type="button" @click="$emit('update:showForm', true)"
-        class="h-10 px-4 text-sm font-semibold border-2 border-primary text-primary rounded-lg hover:bg-primary-50 transition whitespace-nowrap">
-        Agregar domicilio
-      </button>
+      <button v-if="showList" type="button" class="button button-sm button-outline h-10 whitespace-nowrap" @click="openForm">Agregar domicilio</button>
     </div>
 
-    <fieldset v-if="addresses.length && !showForm">
+    <fieldset v-if="showList">
       <legend class="sr-only">Domicilio de entrega</legend>
       <div class="grid gap-3 sm:grid-cols-2">
         <label v-for="a in addresses" :key="a.id" class="address-option">
           <input type="radio" name="shipping-address" :value="a.id" v-model="selected" class="sr-only peer" />
-          <span class="address-card">
+          <span class="address-choice">
             <span class="flex items-start justify-between gap-2">
               <span class="font-semibold text-gray-800 break-words">{{ a.street }}</span>
               <span class="radio-dot" aria-hidden="true"></span>
             </span>
             <span class="block text-sm text-gray-600">{{ addressLine(a) }}</span>
             <span v-if="a.recipient_name" class="block text-sm text-gray-600">Recibe: {{ a.recipient_name }}</span>
-            <span v-if="a.is_primary" class="mt-2 inline-block text-xs font-semibold text-primary-800 bg-primary-50 rounded px-2 py-0.5">Principal</span>
+            <span v-if="a.is_primary" class="primary-tag">Principal</span>
           </span>
         </label>
       </div>
@@ -66,11 +78,11 @@ export default {
     <div v-if="showForm">
       <p v-if="!addresses.length" class="text-gray-600 mb-4">Cargá el domicilio donde querés recibir tu pedido. Queda guardado en tu perfil.</p>
       <AddressForm :address="newAddressDefaults" :provinces="provinces" id-prefix="co"
-        submit-text="Usar este domicilio" :can-cancel="addresses.length > 0"
-        @saved="$emit('saved', $event)" @cancel="$emit('update:showForm', false)" />
+        submit-text="Usar este domicilio" :can-cancel="canCancel"
+        @saved="saved" @cancel="closeForm" />
     </div>
 
-    <p class="mt-4 mb-0 flex items-start gap-2 text-sm text-gray-700 bg-secondary-50 rounded-lg px-3 py-2.5">
+    <p class="checkout-note">
       <svg class="w-5 h-5 flex-shrink-0 text-secondary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10h10zm0 0h5l3-4V9a1 1 0 00-1-1h-4v8M6.5 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
       </svg>
@@ -79,46 +91,3 @@ export default {
     </p>
   </section>
 </template>
-
-<style scoped>
-.address-option {
-  display: block;
-  cursor: pointer;
-}
-
-.address-card {
-  display: block;
-  height: 100%;
-  padding: 1rem;
-  border: 2px solid #E5E7EB;
-  border-radius: 0.75rem;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-
-.address-option:hover .address-card {
-  border-color: #8FBBE3;
-}
-
-.peer:checked + .address-card {
-  border-color: #2A6FAF;
-  background-color: #F4F8FC;
-}
-
-.peer:focus-visible + .address-card {
-  outline: 2px solid #2A6FAF;
-  outline-offset: 2px;
-}
-
-.radio-dot {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 9999px;
-  border: 2px solid #9CA3AF;
-  background: #fff;
-}
-
-.peer:checked + .address-card .radio-dot {
-  border: 6px solid #2A6FAF;
-}
-</style>

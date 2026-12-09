@@ -90,22 +90,22 @@
                             </div>
                         </td>
                         <td>
-                            <span class="product-type-badge" :class="product.product_type.toLowerCase()">
+                            <span class="product-type-badge" :class="codeClass(product.product_type)">
                                 {{ getProductTypeName(product.product_type) }}
                             </span>
                         </td>
                         <td>{{ getProductPrice(product) }}</td>
                         <td>{{ getProductStock(product) }}</td>
                         <td>
-                            <span class="status-badge" :class="product.is_active ? 'active' : 'inactive'">
-                                {{ product.is_active ? 'Activo' : 'Inactivo' }}
+                            <span class="status-badge" :class="statusClass(product.is_active)">
+                                {{ activeLabel(product) }}
                             </span>
                         </td>
                         <td>{{ formatDate(product.created_at) }}</td>
                         <td>
                             <div class="action-buttons">
                                 <RouterLink
-                                    :to="`/admin/products/${product.id}/edit`"
+                                    :to="editPath(product)"
                                     class="btn-icon edit"
                                     title="Editar"
                                     aria-label="Editar"
@@ -117,7 +117,7 @@
                                 <button
                                     @click="toggleProductStatus(product)"
                                     class="btn-icon toggle"
-                                    :title="product.is_active ? 'Desactivar' : 'Activar'"
+                                    :title="toggleLabel(product)"
                                 >
                                     <svg v-if="product.is_active" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/>
@@ -148,7 +148,7 @@
             <div class="modal-content" @click.stop>
                 <h2 class="modal-title">Confirmar eliminación</h2>
                 <div class="modal-body">
-                    ¿Estás seguro que deseas eliminar el producto "{{ productToDelete?.name }}"?
+                    ¿Estás seguro que deseas eliminar el producto "{{ deleteName }}"?
                     Esta acción no se puede deshacer.
                 </div>
                 <div class="modal-actions">

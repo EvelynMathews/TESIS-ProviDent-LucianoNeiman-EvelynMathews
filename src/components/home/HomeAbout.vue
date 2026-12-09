@@ -3,6 +3,14 @@ export default {
   name: 'HomeAbout',
   props: {
     loggedIn: { type: Boolean, default: false }
+  },
+  computed: {
+    mainLink() {
+      return this.loggedIn ? '/productos' : '/register'
+    },
+    mainLabel() {
+      return this.loggedIn ? 'Ir al catálogo' : 'Crear cuenta gratis'
+    }
   }
 }
 </script>
@@ -32,14 +40,8 @@ export default {
             </p>
           </div>
           <div class="mt-8 flex flex-wrap gap-3">
-            <RouterLink :to="loggedIn ? '/productos' : '/register'"
-              class="px-6 py-3 text-white font-semibold rounded-lg shadow-md transition hover:opacity-90 bg-secondary-700">
-              {{ loggedIn ? 'Ir al catálogo' : 'Crear cuenta gratis' }}
-            </RouterLink>
-            <RouterLink to="/productos"
-              class="px-6 py-3 border-2 font-semibold rounded-lg transition hover:bg-gray-50 text-primary border-primary">
-              Explorar marketplace
-            </RouterLink>
+            <RouterLink :to="mainLink" class="button button-lg bg-secondary-700 text-white shadow-md hover:opacity-90">{{ mainLabel }}</RouterLink>
+            <RouterLink to="/productos" class="button button-lg button-outline hover:bg-gray-50">Explorar marketplace</RouterLink>
           </div>
         </div>
         <div class="flex-1">

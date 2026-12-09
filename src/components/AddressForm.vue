@@ -33,7 +33,19 @@ export default {
       error: ''
     }
   },
+  computed: {
+    ids() {
+      const id = key => `${this.idPrefix}-${key}`
+      return { street: id('street'), city: id('city'), province: id('province'), zip: id('zip'), recipient: id('recipient') }
+    },
+    submitLabel() {
+      return this.saving ? 'Guardando…' : this.submitText
+    }
+  },
   methods: {
+    cancel() {
+      this.$emit('cancel')
+    },
     async submit() {
       const f = this.form
       if (!f.street.trim() || !f.city.trim() || !f.province_id) {
@@ -60,50 +72,44 @@ export default {
 </script>
 
 <template>
-  <form class="space-y-4" novalidate @submit.prevent="submit">
+  <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="sm:col-span-2">
-        <label :for="`${idPrefix}-street`" class="field-label">Calle y número</label>
-        <input :id="`${idPrefix}-street`" ref="firstField" v-model="form.street" type="text" autocomplete="street-address"
+        <label :for="ids.street" class="field-label">Calle y número</label>
+        <input :id="ids.street" ref="firstField" v-model="form.street" type="text" autocomplete="street-address"
           class="field-input" placeholder="Ej: Av. Santa Fe 1234, piso 3" />
       </div>
       <div>
-        <label :for="`${idPrefix}-city`" class="field-label">Ciudad</label>
-        <input :id="`${idPrefix}-city`" v-model="form.city" type="text" autocomplete="address-level2" class="field-input" />
+        <label :for="ids.city" class="field-label">Ciudad</label>
+        <input :id="ids.city" v-model="form.city" type="text" autocomplete="address-level2" class="field-input" />
       </div>
       <div>
-        <label :for="`${idPrefix}-province`" class="field-label">Provincia</label>
-        <select :id="`${idPrefix}-province`" v-model="form.province_id" class="field-input">
+        <label :for="ids.province" class="field-label">Provincia</label>
+        <select :id="ids.province" v-model="form.province_id" class="field-input">
           <option value="" disabled>Elegí una provincia</option>
           <option v-for="p in provinces" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
       </div>
       <div>
-        <label :for="`${idPrefix}-zip`" class="field-label">Código postal</label>
-        <input :id="`${idPrefix}-zip`" v-model="form.postal_code" type="text" inputmode="numeric" autocomplete="postal-code" class="field-input" />
+        <label :for="ids.zip" class="field-label">Código postal</label>
+        <input :id="ids.zip" v-model="form.postal_code" type="text" inputmode="numeric" autocomplete="postal-code" class="field-input" />
       </div>
       <div>
-        <label :for="`${idPrefix}-recipient`" class="field-label">Quién recibe <span class="font-normal text-gray-600">(opcional)</span></label>
-        <input :id="`${idPrefix}-recipient`" v-model="form.recipient_name" type="text" autocomplete="name" class="field-input" />
+        <label :for="ids.recipient" class="field-label">Quién recibe <span class="font-normal text-gray-600">(opcional)</span></label>
+        <input :id="ids.recipient" v-model="form.recipient_name" type="text" autocomplete="name" class="field-input" />
       </div>
     </div>
 
     <label v-if="showPrimary" class="flex items-center gap-3 text-sm text-gray-800">
-      <input v-model="form.is_primary" type="checkbox" class="w-5 h-5 rounded border-gray-300 accent-primary" />
+      <input v-model="form.is_primary" type="checkbox" class="field-checkbox" />
       Usar como domicilio principal
     </label>
 
-    <p v-if="error" class="text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2 m-0" role="alert">{{ error }}</p>
+    <p v-if="error" class="msg msg-error" role="alert">{{ error }}</p>
 
-    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-      <button v-if="canCancel" type="button" @click="$emit('cancel')"
-        class="h-11 px-5 font-semibold text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-        Cancelar
-      </button>
-      <button type="submit" :disabled="saving"
-        class="h-11 px-5 font-semibold text-white bg-primary rounded-lg hover:bg-primary-600 transition disabled:opacity-60">
-        {{ saving ? 'Guardando…' : submitText }}
-      </button>
+    <div class="modal-buttons">
+      <button v-if="canCancel" type="button" class="button button-neutral" @click="cancel">Cancelar</button>
+      <button type="submit" class="button button-primary" :disabled="saving">{{ submitLabel }}</button>
     </div>
   </form>
 </template>

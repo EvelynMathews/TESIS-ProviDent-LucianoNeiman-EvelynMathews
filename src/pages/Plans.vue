@@ -25,6 +25,9 @@ export default {
     }
   },
   computed: {
+    showCurrent() {
+      return this.isSeller && Boolean(this.currentName)
+    },
     cards() {
       return PLANS.map(({ id, ...plan }) => {
         const card = { ...plan, key: id }
@@ -83,13 +86,13 @@ export default {
 </script>
 
 <template>
-  <section class="min-h-screen bg-surface pt-8 pb-16">
-    <div class="max-w-6xl mx-auto px-4">
+  <section class="page bg-surface">
+    <div class="page-container">
       <div class="text-center mb-10">
         <h1 class="font-heading text-3xl sm:text-4xl font-bold text-gray-800 mb-3">Planes para vendedores</h1>
         <p class="text-lg text-gray-600 m-0">En todos los casos ProviDent cobra una comisión del {{ commission }}% por venta. El envío va entero para vos.</p>
         <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto.</p>
-        <p v-if="isSeller && currentName" class="inline-block mt-4 mb-0 px-4 py-2 rounded-full bg-primary-50 text-primary-800 text-sm font-semibold">
+        <p v-if="showCurrent" class="current-plan-pill">
           Tu plan actual: {{ currentName }}
         </p>
       </div>

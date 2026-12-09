@@ -331,3 +331,9 @@
         max-width: 150px;
     }
 }
+
+@media (max-width: 480px) {
+    .products-stats {
+        grid-template-columns: 1fr;
+    }
+}

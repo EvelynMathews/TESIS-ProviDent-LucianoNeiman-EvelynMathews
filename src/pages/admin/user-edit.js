@@ -35,6 +35,9 @@ export default {
         }
     },
     computed: {
+        saveLabel() {
+            return this.saving ? 'Guardando...' : 'Guardar cambios'
+        },
         rolesText() {
             return this.user.roles.map(role => this.roleLabels[role] || role).join(', ') || '-'
         },

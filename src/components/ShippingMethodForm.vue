@@ -7,6 +7,11 @@
 import { listProvinces, saveShippingMethod } from '../services/shipping'
 import ShippingIcon from './ShippingIcon.vue'
 
+const COVERAGE_OPTIONS = [
+    { value: 'all', icon: 'country', title: 'Todo el país', hint: 'Las 24 provincias' },
+    { value: 'some', icon: 'map', title: 'Algunas provincias', hint: 'Elegís cuáles' }
+]
+
 export default {
     name: 'ShippingMethodForm',
     components: { ShippingIcon },
@@ -33,11 +38,36 @@ export default {
         }
     },
     computed: {
+        coverageOptions() {
+            return COVERAGE_OPTIONS
+        },
+        pickProvinces() {
+            return this.form.coverage === 'some'
+        },
+        pickedLabel() {
+            return `${this.form.province_ids.length} de ${this.provinces.length} elegidas`
+        },
+        submitLabel() {
+            if (this.saving) return 'Guardando…'
+            return this.loadingProvinces ? 'Cargando…' : this.submitText
+        },
+        submitDisabled() {
+            return this.saving || this.loadingProvinces
+        },
         selectedCount() {
             return this.form.coverage === 'all' ? this.provinces.length : this.form.province_ids.length
         }
     },
     methods: {
+        isCoverage(value) {
+            return this.form.coverage === value
+        },
+        coverageClass(value) {
+            return { 'choice-card-active': this.isCoverage(value) }
+        },
+        cancel() {
+            this.$emit('cancel')
+        },
         selectAll() {
             this.form.province_ids = this.provinces.map(p => p.id)
         },
@@ -109,42 +139,28 @@ export default {
         <fieldset>
             <legend class="field-label flex items-center gap-1.5"><ShippingIcon icon="pin" class="w-4 h-4 text-primary" /> ¿A dónde enviás?</legend>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label class="flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-300"
-                    :class="form.coverage === 'all' ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'">
-                    <input v-model="form.coverage" type="radio" value="all" class="sr-only" />
-                    <span class="w-10 h-10 rounded-full flex items-center justify-center"
-                        :class="form.coverage === 'all' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600'">
-                        <ShippingIcon icon="country" class="w-5 h-5" />
+                <label v-for="option in coverageOptions" :key="option.value" class="choice-card" :class="coverageClass(option.value)">
+                    <input v-model="form.coverage" type="radio" :value="option.value" class="sr-only" />
+                    <span class="choice-card-icon">
+                        <ShippingIcon :icon="option.icon" class="w-5 h-5" />
                     </span>
                     <span>
-                        <span class="block font-semibold text-gray-800">Todo el país</span>
-                        <span class="block text-xs text-gray-600">Las 24 provincias</span>
-                    </span>
-                </label>
-                <label class="flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-300"
-                    :class="form.coverage === 'some' ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'">
-                    <input v-model="form.coverage" type="radio" value="some" class="sr-only" />
-                    <span class="w-10 h-10 rounded-full flex items-center justify-center"
-                        :class="form.coverage === 'some' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600'">
-                        <ShippingIcon icon="map" class="w-5 h-5" />
-                    </span>
-                    <span>
-                        <span class="block font-semibold text-gray-800">Algunas provincias</span>
-                        <span class="block text-xs text-gray-600">Elegís cuáles</span>
+                        <span class="block font-semibold text-gray-800">{{ option.title }}</span>
+                        <span class="block text-xs text-gray-600">{{ option.hint }}</span>
                     </span>
                 </label>
             </div>
 
-            <div v-if="form.coverage === 'some'" class="mt-3 border border-gray-200 rounded-lg">
-                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-gray-200 bg-gray-50 rounded-t-lg">
-                    <span class="text-sm text-gray-700">{{ form.province_ids.length }} de {{ provinces.length }} elegidas</span>
+            <div v-if="pickProvinces" class="mt-3 border border-gray-200 rounded-lg">
+                <div class="province-picker-header">
+                    <span class="text-sm text-gray-700">{{ pickedLabel }}</span>
                     <div class="flex gap-3 text-sm font-semibold">
                         <button type="button" class="text-primary-700 hover:underline" @click="selectAll">Todas</button>
                         <button type="button" class="text-primary-700 hover:underline" @click="selectNone">Ninguna</button>
                     </div>
                 </div>
                 <p v-if="loadingProvinces" class="p-3 text-sm text-gray-600 m-0">Cargando provincias…</p>
-                <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 p-3 max-h-56 overflow-y-auto">
+                <div v-else class="province-picker-list">
                     <label v-for="p in provinces" :key="p.id" class="flex items-center gap-2 py-1 text-sm text-gray-800 cursor-pointer">
                         <input v-model="form.province_ids" type="checkbox" :value="p.id" class="w-4 h-4 accent-primary" />
                         {{ p.name }}
@@ -154,22 +170,16 @@ export default {
             <p v-else class="field-hint">Se envía a las {{ selectedCount }} provincias con el mismo precio y demora.</p>
         </fieldset>
 
-        <label v-if="method" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
+        <label v-if="method" class="field-check-label">
             <input v-model="form.active" type="checkbox" class="w-4 h-4 accent-secondary" />
             Método activo (se puede elegir al publicar)
         </label>
 
-        <p v-if="error" class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm font-semibold m-0" role="alert">{{ error }}</p>
+        <p v-if="error" class="msg msg-error msg-strong" role="alert">{{ error }}</p>
 
-        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-            <button type="button" class="h-11 px-5 font-semibold text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
-                @click="$emit('cancel')">
-                Cancelar
-            </button>
-            <button type="submit" :disabled="saving || loadingProvinces"
-                class="h-11 px-5 font-semibold text-white bg-primary rounded-lg hover:bg-primary-600 transition disabled:opacity-60">
-                {{ saving ? 'Guardando…' : loadingProvinces ? 'Cargando…' : submitText }}
-            </button>
+        <div class="modal-buttons">
+            <button type="button" class="button button-neutral" @click="cancel">Cancelar</button>
+            <button type="submit" class="button button-primary" :disabled="submitDisabled">{{ submitLabel }}</button>
         </div>
     </form>
 </template>

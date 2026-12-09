@@ -29,6 +29,20 @@ export default {
       waiting: true
     }
   },
+  computed: {
+    checkLabel() {
+      return this.checking ? 'Revisando…' : 'Ya lo confirmé'
+    },
+    resendLabel() {
+      return this.resending ? 'Enviando…' : 'Reenviar email'
+    },
+    resendDisabled() {
+      return this.resending || this.resent
+    },
+    loginLink() {
+      return { path: '/login', query: this.loginQuery }
+    }
+  },
   methods: {
     async check() {
       if (this.checking || !this.waiting || document.hidden) return
@@ -80,8 +94,8 @@ export default {
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl border border-gray-200 shadow-[0_12px_32px_-16px_rgba(18,45,70,0.25)] p-6 sm:p-8 text-center" role="status">
-    <div class="w-16 h-16 mx-auto mb-5 rounded-full flex items-center justify-center bg-primary-50 text-primary" aria-hidden="true">
+  <div class="auth-card text-center" role="status">
+    <div class="auth-icon" aria-hidden="true">
       <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
@@ -101,22 +115,16 @@ export default {
       Esperando la confirmación…
     </p>
 
-    <p v-if="notice" class="text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2 mb-4" role="alert">{{ notice }}</p>
-    <p v-if="resent" class="text-sm text-secondary-800 bg-secondary-50 rounded-lg px-3 py-2 mb-4">Te lo volvimos a mandar. Revisá también la carpeta de spam.</p>
+    <p v-if="notice" class="msg msg-error mb-4" role="alert">{{ notice }}</p>
+    <p v-if="resent" class="msg msg-success mb-4">Te lo volvimos a mandar. Revisá también la carpeta de spam.</p>
 
     <div class="flex flex-col sm:flex-row gap-3 justify-center">
-      <button type="button" @click="check" :disabled="checking"
-        class="h-12 px-6 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition disabled:opacity-60">
-        {{ checking ? 'Revisando…' : 'Ya lo confirmé' }}
-      </button>
-      <button type="button" @click="resend" :disabled="resending || resent"
-        class="h-12 px-6 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary-50 transition disabled:opacity-60">
-        {{ resending ? 'Enviando…' : 'Reenviar email' }}
-      </button>
+      <button type="button" class="button button-lg button-primary" :disabled="checking" @click="check">{{ checkLabel }}</button>
+      <button type="button" class="button button-lg button-outline" :disabled="resendDisabled" @click="resend">{{ resendLabel }}</button>
     </div>
     <p class="mt-5 text-sm text-gray-600 m-0">
       ¿Ya activaste tu cuenta en otro dispositivo?
-      <RouterLink :to="{ path: '/login', query: loginQuery }" class="font-semibold text-primary-700 hover:underline">Iniciá sesión</RouterLink>
+      <RouterLink :to="loginLink" class="link">Iniciá sesión</RouterLink>
     </p>
   </div>
 </template>

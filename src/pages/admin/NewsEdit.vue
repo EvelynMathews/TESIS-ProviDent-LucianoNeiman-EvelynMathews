@@ -19,7 +19,7 @@
 
         <form v-else @submit.prevent="submitNews" novalidate>
             <div class="edit-header">
-                <h1 class="edit-title">{{ newsId ? 'Editar noticia' : 'Nueva noticia' }}</h1>
+                <h1 class="edit-title">{{ pageTitle }}</h1>
                 <p class="edit-subtitle">Los campos con * son obligatorios</p>
             </div>
 
@@ -37,7 +37,7 @@
                         </div>
                     </div>
                     <label for="news-image" class="btn btn-secondary btn-block">
-                        {{ imagePreview ? 'Cambiar imagen' : 'Subir imagen' }}
+                        {{ imageButtonLabel }}
                     </label>
                     <input id="news-image" type="file" accept="image/*" class="file-input" @change="onImageChange" />
                     <p class="form-help-text">{{ imageHint }}</p>
@@ -78,7 +78,7 @@
             <div class="form-actions">
                 <RouterLink to="/admin/news" class="btn btn-secondary">Cancelar</RouterLink>
                 <button type="submit" class="btn btn-primary" :disabled="saving">
-                    {{ saving ? 'Guardando...' : (newsId ? 'Guardar cambios' : 'Crear noticia') }}
+                    {{ saveLabel }}
                 </button>
             </div>
         </form>

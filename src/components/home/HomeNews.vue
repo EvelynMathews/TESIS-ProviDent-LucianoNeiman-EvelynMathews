@@ -39,6 +39,12 @@ export default {
         this.loading = false
       }
     },
+    newsPath(item) {
+      return `/noticias/${item.slug}`
+    },
+    imageAlt(item) {
+      return item.news_images?.[0]?.alt_text || ''
+    },
     imageFor(item) {
       return this.newsImages[item.id] || '/placeholder-news.svg'
     },
@@ -66,15 +72,8 @@ export default {
       <p v-else-if="!news.length" class="text-gray-600">Por ahora no hay noticias publicadas.</p>
 
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <RouterLink v-for="item in news" :key="item.id" :to="`/noticias/${item.slug}`"
-          class="bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-card-hover transition block">
-          <img
-            :src="imageFor(item)"
-            :alt="item.news_images?.[0]?.alt_text || ''"
-            loading="lazy"
-            class="news-card-image"
-            @error="onImageError(item)"
-          />
+        <RouterLink v-for="item in news" :key="item.id" :to="newsPath(item)" class="news-card">
+          <img :src="imageFor(item)" :alt="imageAlt(item)" loading="lazy" class="news-card-image" @error="onImageError(item)" />
           <div class="p-4">
             <h3 class="font-heading font-semibold text-gray-800 mt-2 mb-2 line-clamp-2">{{ item.title }}</h3>
             <p class="text-sm text-gray-600 mb-3 line-clamp-2">{{ item.preview }}</p>
