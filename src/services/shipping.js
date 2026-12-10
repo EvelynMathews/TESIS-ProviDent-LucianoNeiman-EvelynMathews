@@ -173,6 +173,13 @@ export async function getProductShipping(productId) {
   return data
 }
 
+/** Id del método de envío de un insumo (null si no tiene). */
+export async function getProductShippingMethodId(productId) {
+  const { data, error } = await supabase.from('product_shipping_methods').select('method_id').eq('product_id', productId).maybeSingle()
+  if (error) throw error
+  return data?.method_id || null
+}
+
 /** Cambia el método de envío de un insumo propio. */
 export async function setProductShippingMethod(productId, methodId) {
   const { error: delError } = await supabase.from('product_shipping_methods').delete().eq('product_id', productId)

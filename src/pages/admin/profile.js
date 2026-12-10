@@ -12,7 +12,7 @@
 
 import { subscribeToAuthStateChanges, updateAuthUser, changePassword } from '../../services/auth'
 import { PASSWORD_HINT } from '../../services/password'
-import { supabase } from '../../services/supabase'
+import { getProductStats } from '../../services/admin'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatLongDate } from '../../services/format'
 
@@ -67,16 +67,7 @@ export default {
         },
         async loadAdminStats() {
             try {
-                const [productsRes, activeProductsRes] = await Promise.all([
-                    supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-                    supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true)
-                ])
-
-                if (productsRes.error) throw productsRes.error
-                if (activeProductsRes.error) throw activeProductsRes.error
-
-                this.stats.totalProducts = productsRes.count || 0
-                this.stats.activeProducts = activeProductsRes.count || 0
+                Object.assign(this.stats, await getProductStats())
                 this.stats.lastAccess = new Date()
 
             } catch (error) {

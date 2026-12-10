@@ -5,6 +5,7 @@
  * que se iteran en el template. La propiedad computada `currentPath` se utiliza
  * (y `isActive`, que incluye sus subpáginas) para marcar la sección activa.
  */
+import { ADMIN_ICONS } from '../icons/admin-icons.js'
 
 export default {
     name: 'Sidebar',
@@ -61,6 +62,12 @@ export default {
     methods: {
         isActive(path) {
             return this.currentPath === path || this.currentPath.startsWith(`${path}/`)
+        },
+        iconShapes(icon) {
+            return ADMIN_ICONS[icon] || []
+        },
+        navigate() {
+            this.$emit('navigate')
         }
     }
 }

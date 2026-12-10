@@ -35,6 +35,9 @@ export default {
         }
     },
     computed: {
+        noResults() {
+            return this.filteredAds.length === 0
+        },
         deleteLabel() {
             return this.isBusy(this.adToDelete) ? 'Eliminando...' : 'Eliminar'
         },

@@ -11,7 +11,7 @@
  * Las funciones `formatDate` y `getProductTypeName` ayudan a presentar los datos de forma legible.
  */
 
-import { supabase } from '../../services/supabase'
+import { getDashboardData } from '../../services/admin'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
 import { formatDate } from '../../services/format'
 import adminTable from './admin-table'
@@ -34,6 +34,11 @@ export default {
             errorMessage: ''
         }
     },
+    computed: {
+        noRecentProducts() {
+            return this.recentProducts.length === 0
+        }
+    },
     methods: {
         stockOf(product) {
             return this.orDash(product.supply_products?.stock_qty)
@@ -50,27 +55,9 @@ export default {
 
                 this.errorMessage = ''
 
-                const results = await Promise.all([
-                    supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-                    supabase.from('users').select('id', { count: 'exact', head: true }),
-                    supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-                    supabase
-                        .from('products')
-                        .select('id, name, product_type, is_active, created_at, supply_products(stock_qty)')
-                        .is('deleted_at', null)
-                        .order('created_at', { ascending: false })
-                        .limit(5)
-                ])
-
-                const failed = results.find(res => res.error)
-                if (failed) throw failed.error
-
-                const [productsRes, usersRes, activeProductsRes, recentProductsRes] = results
-
-                this.stats.totalProducts = productsRes.count || 0
-                this.stats.totalUsers = usersRes.count || 0
-                this.stats.activeProducts = activeProductsRes.count || 0
-                this.recentProducts = recentProductsRes.data || []
+                const { stats, recentProducts } = await getDashboardData()
+                Object.assign(this.stats, stats)
+                this.recentProducts = recentProducts
 
             } catch (error) {
                 console.error('Error al cargar datos del dashboard:', error)

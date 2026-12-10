@@ -10,10 +10,7 @@ import { createListing } from '../services/products'
 import { isCurrentUserSeller, hasPaymentAccount } from '../services/sellers'
 import { subscribeToAuthStateChanges } from '../services/auth'
 import { emptyForms, missingFields } from '../components/product-forms/listing-form'
-import SupplyForm from '../components/product-forms/SupplyForm.vue'
-import ProsthesisForm from '../components/product-forms/ProsthesisForm.vue'
-import PlasterForm from '../components/product-forms/PlasterForm.vue'
-import RentalForm from '../components/product-forms/RentalForm.vue'
+import { FORM_COMPONENTS } from '../components/product-forms/form-components'
 import ListingPreview from '../components/product-forms/ListingPreview.vue'
 import PhonePromptModal from '../components/PhonePromptModal.vue'
 import PublishTypeStep from '../components/publish/PublishTypeStep.vue'
@@ -44,7 +41,7 @@ function newForms() {
 
 export default {
     name: 'Publish',
-    components: { SupplyForm, ProsthesisForm, PlasterForm, RentalForm, ListingPreview, PhonePromptModal, PublishTypeStep, PublishServiceStep, SupplyShippingPicker, PublishSuccess },
+    components: { ListingPreview, PhonePromptModal, PublishTypeStep, PublishServiceStep, SupplyShippingPicker, PublishSuccess },
     data() {
         return {
             currentStep: 1,
@@ -84,6 +81,15 @@ export default {
         formType() {
             return this.publicationType === 'product' ? 'supply' : this.serviceType
         },
+        formComponent() {
+            return FORM_COMPONENTS[this.formType]
+        },
+        isSupply() {
+            return this.formType === 'supply'
+        },
+        formVisible() {
+            return this.showForm && Boolean(this.formType)
+        },
         currentForm() {
             return this.forms[this.formType]
         },
@@ -105,7 +111,7 @@ export default {
         missingFields() {
             if (this.currentStep !== 3 || !this.formType) return []
             const missing = missingFields(this.formType, this.currentForm, { requireImage: true })
-            if (this.formType === 'supply' && !this.shippingConfigured) {
+            if (this.isSupply && !this.shippingConfigured) {
                 missing.push('método de envío con precio y cobertura')
             }
             return missing
@@ -252,18 +258,15 @@ export default {
             <PublishServiceStep v-if="showService"
                 :selected="serviceType" @select="selectServiceType" @back="prevStep" />
 
-            <div v-if="showForm && formType" class="publish-box p-5 sm:p-8">
+            <div v-if="formVisible" class="publish-box p-5 sm:p-8">
                 <div class="p-4 rounded-lg mb-6" :class="formHeader.box">
                     <h2 class="font-heading text-xl font-bold mb-2" :class="formHeader.text">{{ formHeader.title }}</h2>
                     <p class="text-sm text-gray-600">{{ formHeader.subtitle }}</p>
                 </div>
 
-                <SupplyForm v-if="formType === 'supply'" :form="forms.supply" is-new @invalid="showError" />
-                <ProsthesisForm v-else-if="formType === 'prosthesis'" :form="forms.prosthesis" is-new @invalid="showError" />
-                <PlasterForm v-else-if="formType === 'plaster'" :form="forms.plaster" is-new @invalid="showError" />
-                <RentalForm v-else-if="formType === 'rental'" :form="forms.rental" is-new @invalid="showError" />
+                <component :is="formComponent" :key="formType" :form="currentForm" is-new @invalid="showError" />
 
-                <SupplyShippingPicker v-if="formType === 'supply'" :form="forms.supply" @configured="setShippingConfigured" />
+                <SupplyShippingPicker v-if="isSupply" :form="forms.supply" @configured="setShippingConfigured" />
             </div>
 
             <div v-if="showForm" class="mt-6">

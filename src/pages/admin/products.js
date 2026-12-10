@@ -9,7 +9,7 @@
  * en el catálogo. Las propiedades calculadas (`productStats`) ofrecen un resumen rápido.
  */
 
-import { supabase } from '../../services/supabase'
+import { listAllProducts } from '../../services/admin'
 import { updateProduct, deleteProductById } from '../../services/products'
 import { expireProductCheckouts } from '../../services/checkout'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
@@ -36,6 +36,9 @@ export default {
         }
     },
     computed: {
+        noResults() {
+            return this.filteredProducts.length === 0
+        },
         deleteName() {
             return this.productToDelete?.name || ''
         },
@@ -62,26 +65,7 @@ export default {
             try {
                 this.loading = true
 
-                const { data, error } = await supabase
-                    .from('products')
-                    .select(`
-                        id,
-                        name,
-                        description,
-                        product_type,
-                        is_active,
-                        owner_user_id,
-                        created_at,
-                        supply_products(unit_price, stock_qty, sku),
-                        plaster_service_products(base_price),
-                        rental_products(stock_qty)
-                    `)
-                    .is('deleted_at', null)
-                    .order('created_at', { ascending: false })
-
-                if (error) throw error
-
-                this.products = data || []
+                this.products = await listAllProducts()
                 this.applyFilters()
 
             } catch (error) {

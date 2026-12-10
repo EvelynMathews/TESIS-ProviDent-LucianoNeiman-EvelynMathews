@@ -73,3 +73,69 @@ export async function updateUserByAdmin(id, { first_name, last_name, bio, locati
   if (profileError) throw profileError
   if (!profile?.length) throw new Error('No se pudo guardar el perfil del usuario')
 }
+
+function countRows(query) {
+  return query.then(({ count, error }) => {
+    if (error) throw error
+    return count || 0
+  })
+}
+
+function countProducts() {
+  return countRows(supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null))
+}
+
+function countActiveProducts() {
+  return countRows(supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true))
+}
+
+/** Login del panel: solo deja la sesión abierta si la cuenta es administradora. */
+export async function signInAsAdmin(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw error
+  const admin = await isAdmin(data.user.id).catch(() => false)
+  if (!admin) await supabase.auth.signOut({ scope: 'local' })
+  return admin
+}
+
+/** true si hay una sesión abierta de un administrador. */
+export async function isLoggedInAdmin() {
+  const { data } = await supabase.auth.getUser()
+  return Boolean(data?.user) && await isAdmin(data.user.id).catch(() => false)
+}
+
+export async function getProductStats() {
+  const [totalProducts, activeProducts] = await Promise.all([countProducts(), countActiveProducts()])
+  return { totalProducts, activeProducts }
+}
+
+export async function getDashboardData() {
+  const [totalProducts, totalUsers, activeProducts, recent] = await Promise.all([
+    countProducts(),
+    countRows(supabase.from('users').select('id', { count: 'exact', head: true })),
+    countActiveProducts(),
+    supabase
+      .from('products')
+      .select('id, name, product_type, is_active, created_at, supply_products(stock_qty)')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(5)
+  ])
+  if (recent.error) throw recent.error
+  return { stats: { totalProducts, totalUsers, activeProducts }, recentProducts: recent.data || [] }
+}
+
+export async function listAllProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select(`
+      id, name, description, product_type, is_active, owner_user_id, created_at,
+      supply_products(unit_price, stock_qty, sku),
+      plaster_service_products(base_price),
+      rental_products(stock_qty)
+    `)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}

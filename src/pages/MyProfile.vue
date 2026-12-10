@@ -7,7 +7,7 @@
  * los pedidos y las provincias. Cada sección vive en components/profile/.
  */
 import { isCurrentUserSeller, hasPaymentAccount, getMySellerPlan } from '../services/sellers'
-import { supabase } from '../services/supabase'
+import { getAuthUser } from '../services/auth'
 import { listMyProducts, listProvinces } from '../services/products'
 import { getUserProfileById } from '../services/user-profiles'
 import { listMyOrders } from '../services/addresses'
@@ -68,8 +68,8 @@ export default {
             if (!silent) this.loading = true
             this.loadError = ''
             try {
-                const { data: me } = await supabase.auth.getUser()
-                const uid = me?.user?.id
+                const me = await getAuthUser()
+                const uid = me?.id
                 if (!uid) {
                     this.$router.replace({ path: '/login', query: { redirect: '/mi-perfil' } })
                     return
@@ -86,7 +86,7 @@ export default {
                 this.userProfile = {
                     name: data?.first_name || '',
                     lastName: data?.last_name || '',
-                    email: me.user.email || '',
+                    email: me.email || '',
                     location: data?.location || '',
                     bio: data?.bio || '',
                     avatar_url: data?.avatar_url || '',

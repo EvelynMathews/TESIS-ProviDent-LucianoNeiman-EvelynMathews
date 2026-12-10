@@ -57,6 +57,9 @@ export default {
         }
     },
     computed: {
+        hasProducts() {
+            return this.products.length > 0
+        },
         selectedSlug() {
             return this.$route.query.tipo || ''
         },
@@ -234,7 +237,7 @@ export default {
                     <ProductCard v-for="product in visibleProducts" :key="product.id" :product="product" />
                 </div>
 
-                <CatalogEmpty v-else :filtered="products.length > 0" :can-clear="hasActiveFilters" @clear="clearFilters" />
+                <CatalogEmpty v-else :filtered="hasProducts" :can-clear="hasActiveFilters" @clear="clearFilters" />
             </template>
         </div>
     </section>

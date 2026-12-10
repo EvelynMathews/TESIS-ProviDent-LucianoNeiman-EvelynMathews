@@ -12,8 +12,7 @@ import { logout, subscribeToAuthStateChanges } from '../services/auth';
 import { isCurrentUserSeller } from '../services/sellers';
 import { isAdmin } from '../services/admin';
 import { getCartCount, syncCartWithSupabase } from '../services/cart';
-import { avatarPublicUrl } from '../services/user-profiles';
-import { supabase } from '../services/supabase';
+import { avatarPublicUrl, getAvatarPath } from '../services/user-profiles';
 import BrandLogo from './BrandLogo.vue';
 import NavSearch from './navbar/NavSearch.vue';
 import AccountMenu from './navbar/AccountMenu.vue';
@@ -126,8 +125,7 @@ export default {
                 return
             }
             try {
-                const { data } = await supabase.from('public_user_profiles').select('avatar_url').eq('id', uid).maybeSingle()
-                this.avatarUrl = avatarPublicUrl(data?.avatar_url) || null
+                this.avatarUrl = avatarPublicUrl(await getAvatarPath(uid)) || null
             } catch {
                 this.avatarUrl = null
             }

@@ -13,6 +13,11 @@ export default {
   mixins: [listingFormFields],
   data() {
     return { units: SUPPLY_UNITS }
+  },
+  computed: {
+    customUnit() {
+      return this.form.unit === 'otro'
+    }
   }
 }
 </script>
@@ -33,7 +38,7 @@ export default {
     <div>
       <label for="supply-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="supply-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
-        @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
+        @select="onImage" @remove="onRemoveImage" @invalid="onInvalidImage" />
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -51,7 +56,7 @@ export default {
           <option v-for="u in units" :key="u.value" :value="u.value">{{ u.label }}</option>
           <option value="otro">Otro...</option>
         </select>
-        <input v-if="form.unit === 'otro'" v-model="form.unitCustom" type="text" class="field-input mt-2"
+        <input v-if="customUnit" v-model="form.unitCustom" type="text" class="field-input mt-2"
           aria-label="Unidad de medida personalizada" placeholder="Especificá la unidad (ej: frasco, bolsa, kit)" />
       </div>
     </div>

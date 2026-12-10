@@ -54,7 +54,7 @@
             {{ loadError }}
         </div>
 
-        <div v-else-if="filteredAds.length === 0" class="empty-state">
+        <div v-else-if="noResults" class="empty-state">
             <p>No se encontraron anuncios</p>
         </div>
 

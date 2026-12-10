@@ -25,6 +25,9 @@ export default {
     },
     onRemoveImage() {
       clearImage(this.form)
+    },
+    onInvalidImage(message) {
+      this.$emit('invalid', message)
     }
   }
 }

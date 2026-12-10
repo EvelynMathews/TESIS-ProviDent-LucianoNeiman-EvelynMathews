@@ -8,7 +8,7 @@
  * Las cuentas de administrador están protegidas: en vez del formulario se muestra un aviso.
  */
 
-import { supabase } from '../../services/supabase'
+import { getAuthUser } from '../../services/auth'
 import { getUserForAdmin, updateUserByAdmin } from '../../services/admin'
 import { showToast } from '../../services/toast'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
@@ -53,8 +53,8 @@ export default {
                     this.loadError = 'No encontramos este usuario.'
                     return
                 }
-                const { data } = await supabase.auth.getUser()
-                this.isCurrentUser = data?.user?.id === user.id
+                const me = await getAuthUser()
+                this.isCurrentUser = me?.id === user.id
                 this.user = user
                 this.form = {
                     first_name: user.first_name || '',

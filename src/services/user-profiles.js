@@ -9,6 +9,7 @@
  */
 
 import { supabase } from './supabase'
+import { compressImage, fileExtension } from './image-compress'
 
 /**
  * URL pública de un avatar guardado en Storage (el bucket es público).
@@ -125,4 +126,22 @@ export async function updateUserData(userId, data) {
             throw new Error(profilesError.message)
         }
     }
+}
+
+/** Ruta del avatar de un usuario (null si no tiene). */
+export async function getAvatarPath(userId) {
+    const { data } = await supabase.from('public_user_profiles').select('avatar_url').eq('id', userId).maybeSingle()
+    return data?.avatar_url || null
+}
+
+/** Achica y sube un avatar nuevo. Devuelve la ruta guardada en Storage. */
+export async function uploadAvatar(userId, file) {
+    const avatar = await compressImage(file, { maxSide: 400 })
+    // Formato {userId}/{timestamp}.ext para cumplir las políticas RLS del bucket
+    const path = `${userId}/${Date.now()}.${fileExtension(avatar)}`
+    const { error } = await supabase.storage
+        .from('avatars')
+        .upload(path, avatar, { contentType: avatar.type, cacheControl: '31536000', upsert: false })
+    if (error) throw error
+    return path
 }

@@ -3,13 +3,12 @@
  * Vista de inicio de sesión exclusiva para administradores.
  * Propósito: Autenticar usuarios y restringir el acceso al panel de administración
  * solo a aquellos que tienen el rol 'admin'.
- * Funcionamiento: Llama a `supabase.auth.signInWithPassword`. Si el login es exitoso,
+ * Funcionamiento: Llama a `signInAsAdmin`. Si el login es exitoso,
  * consulta `isAdmin` (tabla `user_roles`). Si NO es admin, cierra inmediatamente
  * la sesión para evitar accesos no autorizados y muestra un error. Si es admin,
  * redirige al dashboard. También verifica si ya existe una sesión de admin al montarse.
  */
-import { supabase } from '../../services/supabase'
-import { isAdmin } from '../../services/admin'
+import { signInAsAdmin, isLoggedInAdmin } from '../../services/admin'
 import ForgotPasswordModal from '../../components/ForgotPasswordModal.vue'
 
 export default {
@@ -42,17 +41,9 @@ export default {
             this.loading = true
 
             try {
-                const { data, error } = await supabase.auth.signInWithPassword({
-                    email: this.email.trim(),
-                    password: this.password
-                })
-
-                if (error) throw error
-
-                const admin = await isAdmin(data.user.id).catch(() => false)
+                const admin = await signInAsAdmin(this.email.trim(), this.password)
 
                 if (!admin) {
-                    await supabase.auth.signOut({ scope: 'local' })
                     this.error = 'Esta cuenta no tiene permisos de administración.'
                     return
                 }
@@ -74,8 +65,7 @@ export default {
             this.error = 'Tu cuenta no tiene permisos de administración. Ingresá con una cuenta de administrador.'
         }
         // Si ya está logueado como admin, redirigir al dashboard
-        const { data } = await supabase.auth.getUser()
-        if (data?.user && await isAdmin(data.user.id).catch(() => false)) {
+        if (await isLoggedInAdmin()) {
             this.$router.push('/admin/dashboard')
         }
     }

@@ -64,7 +64,7 @@
             <p>Cargando productos...</p>
         </div>
 
-        <div v-else-if="filteredProducts.length === 0" class="empty-state">
+        <div v-else-if="noResults" class="empty-state">
             <p>No se encontraron productos</p>
         </div>
 

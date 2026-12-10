@@ -101,7 +101,7 @@ export default {
       </div>
 
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div class="bg-white rounded-lg shadow-lg p-6 md:p-8 lg:p-12 -mt-20 relative z-10">
+        <div class="news-article-card">
           <p class="text-sm text-gray-600 mb-2">
             <time :datetime="news.published_at">{{ formatLongDate(news.published_at) }}</time>
           </p>

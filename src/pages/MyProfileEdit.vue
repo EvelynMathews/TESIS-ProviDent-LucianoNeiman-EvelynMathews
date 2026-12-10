@@ -7,12 +7,10 @@
  * (si cambió) a Storage y llama a `updateAuthUser` para guardar los cambios en `users` y `user_profiles`.
  * El cambio de contraseña vive en `PasswordChangeForm` y la foto en `AvatarPicker`.
  */
-import { updateAuthUser } from '../services/auth'
+import { updateAuthUser, getAuthUser } from '../services/auth'
 import { showToast } from '../services/toast'
-import { getUserProfileById, normalizePhone, isValidPhone } from '../services/user-profiles'
-import { supabase } from '../services/supabase'
+import { getUserProfileById, normalizePhone, isValidPhone, uploadAvatar } from '../services/user-profiles'
 import { clearCache } from '../services/cache'
-import { compressImage, fileExtension } from '../services/image-compress'
 import AvatarPicker from '../components/profile/AvatarPicker.vue'
 import PasswordChangeForm from '../components/profile/PasswordChangeForm.vue'
 
@@ -83,15 +81,7 @@ export default {
                 }
 
                 if (this.avatarFile) {
-                    const avatar = await compressImage(this.avatarFile, { maxSide: 400 })
-                    // Formato {userId}/{timestamp}.ext para cumplir las políticas RLS del bucket
-                    const fileName = `${this.userId}/${Date.now()}.${fileExtension(avatar)}`
-                    const { error: uploadError } = await supabase.storage
-                        .from('avatars')
-                        .upload(fileName, avatar, { contentType: avatar.type, cacheControl: '31536000', upsert: false })
-
-                    if (uploadError) throw uploadError
-                    dataToUpdate.avatar_url = fileName
+                    dataToUpdate.avatar_url = await uploadAvatar(this.userId, this.avatarFile)
                 }
 
                 await updateAuthUser(dataToUpdate)
@@ -109,14 +99,14 @@ export default {
 
     async mounted() {
         try {
-            const { data } = await supabase.auth.getUser()
-            this.userId = data?.user?.id || null
+            const me = await getAuthUser()
+            this.userId = me?.id || null
             if (!this.userId) return
             const profile = await getUserProfileById(this.userId)
             this.formData = {
                 first_name: profile?.first_name || '',
                 last_name: profile?.last_name || '',
-                email: profile?.email || data.user.email || '',
+                email: profile?.email || me.email || '',
                 phone: profile?.phone || '',
                 bio: profile?.bio || '',
                 location: profile?.location || '',

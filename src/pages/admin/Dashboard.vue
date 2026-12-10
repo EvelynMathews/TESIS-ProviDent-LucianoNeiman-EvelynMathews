@@ -64,7 +64,7 @@
                     <RouterLink to="/admin/products" class="view-all-link">Ver todos</RouterLink>
                 </div>
 
-                <div v-if="recentProducts.length === 0" class="empty-state">
+                <div v-if="noRecentProducts" class="empty-state">
                     <p>No hay productos registrados aún</p>
                 </div>
 

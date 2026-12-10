@@ -44,3 +44,9 @@
 .news-body p:last-child {
   margin-bottom: 0;
 }
+
+@layer components {
+  .news-article-card {
+    @apply relative z-10 -mt-20 rounded-lg bg-white p-6 shadow-lg md:p-8 lg:p-12;
+  }
+}

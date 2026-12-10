@@ -56,6 +56,18 @@ export default {
         }
     },
     computed: {
+        isSupply() {
+            return this.product?.product_type === 'SUPPLY'
+        },
+        isProsthesis() {
+            return this.product?.product_type === 'PROSTHESIS'
+        },
+        isPlaster() {
+            return this.product?.product_type === 'PLASTER_SERVICE'
+        },
+        isRental() {
+            return this.product?.product_type === 'RENTAL'
+        },
         imageButtonLabel() {
             return this.imagePreview ? 'Cambiar imagen' : 'Subir imagen'
         },

@@ -10,7 +10,7 @@
  * se modifican desde la base de datos (también lo impide un trigger en `users`).
  */
 
-import { supabase } from '../../services/supabase'
+import { getAuthUser } from '../../services/auth'
 import { listUsers, setUserActive } from '../../services/admin'
 import { showToast } from '../../services/toast'
 import AdminLayout from '../../components/admin/AdminLayout.vue'
@@ -42,6 +42,9 @@ export default {
         }
     },
     computed: {
+        noResults() {
+            return this.filteredUsers.length === 0
+        },
         toggleTitle() {
             return this.userToToggle?.is_active ? 'Dar de baja usuario' : 'Dar de alta usuario'
         },
@@ -132,8 +135,8 @@ export default {
         },
     },
     async mounted() {
-        const { data } = await supabase.auth.getUser()
-        this.currentUserId = data?.user?.id || null
+        const me = await getAuthUser()
+        this.currentUserId = me?.id || null
         this.loadUsers()
     }
 }

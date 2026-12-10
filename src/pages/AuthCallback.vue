@@ -10,8 +10,7 @@
  * Si falla (ej. link inválido o error de sesión), muestra un mensaje de error.
  */
 
-import { supabase } from '../services/supabase'
-import { updatePassword } from '../services/auth'
+import { updatePassword, getAuthUser } from '../services/auth'
 import { passwordError as checkPassword, PASSWORD_HINT, PASSWORD_MIN } from '../services/password'
 
 export default {
@@ -75,11 +74,9 @@ export default {
             if (type === 'signup' || type === 'email_change' || type === 'recovery' || accessToken || queryParams.get('code')) {
                 // Supabase maneja automáticamente la sesión desde el hash
                 // Solo necesitamos esperar a que se procese
-                const { data, error } = await supabase.auth.getUser()
+                const user = await getAuthUser({ strict: true })
 
-                if (error) throw error
-
-                if (data.user) {
+                if (user) {
                     if (type === 'recovery') {
                         // Permitir que el usuario defina una nueva contraseña antes de continuar
                         this.isRecovery = true
@@ -94,8 +91,7 @@ export default {
                 }
             } else {
                 // Se llegó sin enlace (ej. recargando la página): si ya hay sesión, seguir al perfil
-                const { data } = await supabase.auth.getUser()
-                if (data?.user) {
+                if (await getAuthUser()) {
                     this.$router.replace('/mi-perfil')
                     return
                 }

@@ -82,7 +82,7 @@
                 <div class="form-card form-card-wide">
                     <h2 class="form-card-title">Datos de {{ typeName.toLowerCase() }}</h2>
 
-                    <div v-if="product.product_type === 'SUPPLY'" class="fields-grid">
+                    <div v-if="isSupply" class="fields-grid">
                         <div class="form-group">
                             <label for="price" class="form-label">Precio ($)</label>
                             <input id="price" v-model="form.price" type="number" min="0" step="0.01" class="form-input" placeholder="Sin precio" />
@@ -101,7 +101,7 @@
                         </div>
                     </div>
 
-                    <div v-else-if="product.product_type === 'PROSTHESIS'">
+                    <div v-else-if="isProsthesis">
                         <div class="fields-grid">
                             <div class="form-group">
                                 <label for="material" class="form-label">Material</label>
@@ -138,7 +138,7 @@
                         </div>
                     </div>
 
-                    <div v-else-if="product.product_type === 'PLASTER_SERVICE'" class="fields-grid">
+                    <div v-else-if="isPlaster" class="fields-grid">
                         <div class="form-group">
                             <label for="base-price" class="form-label">Precio base ($)</label>
                             <input id="base-price" v-model="form.base_price" type="number" min="0" step="0.01" class="form-input" placeholder="Sin precio" />
@@ -149,7 +149,7 @@
                         </div>
                     </div>
 
-                    <div v-else-if="product.product_type === 'RENTAL'" class="fields-grid">
+                    <div v-else-if="isRental" class="fields-grid">
                         <div class="form-group">
                             <label for="rental-stock" class="form-label">Unidades disponibles</label>
                             <input id="rental-stock" v-model="form.stock" type="number" min="0" class="form-input" placeholder="Sin stock cargado" />

@@ -47,6 +47,9 @@ export default {
   computed: {
     loggedIn() {
       return !!this.user.id
+    },
+    showSellCta() {
+      return this.loggedIn && !this.isSeller
     }
   },
   mounted() {
@@ -73,7 +76,7 @@ export default {
     <HomeAbout :logged-in="loggedIn" />
     <HomeFeaturedProducts :logged-in="loggedIn" />
     <HomeFeaturedServices />
-    <HomeSellCta v-if="loggedIn && !isSeller" />
+    <HomeSellCta v-if="showSellCta" />
     <HomePlans :logged-in="loggedIn" />
     <HomeNews />
     <HomeClassifieds />

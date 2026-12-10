@@ -57,7 +57,7 @@
             {{ loadError }}
         </div>
 
-        <div v-else-if="filteredUsers.length === 0" class="empty-state">
+        <div v-else-if="noResults" class="empty-state">
             <p>No se encontraron usuarios</p>
         </div>
 

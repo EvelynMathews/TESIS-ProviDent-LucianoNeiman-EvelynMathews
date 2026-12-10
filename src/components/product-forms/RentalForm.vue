@@ -37,7 +37,7 @@ export default {
     <div>
       <label for="rental-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="rental-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
-        @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
+        @select="onImage" @remove="onRemoveImage" @invalid="onInvalidImage" />
     </div>
 
     <div>

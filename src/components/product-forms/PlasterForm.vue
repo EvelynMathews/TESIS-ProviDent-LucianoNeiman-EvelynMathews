@@ -28,7 +28,7 @@ export default {
     <div>
       <label for="plaster-image" class="field-label">{{ imageLabel }}</label>
       <ProductImageInput input-id="plaster-image" :preview="form.imagePreview" :required="isNew" :removable="isNew"
-        @select="onImage" @remove="onRemoveImage" @invalid="$emit('invalid', $event)" />
+        @select="onImage" @remove="onRemoveImage" @invalid="onInvalidImage" />
     </div>
 
     <div>

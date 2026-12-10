@@ -224,7 +224,7 @@ export default {
                 </div>
 
                 <!-- Datos bancarios -->
-                <div v-if="account(seller)" class="rounded-xl bg-gray-50 p-4 mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div v-if="account(seller)" class="bank-details">
                     <div>
                         <p class="m-0 text-gray-600">Titular</p>
                         <p class="m-0 font-semibold text-gray-900">{{ account(seller).holder_name }}</p>

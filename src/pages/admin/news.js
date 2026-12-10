@@ -27,6 +27,9 @@ export default {
         }
     },
     computed: {
+        noResults() {
+            return this.filteredNews.length === 0
+        },
         deleteLabel() {
             return this.isBusy(this.newsToDelete) ? 'Eliminando...' : 'Eliminar'
         },

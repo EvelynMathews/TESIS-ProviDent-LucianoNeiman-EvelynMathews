@@ -23,12 +23,24 @@ export default {
     return { workTypeLabels: WORK_TYPES, groupLabels: TOOTH_GROUPS }
   },
   computed: {
+    isSupply() {
+      return this.type === 'supply'
+    },
+    isProsthesis() {
+      return this.type === 'prosthesis'
+    },
+    isPlaster() {
+      return this.type === 'plaster'
+    },
+    isRental() {
+      return this.type === 'rental'
+    },
     badge() {
       return BADGES[this.type]
     },
     infoTitle() {
-      if (this.type === 'supply') return 'Información básica'
-      if (this.type === 'rental') return 'Información del equipo'
+      if (this.isSupply) return 'Información básica'
+      if (this.isRental) return 'Información del equipo'
       return 'Información del servicio'
     },
     unitLabel() {
@@ -73,15 +85,15 @@ export default {
       <h3 class="font-semibold text-gray-700 mb-2">{{ infoTitle }}</h3>
       <div class="bg-gray-50 rounded-lg p-4 space-y-2">
         <p><span class="font-semibold">Nombre:</span> {{ form.name }}</p>
-        <p v-if="type === 'prosthesis'"><span class="font-semibold">Material:</span> {{ form.materialName }}</p>
+        <p v-if="isProsthesis"><span class="font-semibold">Material:</span> {{ form.materialName }}</p>
         <p><span class="font-semibold">Descripción:</span> {{ form.description }}</p>
-        <p v-if="type === 'plaster'"><span class="font-semibold">Precio:</span> {{ formatMoney(form.basePrice) }}</p>
-        <p v-if="type === 'rental'"><span class="font-semibold">Stock disponible:</span> {{ form.stock }} unidades</p>
+        <p v-if="isPlaster"><span class="font-semibold">Precio:</span> {{ formatMoney(form.basePrice) }}</p>
+        <p v-if="isRental"><span class="font-semibold">Stock disponible:</span> {{ form.stock }} unidades</p>
         <p v-if="form.deliveryTime"><span class="font-semibold">Días de fabricación:</span> {{ form.deliveryTime }} días</p>
       </div>
     </div>
 
-    <div v-if="type === 'supply'">
+    <div v-if="isSupply">
       <h3 class="font-semibold text-gray-700 mb-2">Precio y stock</h3>
       <div class="bg-gray-50 rounded-lg p-4 space-y-2">
         <p><span class="font-semibold">Precio:</span> {{ formatMoney(form.price) }} por {{ unitLabel }}</p>
@@ -90,7 +102,7 @@ export default {
       </div>
     </div>
 
-    <div v-if="type === 'prosthesis'">
+    <div v-if="isProsthesis">
       <h3 class="font-semibold text-gray-700 mb-3">Matriz de precios</h3>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse border border-gray-300">
@@ -112,7 +124,7 @@ export default {
       </div>
     </div>
 
-    <div v-if="type === 'rental'">
+    <div v-if="isRental">
       <h3 class="font-semibold text-gray-700 mb-2">Precios de alquiler</h3>
       <div class="bg-gray-50 rounded-lg p-4">
         <div class="grid gap-4 text-center" :class="rentalGridClass">

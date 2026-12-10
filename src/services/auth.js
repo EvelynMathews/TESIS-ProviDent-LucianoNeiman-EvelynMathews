@@ -161,6 +161,19 @@ export async function login(email, password) {
     return data.user
 }
 
+/** Usuario logueado validado con Supabase (null si no hay sesión). Con `strict` propaga el error. */
+export async function getAuthUser({ strict = false } = {}) {
+    const { data, error } = await supabase.auth.getUser()
+    if (error && strict) throw error
+    return data?.user || null
+}
+
+/** Id del usuario de la sesión guardada, sin ir al servidor. */
+export async function getSessionUserId() {
+    const { data } = await supabase.auth.getSession()
+    return data.session?.user?.id || null
+}
+
 export async function updatePassword(newPassword) {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     if (error) throw new Error(error.message)
