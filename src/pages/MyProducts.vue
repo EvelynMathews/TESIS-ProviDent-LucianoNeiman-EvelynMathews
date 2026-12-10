@@ -1,9 +1,6 @@
 <script>
 /**
- * Propósito: Vista para que un usuario con rol de vendedor administre sus publicaciones.
- * Función: Listar todos los productos y servicios propios, y permitir verlos, editarlos, pausarlos/activarlos o eliminarlos.
- * Cómo funciona: `load` usa `listMyProducts`. `toggleActive` cambia `is_active` y `remove` elimina la publicación
- * tras confirmar. Las dos vencen los links de pago abiertos; si está en pedidos o carritos, la base la archiva en vez de borrarla. Cada acción muestra un aviso con el resultado y el estado de carga se ve en la tarjeta afectada.
+ * Mis publicaciones: ver, editar, pausar o eliminar. Si la publicación está en pedidos o carritos, la base la archiva en vez de borrarla.
  */
 import { listMyProducts, updateProduct, deleteProductById } from '../services/products'
 import { expireProductCheckouts } from '../services/checkout'

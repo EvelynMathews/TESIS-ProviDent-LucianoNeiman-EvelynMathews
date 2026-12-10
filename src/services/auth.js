@@ -1,13 +1,6 @@
 /**
- * Servicio de gestión del estado de autenticación y datos del usuario.
- * Propósito: Centralizar toda la lógica de autenticación (registro, login, logout)
- * utilizando Supabase Auth y mantener un estado reactivo (`user`) que cualquier
- * componente puede suscribir para actualizar su interfaz.
- * Funcionamiento: `subscribeToSupabaseAuth` escucha cambios en Supabase para
- * mantener el estado local sincronizado. `register`, `login` y `logout` interactúan
- * directamente con el SDK de Supabase. `fetchFullProfile` se asegura de obtener
- * datos extendidos de `user_profiles`. El patrón Observer (`subscribeToAuthStateChanges`)
- * notifica a los componentes sobre cualquier cambio en el estado `user`.
+ * Sesión del usuario: registro, login, logout y el estado `user` que escuchan los componentes
+ * con `subscribeToAuthStateChanges`.
  */
 
 import { passwordError, PASSWORD_HINT } from './password'
@@ -26,7 +19,6 @@ const EMPTY_USER = {
     phone: null,
 }
 
-// Estado local del usuario (inicialmente vacío)
 let user = { ...EMPTY_USER }
 
 let observers = []
@@ -58,7 +50,7 @@ function subscribeToSupabaseAuth() {
   })
 }
 
-export const DEACTIVATED_MESSAGE = 'Tu cuenta fue dada de baja. Si creés que es un error, escribinos a soporte.'
+const DEACTIVATED_MESSAGE = 'Tu cuenta fue dada de baja. Si creés que es un error, escribinos a soporte.'
 
 async function isAccountActive(userId) {
   const { data } = await supabase.from('users').select('is_active').eq('id', userId).maybeSingle()
@@ -117,21 +109,17 @@ export async function register(email, password, userData = {}) {
     const userId = data.user?.id
     if (!userId) throw new Error('No se pudo crear el usuario')
 
-    // Si hay sesión inmediata = email confirmation deshabilitada
+    // Sin sesión inmediata, Supabase espera que confirme el email
     const hasSession = data.session !== null
 
-    // Solo actualizar perfil si hay sesión (email confirmado)
     if (hasSession) {
-        // Actualizar perfil (opcional) con ubicación pública
         if (location) {
             await supabase.from('user_profiles').update({ location }).eq('user_id', userId)
         }
 
         setUser({ id: userId, email, username: `${firstName} ${lastName}`.trim() })
     }
-    // Nota: Avatar se sube después desde /mi-perfil/editar
 
-    // Retornar si requiere confirmación
     return {
         requiresEmailConfirmation: !hasSession,
         userId,
@@ -187,7 +175,6 @@ export async function logout() {
 export async function updateAuthUser(data) {
     try {
         await updateUserData(user.id, data)
-        // Recargar el perfil completo después de actualizar
         await fetchFullProfile()
     } catch (error) {
         throw error
@@ -213,7 +200,6 @@ export function subscribeToAuthStateChanges(callback) {
     observers.push(callback)
     notify(callback)
 
-    // Retornar función para “desuscribirse”
     return () => {
         observers = observers.filter(obs => callback != obs)
     }

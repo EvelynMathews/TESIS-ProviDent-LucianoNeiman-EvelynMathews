@@ -1,6 +1,5 @@
 /**
- * Sistema de caché simple en memoria
- * TTL por defecto: 5 minutos
+ * Caché simple en memoria (5 minutos por defecto).
  */
 
 const cache = new Map()

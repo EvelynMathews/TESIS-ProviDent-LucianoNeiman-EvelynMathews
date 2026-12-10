@@ -25,7 +25,7 @@ export const TOOTH_GROUPS = {
   molar: 'Molar'
 }
 
-export function emptyPricingMatrix() {
+function emptyPricingMatrix() {
   const matrix = {}
   for (const workType of Object.keys(WORK_TYPES)) {
     matrix[workType] = { anterior: '', premolar: '', molar: '' }
@@ -42,7 +42,7 @@ export const emptyForms = {
   rental: () => ({ ...base(), stock: '', priceDay: '', priceWeek: '', priceMonth: '' })
 }
 
-export function hasMatrixPrice(matrix) {
+function hasMatrixPrice(matrix) {
   return Object.values(matrix).some(row => Object.values(row).some(price => price && Number(price) > 0))
 }
 

@@ -1,12 +1,6 @@
 /**
- * Servicio de métodos de envío del vendedor.
- * Propósito: Ofrecer una forma simple de configurar envíos (nombre, precio, demora y
- * provincias) sobre las tablas que ya existen en la base.
- * Funcionamiento: Un método (`shipping_methods`) tiene una zona por provincia que cubre
- * (`shipping_zones`) y cada zona tiene su tarifa (`shipping_rates`) con el mismo precio y demora.
- * Guardar reemplaza las zonas y tarifas del método por las nuevas. Los rangos de peso,
- * volumen y código postal no se usan en la app, por eso no se piden: cada zona cubre
- * la provincia completa (código postal 0000 a 9999).
+ * Métodos de envío del vendedor: nombre, precio, demora y provincias.
+ * Cada provincia es una zona con su tarifa en la base.
  */
 import { supabase } from './supabase'
 import { formatMoney } from './format'
@@ -214,7 +208,7 @@ export function etaLabel(days) {
   return days === 1 ? 'llega en 1 día hábil' : `llega en ${days} días hábiles`
 }
 
-export function formatShippingPrice(price) {
+function formatShippingPrice(price) {
   if (price === null || price === undefined) return 'Sin precio'
   if (Number(price) === 0) return 'Gratis'
   return formatMoney(price)

@@ -1,9 +1,6 @@
 <script>
 /**
- * Propósito: Editar un método de envío desde su propia página (`/metodos-envio/:id`).
- * Función: Muestra el mismo formulario corto que el modal (nombre, precio, demora y provincias).
- * Cómo funciona: `load` trae el método con `getShippingMethod`. Al guardar vuelve a la página
- * de origen (`?returnTo=`) o a Configurar ventas, con un aviso.
+ * Editar un método de envío en su propia página. Al guardar vuelve a `?returnTo=` o a Configurar ventas.
  */
 import { getShippingMethod } from '../services/shipping'
 import { showToast } from '../services/toast'

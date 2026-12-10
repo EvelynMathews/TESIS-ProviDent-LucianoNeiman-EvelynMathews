@@ -80,12 +80,16 @@ La integración de Mercado Pago (Checkout Pro) está documentada en [`docs/MERCA
 ```
 src/
 ├── pages/           Vistas enrutadas (Home, Productos, Checkout, Mi perfil, admin, etc.)
-├── components/      Componentes reutilizables (Navbar, ProductCard, formularios, etc.)
+├── components/      Piezas de las vistas, agrupadas por tema (cart/, profile/, product-forms/…)
 ├── services/        Acceso a Supabase y lógica de dominio (auth, cart, products, checkout…)
 ├── router/          Vue Router (rutas lazy, meta títulos, scrollBehavior, catch-all)
-├── data/            Constantes y catálogo
-└── style.css        Clases utilitarias de formulario y tokens globales
+├── middleware/      Protección de las rutas de /admin
+├── config/, data/   Planes, soporte y tipos de publicación
+├── styles/          Clases con nombre por tema (botones, carrito, catálogo…)
+└── style.css        Tema de Tailwind e import de styles/
 ```
+
+Cómo se conectan las partes y los flujos principales (carrito, publicar, pago, liquidaciones): [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Scripts
 

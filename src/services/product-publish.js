@@ -33,7 +33,7 @@ async function undoOnError(productId, steps) {
   }
 }
 
-export async function linkProductShippingMethod(productId, methodId) {
+async function linkProductShippingMethod(productId, methodId) {
   const { error } = await supabase
     .from('product_shipping_methods')
     .insert({ product_id: productId, method_id: methodId })

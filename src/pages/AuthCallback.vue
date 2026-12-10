@@ -1,160 +1,149 @@
 <script>
 /**
- * Vista de manejo de redirección después de la autenticación.
- * Propósito: Capturar y procesar los tokens/parámetros de la URL
- * que Supabase Auth utiliza para establecer la sesión del usuario
- * después de procesos como la confirmación de correo electrónico.
- * Funcionamiento: Al montarse, el componente inspecciona el hash de la URL
- * para detectar tokens de sesión. Intenta obtener la sesión de Supabase.
- * Si tiene éxito, redirige al perfil del usuario (`/mi-perfil`).
- * Si falla (ej. link inválido o error de sesión), muestra un mensaje de error.
+ * Página a la que vuelve el link del email (confirmar cuenta o recuperar contraseña).
+ * Si la sesión es válida sigue al perfil; en recuperación pide la contraseña nueva.
  */
 
 import { updatePassword, getAuthUser } from '../services/auth'
 import { passwordError as checkPassword, PASSWORD_HINT, PASSWORD_MIN } from '../services/password'
 
 export default {
-    name: 'AuthCallback',
-    computed: {
-        saveLabel() {
-            return this.savingPassword ? 'Guardando...' : 'Guardar nueva contraseña'
-        }
-    },
-    data() {
-        return {
-            loading: true,
-            error: null,
-            isRecovery: false,
-            newPassword: '',
-            confirmPassword: '',
-            savingPassword: false,
-            passwordError: '',
-            passwordHint: PASSWORD_HINT,
-            passwordMin: PASSWORD_MIN
-        }
-    },
-    methods: {
-        async handleSetNewPassword() {
-            this.passwordError = ''
-            this.passwordError = checkPassword(this.newPassword)
-            if (this.passwordError) return
-            if (this.newPassword !== this.confirmPassword) {
-                this.passwordError = 'Las contraseñas no coinciden.'
-                return
-            }
-            this.savingPassword = true
-            try {
-                await updatePassword(this.newPassword)
-                this.$router.push('/mi-perfil')
-            } catch (err) {
-                this.passwordError = err.message || 'No se pudo actualizar la contraseña.'
-            } finally {
-                this.savingPassword = false
-            }
-        }
-    },
-    async mounted() {
-        try {
-            // Obtener el token del hash de la URL
-            const hashParams = new URLSearchParams(window.location.hash.substring(1))
-            const queryParams = new URLSearchParams(window.location.search)
-            const accessToken = hashParams.get('access_token')
-            const type = hashParams.get('type') || queryParams.get('type')
-            const linkError = hashParams.get('error_description') || queryParams.get('error_description')
-
-            // Enlace vencido o ya usado: Supabase lo informa en la URL
-            if (linkError) {
-                this.error = /expired|invalid/i.test(linkError)
-                    ? 'El enlace venció o ya fue usado. Escribinos a soporte y te ayudamos.'
-                    : 'No pudimos validar el enlace. Escribinos a soporte y te ayudamos.'
-                this.loading = false
-                return
-            }
-
-            if (type === 'signup' || type === 'email_change' || type === 'recovery' || accessToken || queryParams.get('code')) {
-                // Supabase maneja automáticamente la sesión desde el hash
-                // Solo necesitamos esperar a que se procese
-                const user = await getAuthUser({ strict: true })
-
-                if (user) {
-                    if (type === 'recovery') {
-                        // Permitir que el usuario defina una nueva contraseña antes de continuar
-                        this.isRecovery = true
-                        this.loading = false
-                    } else {
-                        // Email confirmado exitosamente - redirigir a perfil
-                        // El usuario puede subir su avatar desde /mi-perfil/editar
-                        this.$router.push('/mi-perfil')
-                    }
-                } else {
-                    throw new Error('No se pudo establecer la sesión')
-                }
-            } else {
-                // Se llegó sin enlace (ej. recargando la página): si ya hay sesión, seguir al perfil
-                if (await getAuthUser()) {
-                    this.$router.replace('/mi-perfil')
-                    return
-                }
-                this.error = 'Este enlace no es válido. Escribinos a soporte y te ayudamos.'
-                this.loading = false
-            }
-        } catch (err) {
-            console.error('Error en callback:', err)
-            this.error = 'No pudimos confirmar tu cuenta. Escribinos a soporte y te ayudamos.'
-            this.loading = false
-        }
+  name: 'AuthCallback',
+  computed: {
+    saveLabel() {
+      return this.savingPassword ? 'Guardando...' : 'Guardar nueva contraseña'
     }
+  },
+  data() {
+    return {
+      loading: true,
+      error: null,
+      isRecovery: false,
+      newPassword: '',
+      confirmPassword: '',
+      savingPassword: false,
+      passwordError: '',
+      passwordHint: PASSWORD_HINT,
+      passwordMin: PASSWORD_MIN
+    }
+  },
+  methods: {
+    async handleSetNewPassword() {
+      this.passwordError = ''
+      this.passwordError = checkPassword(this.newPassword)
+      if (this.passwordError) return
+      if (this.newPassword !== this.confirmPassword) {
+        this.passwordError = 'Las contraseñas no coinciden.'
+        return
+      }
+      this.savingPassword = true
+      try {
+        await updatePassword(this.newPassword)
+        this.$router.push('/mi-perfil')
+      } catch (err) {
+        this.passwordError = err.message || 'No se pudo actualizar la contraseña.'
+      } finally {
+        this.savingPassword = false
+      }
+    }
+  },
+  async mounted() {
+    try {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1))
+      const queryParams = new URLSearchParams(window.location.search)
+      const accessToken = hashParams.get('access_token')
+      const type = hashParams.get('type') || queryParams.get('type')
+      const linkError = hashParams.get('error_description') || queryParams.get('error_description')
+
+      // Enlace vencido o ya usado: Supabase lo informa en la URL
+      if (linkError) {
+        this.error = /expired|invalid/i.test(linkError)
+          ? 'El enlace venció o ya fue usado. Escribinos a soporte y te ayudamos.'
+          : 'No pudimos validar el enlace. Escribinos a soporte y te ayudamos.'
+        this.loading = false
+        return
+      }
+
+      if (type === 'signup' || type === 'email_change' || type === 'recovery' || accessToken || queryParams.get('code')) {
+        // Supabase arma la sesión solo a partir del link
+        const user = await getAuthUser({ strict: true })
+
+        if (user) {
+          if (type === 'recovery') {
+            this.isRecovery = true
+            this.loading = false
+          } else {
+            this.$router.push('/mi-perfil')
+          }
+        } else {
+          throw new Error('No se pudo establecer la sesión')
+        }
+      } else {
+        // Se llegó sin enlace (ej. recargando la página): si ya hay sesión, seguir al perfil
+        if (await getAuthUser()) {
+          this.$router.replace('/mi-perfil')
+          return
+        }
+        this.error = 'Este enlace no es válido. Escribinos a soporte y te ayudamos.'
+        this.loading = false
+      }
+    } catch (err) {
+      console.error('Error en callback:', err)
+      this.error = 'No pudimos confirmar tu cuenta. Escribinos a soporte y te ayudamos.'
+      this.loading = false
+    }
+  }
 }
 </script>
 
 <template>
-    <section class="auth-page">
-        <div class="max-w-md mx-auto text-center">
-            <div v-if="loading" class="status-card">
-                <div class="status-icon bg-linear-135 from-primary to-secondary">
-                    <svg class="animate-spin w-10 h-10 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                </div>
-                <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">Confirmando tu email...</h1>
-                <p class="text-gray-600">Esto solo tomará un momento</p>
-            </div>
-
-            <div v-else-if="isRecovery" class="status-card">
-                <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2 text-center">Elegí tu nueva contraseña</h1>
-                <p class="text-gray-600 mb-6 text-center">Ingresá una nueva contraseña para tu cuenta</p>
-                <form class="space-y-4 text-left" @submit.prevent="handleSetNewPassword">
-                    <div>
-                        <label for="newPassword" class="field-label">Nueva contraseña</label>
-                        <input id="newPassword" v-model="newPassword" type="password" :minlength="passwordMin" required
-                            :placeholder="passwordHint" class="field-input" />
-                    </div>
-                    <div>
-                        <label for="confirmNewPassword" class="field-label">Confirmar contraseña</label>
-                        <input id="confirmNewPassword" v-model="confirmPassword" type="password" :minlength="passwordMin" required
-                            placeholder="Repetí tu contraseña" class="field-input" />
-                    </div>
-                    <div v-if="passwordError" class="error-box mb-0">
-                        <p class="text-red-600 text-sm font-semibold">{{ passwordError }}</p>
-                    </div>
-                    <button type="submit" class="button button-lg button-block button-primary shadow-md" :disabled="savingPassword">{{ saveLabel }}</button>
-                </form>
-            </div>
-
-            <div v-else class="status-card">
-                <div class="status-icon bg-red-100">
-                    <svg class="w-10 h-10 text-red-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-                    </svg>
-                </div>
-                <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">Enlace no válido</h1>
-                <p class="text-gray-600 mb-6">{{ error }}</p>
-                <div class="space-y-3">
-                    <RouterLink to="/register" class="button button-lg button-block button-primary">Crear una cuenta</RouterLink>
-                    <RouterLink to="/login" class="button button-lg button-block button-outline">Ir a iniciar sesión</RouterLink>
-                </div>
-            </div>
+  <section class="auth-page">
+    <div class="max-w-md mx-auto text-center">
+      <div v-if="loading" class="status-card">
+        <div class="status-icon bg-linear-135 from-primary to-secondary">
+          <svg class="animate-spin w-10 h-10 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
         </div>
-    </section>
+        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">Confirmando tu email...</h1>
+        <p class="text-gray-600">Esto solo tomará un momento</p>
+      </div>
+
+      <div v-else-if="isRecovery" class="status-card">
+        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2 text-center">Elegí tu nueva contraseña</h1>
+        <p class="text-gray-600 mb-6 text-center">Ingresá una nueva contraseña para tu cuenta</p>
+        <form class="space-y-4 text-left" @submit.prevent="handleSetNewPassword">
+          <div>
+            <label for="newPassword" class="field-label">Nueva contraseña</label>
+            <input id="newPassword" v-model="newPassword" type="password" :minlength="passwordMin" required
+              :placeholder="passwordHint" class="field-input" />
+          </div>
+          <div>
+            <label for="confirmNewPassword" class="field-label">Confirmar contraseña</label>
+            <input id="confirmNewPassword" v-model="confirmPassword" type="password" :minlength="passwordMin" required
+              placeholder="Repetí tu contraseña" class="field-input" />
+          </div>
+          <div v-if="passwordError" class="error-box mb-0">
+            <p class="text-red-600 text-sm font-semibold">{{ passwordError }}</p>
+          </div>
+          <button type="submit" class="button button-lg button-block button-primary shadow-md" :disabled="savingPassword">{{ saveLabel }}</button>
+        </form>
+      </div>
+
+      <div v-else class="status-card">
+        <div class="status-icon bg-red-100">
+          <svg class="w-10 h-10 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+          </svg>
+        </div>
+        <h1 class="font-heading text-2xl font-bold text-gray-800 mb-2">Enlace no válido</h1>
+        <p class="text-gray-600 mb-6">{{ error }}</p>
+        <div class="space-y-3">
+          <RouterLink to="/register" class="button button-lg button-block button-primary">Crear una cuenta</RouterLink>
+          <RouterLink to="/login" class="button button-lg button-block button-outline">Ir a iniciar sesión</RouterLink>
+        </div>
+      </div>
+    </div>
+  </section>
 </template>

@@ -1,12 +1,5 @@
 /**
- * Servicio de gestión de roles y cuentas de pago para vendedores.
- * Propósito: Proporcionar funciones para verificar si el usuario actual
- * tiene el rol de vendedor y para facilitar la activación de dicho rol
- * y para leer y guardar sus datos de cobro.
- * Funcionamiento: `isCurrentUserSeller` consulta la tabla `user_roles`.
- * `grantSellerSelf` invoca una función RPC de la base de datos para
- * autootorgar el rol de vendedor. `getPayoutInfo` y `savePayoutInfo`
- * leen y guardan los datos bancarios en `payment_accounts`.
+ * Rol de vendedor, plan y datos de cobro.
  */
 
 import { supabase } from './supabase'

@@ -35,7 +35,7 @@ async function requireCart(userId) {
   return cartId
 }
 
-export async function fetchCartItems(userId) {
+async function fetchCartItems(userId) {
   if (!userId) {
     cartItems.value = []
     return

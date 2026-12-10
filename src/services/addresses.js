@@ -1,9 +1,5 @@
 /**
- * Servicio de domicilios y pedidos del usuario logueado.
- * Propósito: Reemplazar los datos de ejemplo del perfil por información real
- * guardada en Supabase (tablas `addresses`, `provinces`, `orders`, `order_items`).
- * Funcionamiento: Cada función obtiene el usuario actual y opera solo sobre
- * sus propios registros (las políticas RLS también lo garantizan del lado del servidor).
+ * Domicilios y pedidos del usuario logueado.
  */
 
 import { supabase } from './supabase'

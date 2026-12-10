@@ -1,9 +1,6 @@
 <script>
 /**
- * Propósito: Detalle de una compra para el comprador.
- * Muestra el estado del pedido, cada producto agrupado por vendedor con su estado de envío,
- * cómo se pagó, a dónde se entrega y cómo contactar a cada vendedor para coordinar la entrega.
- * Cómo funciona: `getMyOrder` (RPC `get_my_order`) devuelve el pedido solo si es del usuario logueado.
+ * Detalle de una compra: estado, productos por vendedor, pago, entrega y contacto con cada vendedor.
  */
 import { getMyOrder, confirmReceived, ORDER_STATUS_LABELS, shortOrderId } from '../services/sales'
 import { getProductThumbnails } from '../services/products'

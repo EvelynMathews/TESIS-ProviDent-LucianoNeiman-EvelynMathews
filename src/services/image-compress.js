@@ -3,7 +3,7 @@
  * que preparar la foto: una foto de celular de 4 MB queda en ~100 KB.
  */
 
-export const MAX_INPUT_MB = 5
+const MAX_INPUT_MB = 5
 const BUCKET_LIMIT = 5 * 1024 * 1024
 
 export const IMAGE_HINT = `JPG, PNG o WebP, hasta ${MAX_INPUT_MB} MB.`

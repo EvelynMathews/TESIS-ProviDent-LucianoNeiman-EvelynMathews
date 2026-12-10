@@ -5,27 +5,27 @@
  -->
 
 <template>
-    <svg class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
-        stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-        <component :is="shape.tag" v-for="(shape, index) in shapes" :key="index" v-bind="shape.attrs" />
-    </svg>
+  <svg class="shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+    stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+    <component :is="shape.tag" v-for="(shape, index) in shapes" :key="index" v-bind="shape.attrs" />
+  </svg>
 </template>
 
 <script>
 import { SHIPPING_ICONS } from './icons/shipping-icons.js'
 
 export default {
-    name: 'ShippingIcon',
-    props: {
-        icon: {
-            type: String,
-            default: 'package'
-        }
-    },
-    computed: {
-        shapes() {
-            return SHIPPING_ICONS[this.icon] || SHIPPING_ICONS.package
-        }
+  name: 'ShippingIcon',
+  props: {
+    icon: {
+      type: String,
+      default: 'package'
     }
+  },
+  computed: {
+    shapes() {
+      return SHIPPING_ICONS[this.icon] || SHIPPING_ICONS.package
+    }
+  }
 }
 </script>

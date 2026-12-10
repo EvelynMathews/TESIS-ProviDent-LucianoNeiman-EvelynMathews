@@ -15,7 +15,7 @@ export function productImageUrl(path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
-export async function guessImagePath(ownerId, productId) {
+async function guessImagePath(ownerId, productId) {
   try {
     const { data, error } = await supabase.storage.from(BUCKET).list(`${ownerId}`, { limit: 100 })
     if (error || !Array.isArray(data)) return null

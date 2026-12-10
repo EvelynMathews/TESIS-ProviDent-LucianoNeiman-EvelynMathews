@@ -4,27 +4,27 @@
  -->
 
 <template>
-    <svg class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
-        stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-        <component :is="shape.tag" v-for="(shape, index) in shapes" :key="index" v-bind="shape.attrs" />
-    </svg>
+  <svg class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+    stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+    <component :is="shape.tag" v-for="(shape, index) in shapes" :key="index" v-bind="shape.attrs" />
+  </svg>
 </template>
 
 <script>
 import { CATEGORY_ICONS } from './icons/category-icons.js'
 
 export default {
-    name: 'CategoryIcon',
-    props: {
-        icon: {
-            type: String,
-            default: 'all'
-        }
-    },
-    computed: {
-        shapes() {
-            return CATEGORY_ICONS[this.icon] || CATEGORY_ICONS.all
-        }
+  name: 'CategoryIcon',
+  props: {
+    icon: {
+      type: String,
+      default: 'all'
     }
+  },
+  computed: {
+    shapes() {
+      return CATEGORY_ICONS[this.icon] || CATEGORY_ICONS.all
+    }
+  }
 }
 </script>

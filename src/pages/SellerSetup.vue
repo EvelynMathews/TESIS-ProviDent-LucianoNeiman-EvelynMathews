@@ -1,11 +1,6 @@
 <script>
 /**
- * Propósito: Flujo de configuración inicial para un usuario que se convierte en vendedor.
- * Función: Guía al usuario por tres pasos obligatorios: activar el rol de vendedor, cargar sus datos de cobro
- * y crear al menos un método de envío. Después puede publicar.
- * Cómo funciona: `refreshStatus` verifica el rol (`isSeller`), la cuenta de cobro (`hasPayment`) y los datos de
- * cobro (`payoutInfo`). Los datos de cobro se cargan con `PayoutInfoForm`. Los métodos de envío se crean y editan en un modal
- * (`ShippingMethodModal`), se pausan (con aviso si los usan publicaciones) y se eliminan con confirmación.
+ * Configurar ventas en tres pasos: activar el rol de vendedor, cargar los datos de cobro y crear un método de envío.
  */
 import { listMyShippingMethods, setShippingMethodActive, deleteShippingMethod } from '../services/shipping'
 import { isCurrentUserSeller, grantSellerSelf, hasPaymentAccount, getPayoutInfo, getMySellerPlan, setMySellerPlan } from '../services/sellers'

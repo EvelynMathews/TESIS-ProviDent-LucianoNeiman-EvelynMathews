@@ -1,11 +1,7 @@
 <script>
 /**
- * Botones − / + para la cantidad de un insumo en el carrito.
- * No deja pasar el stock; emite `change` con +1 o -1.
- * Con `removable`, en 1 el − se vuelve un tacho que emite `remove` (en el carrito);
- * sin `removable` no baja de 1 (al elegir cuánto comprar).
- * No se bloquea mientras se guarda: el carrito cambia al instante y se guarda por detrás.
- * `busy` solo se usa mientras se crea el ítem recién agregado (todavía no se puede cambiar).
+ * Botones − / + para la cantidad de un insumo, sin pasar el stock. Emite `change` con +1 o -1.
+ * Con `removable`, en 1 el − pasa a ser un tacho que emite `remove`.
  */
 export default {
   name: 'QuantityStepper',

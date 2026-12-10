@@ -50,7 +50,6 @@ export default {
         }
         document.title = `${this.news.title} · ProviDent`
 
-        // cargar imagen principal si existe
         if (this.news.news_images && this.news.news_images.length > 0) {
           const primaryImage = this.news.news_images.find(img => img.is_primary) || this.news.news_images[0]
           this.imageUrl = await getNewsImageUrl(primaryImage.path)
