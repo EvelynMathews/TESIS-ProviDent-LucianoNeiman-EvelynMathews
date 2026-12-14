@@ -91,6 +91,12 @@ src/
 
 Cómo se conectan las partes y los flujos principales (carrito, publicar, pago, liquidaciones): [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
+## Landing de presentación
+
+`landing/` es una página aparte (HTML y CSS, sin build) que presenta el proyecto y lleva a la app con un link y un código QR. Se publica como un segundo proyecto de Vercel con *Root Directory* `landing` y *Framework Preset* "Other".
+
+Para verla en local alcanza con abrir `landing/index.html` con doble clic. Más detalles en [`landing/README.md`](landing/README.md).
+
 ## Scripts
 
 - `npm run dev` — servidor de desarrollo
