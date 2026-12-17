@@ -29,6 +29,30 @@ function isPublicUrl(url: string) {
   }
 }
 
+/**
+ * Cancela los pedidos del comprador que siguen en CREATED sin un pago en curso y vence sus links de pago.
+ * Con `createdBefore` solo toca los creados antes de esa fecha (para no cancelar el pedido nuevo).
+ */
+async function cancelStaleOrders(admin: ReturnType<typeof adminClient>, buyerId: string, createdBefore?: string) {
+  let query = admin
+    .from('orders')
+    .select('id, payments(status, provider_pay_id, provider_pref_id)')
+    .eq('buyer_user_id', buyerId)
+    .eq('status', 'CREATED')
+  if (createdBefore) query = query.lt('created_at', createdBefore)
+  const { data: stale } = await query
+
+  const staleOrders = (stale || [])
+    .filter((o: any) => !(o.payments || []).some((p: any) => p.provider_pay_id && p.status !== 'REJECTED'))
+  const staleIds = staleOrders.map((o: any) => o.id)
+  if (!staleIds.length) return
+
+  // Si un link no se puede vencer y se paga igual, la base reactiva el pedido
+  const prefs = staleOrders.flatMap((o: any) => o.payments || []).map((p: any) => p.provider_pref_id).filter(Boolean)
+  await Promise.all(prefs.map((id: string) => expirePreference(id).catch(e => console.error('No se pudo vencer la preferencia', id, e))))
+  await admin.from('orders').update({ status: 'CANCELED', updated_at: new Date().toISOString() }).in('id', staleIds)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return fail('METHOD_NOT_ALLOWED', 'Método no permitido', 405)
@@ -152,20 +176,7 @@ Deno.serve(async (req) => {
     const total = round2(lines.reduce((sum, l) => sum + l.subtotal, 0) + shippingTotal)
 
     // Pedidos anteriores que quedaron sin pagar se cancelan para no acumular pedidos fantasma.
-    const { data: stale } = await admin
-      .from('orders')
-      .select('id, payments(status, provider_pay_id, provider_pref_id)')
-      .eq('buyer_user_id', user.id)
-      .eq('status', 'CREATED')
-    const staleOrders = (stale || [])
-      .filter((o: any) => !(o.payments || []).some((p: any) => p.provider_pay_id && p.status !== 'REJECTED'))
-    const staleIds = staleOrders.map((o: any) => o.id)
-    if (staleIds.length) {
-      // Si un link no se puede vencer y se paga igual, la base reactiva el pedido
-      const prefs = staleOrders.flatMap((o: any) => o.payments || []).map((p: any) => p.provider_pref_id).filter(Boolean)
-      await Promise.all(prefs.map((id: string) => expirePreference(id).catch(e => console.error('No se pudo vencer la preferencia', id, e))))
-      await admin.from('orders').update({ status: 'CANCELED', updated_at: new Date().toISOString() }).in('id', staleIds)
-    }
+    await cancelStaleOrders(admin, user.id)
 
     // --- Pedido ---
     const { data: order, error: orderError } = await admin
@@ -178,9 +189,13 @@ Deno.serve(async (req) => {
         total_amount: total,
         shipping_total: shippingTotal,
       })
-      .select('id')
+      .select('id, created_at')
       .single()
     if (orderError) throw orderError
+
+    // Si llegaron dos pedidos de pago a la vez (dos pestañas), los dos pasaron la limpieza de arriba.
+    // Cada uno cancela los creados antes que él, así siempre queda uno solo: el último.
+    await cancelStaleOrders(admin, user.id, order.created_at)
 
     const { error: itemsError } = await admin
       .from('order_items')

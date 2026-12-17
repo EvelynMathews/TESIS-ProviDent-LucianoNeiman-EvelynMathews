@@ -10,6 +10,34 @@ function hasStockLoaded(product) {
   return !['SUPPLY', 'RENTAL'].includes(product.product_type) || product.stock !== null
 }
 
+// Precio de cada período de alquiler a partir de las filas de rental_pricing
+function rentalPrices(pricing = []) {
+  const byPeriod = (period) => pricing.find(pr => pr.period === period)?.price || null
+  return { price_day: byPeriod('1 day'), price_week: byPeriod('7 days'), price_month: byPeriod('30 days') }
+}
+
+// El precio "desde" de una prótesis es el más barato de su matriz de precios
+function lowestPrice(prices = []) {
+  return prices.length ? Math.min(...prices.map(pr => Number(pr.unit_price))) : 0
+}
+
+// Lo que no viene en la consulta de productos se pide todo a la vez, no uno después de otro
+async function fetchListingExtras(products) {
+  const ownerIds = products.map(p => p.owner_user_id)
+  const [owners, stats, ratings, images] = await Promise.all([
+    fetchOwnerNames(ownerIds),
+    fetchSellerStats(ownerIds),
+    fetchProductRatings(products.map(p => p.id)),
+    Promise.all(products.map(resolveProductImage))
+  ])
+  return { owners, stats, ratings, images }
+}
+
+function sellerOf(product, owners, stats) {
+  const owner = owners[product.owner_user_id] || { name: 'Vendedor', avatar_url: null }
+  return { id: product.owner_user_id, username: owner.name, ...(stats[product.owner_user_id] || EMPTY_STATS), avatar_url: owner.avatar_url }
+}
+
 export async function listActiveProducts() {
   const cacheKey = 'products:active'
   const cached = getCached(cacheKey)
@@ -21,7 +49,7 @@ export async function listActiveProducts() {
       id, name, description, product_type, owner_user_id, created_at,
       supply_products(unit_price, unit_label, stock_qty),
       plaster_service_products(base_price),
-      rental_products(stock_qty),
+      rental_products(stock_qty, rental_pricing(period, price)),
       product_images(path, is_primary, position)
     `)
     .eq('is_active', true)
@@ -29,36 +57,18 @@ export async function listActiveProducts() {
 
   if (error) throw error
 
-  const ownerIds = data.map(p => p.owner_user_id)
-  const [owners, stats, ratings] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds), fetchProductRatings(data.map(p => p.id))])
+  const { owners, stats, ratings, images } = await fetchListingExtras(data)
 
-  // Precios de alquiler en una sola consulta (antes era una por producto)
-  const rentalIds = data.filter(p => p.product_type === 'RENTAL').map(p => p.id)
-  const rentalPrices = {}
-  if (rentalIds.length) {
-    const { data: pricing } = await supabase
-      .from('rental_pricing')
-      .select('product_id, period, price')
-      .in('product_id', rentalIds)
-    ;(pricing || []).forEach(r => {
-      rentalPrices[r.product_id] = rentalPrices[r.product_id] || []
-      rentalPrices[r.product_id].push(r)
-    })
-  }
-
-  const results = await Promise.all(data.map(async (p) => {
-    const image = await resolveProductImage(p)
-    const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
-
+  const results = data.map((p, index) => {
     const result = {
       id: p.id,
       name: p.name,
       description: p.description,
       product_type: p.product_type,
       created_at: p.created_at,
-      image: image,
+      image: images[index],
       rating: ratings[p.id] || EMPTY_RATING,
-      seller: { id: p.owner_user_id, username: owner.name, ...(stats[p.owner_user_id] || EMPTY_STATS), avatar_url: owner.avatar_url },
+      seller: sellerOf(p, owners, stats),
     }
 
     if (p.product_type === 'SUPPLY') {
@@ -67,19 +77,14 @@ export async function listActiveProducts() {
       result.unit = supply.unit_label || 'unidad'
       result.stock = supply.stock_qty ?? null
     } else if (p.product_type === 'PLASTER_SERVICE') {
-      const plaster = p.plaster_service_products || {}
-      result.price = plaster.base_price || 0
+      result.price = p.plaster_service_products?.base_price || 0
     } else if (p.product_type === 'RENTAL') {
-      const pricing = rentalPrices[p.id] || []
-      const byPeriod = (period) => pricing.find(pr => pr.period === period)?.price || null
-      result.price_day = byPeriod('1 day')
-      result.price_week = byPeriod('7 days')
-      result.price_month = byPeriod('30 days')
+      Object.assign(result, rentalPrices(p.rental_products?.rental_pricing))
       result.stock = p.rental_products?.stock_qty ?? null
     }
 
     return result
-  }))
+  })
 
   const visible = results.filter(hasStockLoaded)
   setCached(cacheKey, visible, CATALOG_TTL)
@@ -95,9 +100,9 @@ export async function listActiveServices() {
     .from('products')
     .select(`
       id, name, description, product_type, owner_user_id, created_at,
-      prosthesis_products(material_id, manufacturing_days),
+      prosthesis_products(material_id, manufacturing_days, product_prices(unit_price)),
       plaster_service_products(base_price, manufacturing_days),
-      rental_products(stock_qty),
+      rental_products(stock_qty, rental_pricing(period, price)),
       product_images(path, is_primary, position)
     `)
     .eq('is_active', true)
@@ -106,41 +111,24 @@ export async function listActiveServices() {
 
   if (error) throw error
 
-  const ownerIds = data.map(p => p.owner_user_id)
-  const [owners, stats, ratings] = await Promise.all([fetchOwnerNames(ownerIds), fetchSellerStats(ownerIds), fetchProductRatings(data.map(p => p.id))])
+  const { owners, stats, ratings, images } = await fetchListingExtras(data)
 
-  const results = await Promise.all(data.map(async (p) => {
-    const image = await resolveProductImage(p)
-    const owner = owners[p.owner_user_id] || { name: 'Vendedor', avatar_url: null }
-
+  const results = data.map((p, index) => {
     const base = {
       id: p.id,
       name: p.name,
       description: p.description,
       product_type: p.product_type,
-      image,
+      image: images[index],
       rating: ratings[p.id] || EMPTY_RATING,
-      seller: {
-        id: p.owner_user_id,
-        username: owner.name,
-        ...(stats[p.owner_user_id] || EMPTY_STATS),
-        avatar_url: owner.avatar_url
-      }
+      seller: sellerOf(p, owners, stats)
     }
 
     if (p.product_type === 'PROSTHESIS') {
       const prosthesis = p.prosthesis_products || {}
       base.delivery_time = prosthesis.manufacturing_days ? `${prosthesis.manufacturing_days} días` : null
       base.category = 'Prótesis por encargo'
-
-      const { data: prices } = await supabase
-        .from('product_prices')
-        .select('unit_price')
-        .eq('product_id', p.id)
-        .order('unit_price', { ascending: true })
-        .limit(1)
-
-      base.price = prices && prices.length > 0 ? prices[0].unit_price : 0
+      base.price = lowestPrice(prosthesis.product_prices)
     } else if (p.product_type === 'PLASTER_SERVICE') {
       const service = p.plaster_service_products || {}
       base.price = service.base_price || 0
@@ -148,29 +136,15 @@ export async function listActiveServices() {
       base.category = 'Modelado y vaciado'
     } else if (p.product_type === 'RENTAL') {
       const rental = p.rental_products || {}
+      const pricing = [...(rental.rental_pricing || [])].sort((a, b) => a.price - b.price)
       base.stock = rental.stock_qty ?? null
       base.category = 'Alquiler de equipos'
-
-      const { data: pricing } = await supabase
-        .from('rental_pricing')
-        .select('period, price')
-        .eq('product_id', p.id)
-        .order('price', { ascending: true })
-
-      base.rental_pricing = pricing || []
-      if (pricing && pricing.length > 0) {
-        const dayPrice = pricing.find(pr => pr.period === '1 day')
-        const weekPrice = pricing.find(pr => pr.period === '7 days')
-        const monthPrice = pricing.find(pr => pr.period === '30 days')
-
-        base.price_day = dayPrice?.price || null
-        base.price_week = weekPrice?.price || null
-        base.price_month = monthPrice?.price || null
-      }
+      base.rental_pricing = pricing
+      Object.assign(base, rentalPrices(pricing))
     }
 
     return base
-  }))
+  })
 
   const visible = results.filter(hasStockLoaded)
   setCached(cacheKey, visible, CATALOG_TTL)
@@ -186,7 +160,7 @@ export async function listMyProducts() {
       id, name, description, product_type, owner_user_id, created_at, is_active,
       supply_products(unit_price, unit_label, stock_qty),
       plaster_service_products(base_price),
-      rental_products(stock_qty),
+      rental_products(stock_qty, rental_pricing(period, price)),
       product_images(path, is_primary, position)
     `)
     .eq('owner_user_id', me.user.id)
@@ -216,14 +190,7 @@ export async function listMyProducts() {
     } else if (p.product_type === 'PLASTER_SERVICE') {
       result.price = plaster.base_price || 0
     } else if (p.product_type === 'RENTAL') {
-      const { data: pricing } = await supabase
-        .from('rental_pricing')
-        .select('period, price')
-        .eq('product_id', p.id)
-      const byPeriod = (period) => pricing?.find(pr => pr.period === period)?.price || null
-      result.price_day = byPeriod('1 day')
-      result.price_week = byPeriod('7 days')
-      result.price_month = byPeriod('30 days')
+      Object.assign(result, rentalPrices(p.rental_products?.rental_pricing))
       result.stock = p.rental_products?.stock_qty ?? null
     }
 

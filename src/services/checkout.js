@@ -3,6 +3,7 @@
  * Guarda el último pedido en curso para poder retomarlo.
  */
 import { supabase } from './supabase'
+import { invokeEdgeFunction } from './edge-functions'
 
 const PENDING_ORDER_KEY = 'provident:pending-order'
 
@@ -27,16 +28,13 @@ export class CheckoutError extends Error {
 }
 
 async function invoke(name, body) {
-  const { data, error } = await supabase.functions.invoke(name, { body })
-  if (!error) return data
-
-  // FunctionsHttpError trae la respuesta de la función con nuestro { error: { code, message } }
-  let payload = null
-  try { payload = await error.context?.json() } catch { /* sin cuerpo */ }
-  const code = payload?.error?.code || 'NETWORK'
-  const message = payload?.error?.message || ERROR_MESSAGES[code] ||
-    'No pudimos conectarnos con el servicio de pagos. Revisá tu conexión e intentá de nuevo.'
-  throw new CheckoutError(code, message, payload?.error?.problems || [])
+  try {
+    return await invokeEdgeFunction(name, body)
+  } catch (error) {
+    const message = error.message || ERROR_MESSAGES[error.code] ||
+      'No pudimos conectarnos con el servicio de pagos. Revisá tu conexión e intentá de nuevo.'
+    throw new CheckoutError(error.code, message, error.details?.problems || [])
+  }
 }
 
 /**
