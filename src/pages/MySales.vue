@@ -38,6 +38,9 @@ export default {
     }
   },
   computed: {
+    noOrders() {
+      return this.orders.length === 0
+    },
     counts() {
       const c = { PENDING: 0, SHIPPED: 0, DELIVERED: 0, ALL: this.sales.length }
       for (const s of this.sales) c[s.fulfillment_status] = (c[s.fulfillment_status] || 0) + 1
@@ -182,7 +185,7 @@ export default {
 
         <FilterChips v-model="filter" :options="filterOptions" label="Filtrar ventas por estado de envío" scroll />
 
-        <p v-if="!orders.length" class="state-empty p-8 text-gray-600">{{ emptyMessage }}</p>
+        <p v-if="noOrders" class="state-empty p-8 text-gray-600">{{ emptyMessage }}</p>
 
         <ul v-else class="space-y-5">
           <SaleOrder v-for="order in orders" :key="order.id" :order="order" :thumbs="thumbs" @ship="askShipped" />

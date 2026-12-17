@@ -48,12 +48,12 @@
 
 .product-type-badge.supply {
   background: #E3EEF8;
-  color: #2A6FAF;
+  color: #22598C;
 }
 
 .product-type-badge.prosthesis {
   background: #D4F4EC;
-  color: #29A68C;
+  color: #196454;
 }
 
 .product-type-badge.plaster_service {
@@ -114,7 +114,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: #9CA3AF;
+  color: #6B7280;
   font-size: 0.875rem;
 }
 

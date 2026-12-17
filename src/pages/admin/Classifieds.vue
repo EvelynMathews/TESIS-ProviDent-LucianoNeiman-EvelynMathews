@@ -125,7 +125,7 @@
     <ClassifiedModal v-if="adToView" :ad="adToView" @close="closeView" />
 
     <div v-if="adToDelete" class="modal-overlay" @click.self="cancelDelete">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-ad-title">
+      <div v-dialog="cancelDelete" class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-ad-title">
         <h2 id="delete-ad-title" class="modal-title">Confirmar eliminación</h2>
         <p class="modal-body">
           ¿Estás seguro que deseas eliminar el anuncio “{{ adToDelete.title }}”?

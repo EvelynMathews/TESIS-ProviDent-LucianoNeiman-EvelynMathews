@@ -10,6 +10,9 @@ export default {
   },
   emits: ['checkout'],
   computed: {
+    hasUnavailable() {
+      return this.unavailableCount > 0
+    },
     totalLabel() {
       return `$${formatPrice(this.total)}`
     },
@@ -50,7 +53,7 @@ export default {
     </div>
 
     <p v-if="unavailableMessage" class="msg msg-warning mb-3" role="status">{{ unavailableMessage }}</p>
-    <button type="button" class="button button-lg button-primary button-block mb-3" :disabled="unavailableCount > 0" @click="checkout">
+    <button type="button" class="button button-lg button-primary button-block mb-3" :disabled="hasUnavailable" @click="checkout">
       Ir al pago
     </button>
     <RouterLink to="/productos" class="button button-lg button-outline button-block">Seguir comprando</RouterLink>

@@ -39,7 +39,7 @@ export default {
 
 <template>
   <div class="modal-backdrop" @click.self="backdropCancel">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div v-dialog="backdropCancel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
       <h3 id="confirm-modal-title" class="modal-heading">{{ title }}</h3>
       <p class="text-gray-600 text-sm mb-6">{{ message }}</p>
       <div class="modal-buttons">

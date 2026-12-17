@@ -53,6 +53,9 @@ export default {
     }
   },
   computed: {
+    hasMissingFields() {
+      return this.missingFields.length > 0
+    },
     stepLabel() {
       return `Paso ${this.displayStep} de ${this.totalSteps}`
     },
@@ -266,7 +269,7 @@ export default {
       </div>
 
       <div v-if="showForm" class="mt-6">
-        <p v-if="missingFields.length" class="missing-fields" role="status">
+        <p v-if="hasMissingFields" class="missing-fields" role="status">
           Para continuar completá: <strong>{{ missingText }}</strong>.
         </p>
         <div class="flex gap-4">

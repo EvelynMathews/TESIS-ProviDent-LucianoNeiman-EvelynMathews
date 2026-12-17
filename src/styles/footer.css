@@ -8,8 +8,10 @@
 }
 
 .footer-link {
+  display: inline-block;
+  padding-block: 0.125rem;
   overflow-wrap: anywhere;
-  color: #C7EFE7;
+  color: #fff;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
@@ -35,7 +37,7 @@ footer :focus-visible {
   }
 
   .footer-consumer {
-    @apply mt-12 flex flex-col gap-3 rounded-xl border border-white/15 bg-white/5 px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-6;
+    @apply mt-12 flex flex-col gap-3 rounded-xl border border-white/30 px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-6;
   }
 
   .footer-bottom {

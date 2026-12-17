@@ -30,6 +30,9 @@ export default {
     return { items: [], loading: true, error: '', notice: '', busyId: null, filter: 'all', filters: FILTERS, productToDelete: null }
   },
   computed: {
+    noVisibleItems() {
+      return this.visibleItems.length === 0
+    },
     activeCount() {
       return this.items.filter(p => p.is_active).length
     },
@@ -148,7 +151,7 @@ export default {
       <template v-else>
         <FilterChips v-model="filter" :options="filters" label="Filtrar publicaciones" class="mb-5" />
 
-        <p v-if="!visibleItems.length" class="state-empty p-6 text-gray-600">No hay publicaciones en este filtro.</p>
+        <p v-if="noVisibleItems" class="state-empty p-6 text-gray-600">No hay publicaciones en este filtro.</p>
 
         <ul v-else class="my-products-grid">
           <MyProductCard v-for="p in visibleItems" :key="p.id" :product="p" :busy="isBusy(p)"

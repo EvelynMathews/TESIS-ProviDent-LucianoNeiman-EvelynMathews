@@ -317,7 +317,7 @@
   }
 
   .whatsapp-button {
-    @apply fixed bottom-3 right-3 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition;
+    @apply fixed bottom-3 right-3 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-whatsapp text-white shadow-lg transition;
     @apply hover:scale-105 hover:shadow-xl sm:bottom-6 sm:right-6 sm:h-14 sm:w-14;
   }
 
@@ -376,7 +376,7 @@
   }
 
   .contact-button-whatsapp {
-    @apply bg-[#25D366] text-white hover:brightness-95;
+    @apply bg-whatsapp text-whatsapp-ink hover:brightness-95;
   }
 
   .contact-button-outline {
@@ -434,6 +434,10 @@
 
   .support-cta {
     @apply block w-full rounded-lg px-4 py-3 text-center font-semibold text-white shadow-md transition hover:opacity-90;
+  }
+
+  .support-cta-whatsapp {
+    @apply bg-whatsapp text-whatsapp-ink;
   }
 
   .status-icon-info {

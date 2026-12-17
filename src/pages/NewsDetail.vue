@@ -1,5 +1,5 @@
 <script>
-import { getNewsBySlug, getNewsImageUrl } from '../services/news'
+import { getNewsBySlug, newsImageUrl } from '../services/news'
 import { formatLongDate } from '../services/format'
 
 export default {
@@ -52,7 +52,7 @@ export default {
 
         if (this.news.news_images && this.news.news_images.length > 0) {
           const primaryImage = this.news.news_images.find(img => img.is_primary) || this.news.news_images[0]
-          this.imageUrl = await getNewsImageUrl(primaryImage.path)
+          this.imageUrl = newsImageUrl(primaryImage.path)
         }
       } catch (err) {
         console.error('Error cargando noticia:', err)

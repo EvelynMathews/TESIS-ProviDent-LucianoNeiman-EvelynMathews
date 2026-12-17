@@ -43,6 +43,9 @@ export default {
     }
   },
   computed: {
+    hasMethods() {
+      return this.methods.length > 0
+    },
     hasShipping() {
       return this.methods.some(m => m.active && m.configured)
     },
@@ -295,7 +298,7 @@ export default {
           <template v-else>
             <p v-if="loading" class="text-gray-600" role="status">Cargando métodos…</p>
 
-            <ul v-else-if="methods.length" class="space-y-3 mb-5">
+            <ul v-else-if="hasMethods" class="space-y-3 mb-5">
               <ShippingMethodItem v-for="m in methods" :key="m.id" :method="m" :warning="isWarning(m)"
                 @edit="editMethod(m)" @toggle="toggleActive(m)" @delete="askDelete(m)"
                 @confirm-disable="confirmDisable" @cancel-disable="cancelDisable" />

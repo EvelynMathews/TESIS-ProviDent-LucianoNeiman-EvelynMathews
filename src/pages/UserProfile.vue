@@ -29,6 +29,9 @@ export default {
     }
   },
   computed: {
+    hasProducts() {
+      return this.products.length > 0
+    },
     notFound() {
       return Boolean(this.loadError) || !this.user
     },
@@ -138,7 +141,7 @@ export default {
           <p class="text-sm text-gray-600 m-0">{{ productsLabel }}</p>
         </div>
 
-        <div v-if="products.length" class="product-grid">
+        <div v-if="hasProducts" class="product-grid">
           <ProductCard v-for="product in products" :key="product.id" :product="product" :heading-level="3" />
         </div>
 

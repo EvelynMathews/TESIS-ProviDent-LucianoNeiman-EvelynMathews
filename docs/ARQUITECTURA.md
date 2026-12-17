@@ -682,6 +682,8 @@ Tres planes: **Básico** (gratis, el que se usa hoy), **Profesional** y **Premiu
 
 ---
 
+**Accesibilidad:** seguimos WCAG 2.2 nivel AA. El detalle de qué aplicamos y por qué está en [`ACCESIBILIDAD.md`](ACCESIBILIDAD.md).
+
 ## 9. Preguntas probables en el coloquio
 
 **¿Por qué Supabase y no un backend propio?**

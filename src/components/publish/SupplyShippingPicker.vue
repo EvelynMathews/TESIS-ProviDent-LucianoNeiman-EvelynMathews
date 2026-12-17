@@ -21,6 +21,9 @@ export default {
     }
   },
   computed: {
+    hasShippingMethods() {
+      return this.shippingMethods.length > 0
+    },
     selectedMethod() {
       return this.shippingMethods.find(m => m.id === this.form.shippingMethodId) || null
     },
@@ -80,7 +83,7 @@ export default {
     </label>
     <p class="field-hint mt-0 mb-2">El comprador lo paga al comprar, según la provincia de su domicilio. El monto va entero para vos.</p>
     <div class="flex flex-col sm:flex-row gap-3">
-      <select v-if="shippingMethods.length" id="supply-shipping" v-model="form.shippingMethodId" class="field-input flex-1">
+      <select v-if="hasShippingMethods" id="supply-shipping" v-model="form.shippingMethodId" class="field-input flex-1">
         <option :value="null" disabled>Elegí cómo lo vas a enviar</option>
         <option v-for="sm in shippingMethods" :key="sm.id" :value="sm.id">{{ optionLabel(sm) }}</option>
       </select>

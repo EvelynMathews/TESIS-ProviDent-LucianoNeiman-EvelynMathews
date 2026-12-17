@@ -137,7 +137,7 @@
     </div>
 
     <div v-if="userToToggle" class="modal-overlay" @click.self="cancelToggle">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="toggle-user-title">
+      <div v-dialog="cancelToggle" class="modal-content" role="dialog" aria-modal="true" aria-labelledby="toggle-user-title">
         <h2 id="toggle-user-title" class="modal-title">
           {{ toggleTitle }}
         </h2>

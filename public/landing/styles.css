@@ -13,7 +13,7 @@
   --accent-wash: #FBF5F2;
   --accent-blush: #EBD0C7;
   --accent-700: #845445;
-  --footer: #148F75;
+  --footer: #12826A;
   --gray-50: #F9FAFB;
   --gray-200: #E5E7EB;
   --gray-600: #4B5563;
@@ -680,7 +680,7 @@ a:focus-visible {
 
 .footer-text {
   font-size: 0.9rem;
-  color: #E3F7F3;
+  color: #fff;
 }
 
 @media (min-width: 640px) {

@@ -53,7 +53,7 @@
             <label for="news-preview" class="form-label">Bajada *</label>
             <textarea id="news-preview" v-model="form.preview" rows="3" class="form-input" maxlength="200"
               placeholder="Resumen que se muestra en la tarjeta del Home" required></textarea>
-            <p class="form-help-text">{{ form.preview.length }}/200 caracteres</p>
+            <p class="form-help-text">{{ previewCount }}/200 caracteres</p>
           </div>
           <div class="form-group">
             <label for="news-date" class="form-label">Fecha de publicación *</label>

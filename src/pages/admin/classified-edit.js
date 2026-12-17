@@ -35,6 +35,9 @@ export default {
     }
   },
   computed: {
+    summaryCount() {
+      return this.form.summary.length
+    },
     pageTitle() {
       return this.adId ? 'Editar anuncio' : 'Nuevo anuncio'
     },

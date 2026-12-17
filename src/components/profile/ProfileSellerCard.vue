@@ -11,6 +11,9 @@ export default {
     plan: { type: String, default: null }
   },
   computed: {
+    hasProducts() {
+      return this.products.length > 0
+    },
     planName() {
       return this.plan ? planById(this.plan).name : ''
     },
@@ -61,7 +64,7 @@ export default {
       <template v-else>Falta conectar tu cuenta de cobro. <RouterLink to="/seller-setup" class="font-semibold underline">Conectala ahora</RouterLink></template>
     </p>
 
-    <ul v-if="products.length" class="divide-y divide-gray-100">
+    <ul v-if="hasProducts" class="divide-y divide-gray-100">
       <li v-for="p in rows" :key="p.id" class="py-3 flex items-center gap-3">
         <img :src="p.image" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover bg-gray-100 flex-shrink-0" />
         <div class="flex-1 min-w-0">

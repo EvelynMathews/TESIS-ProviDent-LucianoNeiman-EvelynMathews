@@ -35,6 +35,9 @@ export default {
     }
   },
   computed: {
+    previewCount() {
+      return this.form.preview.length
+    },
     pageTitle() {
       return this.newsId ? 'Editar noticia' : 'Nueva noticia'
     },

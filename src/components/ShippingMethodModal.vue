@@ -42,7 +42,7 @@ export default {
   <Teleport to="body">
     <div class="sheet-backdrop" @click.self="close">
       <div class="sheet-panel"
-        role="dialog" aria-modal="true" aria-labelledby="shipping-modal-title">
+        v-dialog="close" role="dialog" aria-modal="true" aria-labelledby="shipping-modal-title">
         <div class="flex items-center gap-3 mb-5">
           <span class="sheet-icon">
             <ShippingIcon icon="truck" class="w-6 h-6" />

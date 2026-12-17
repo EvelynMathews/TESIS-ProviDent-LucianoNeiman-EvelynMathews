@@ -47,7 +47,11 @@
   --color-surface: #F5FEFF;
   --color-surface-alt: #F9FCFE;
 
-  --color-footer: #148F75;
+  /* Casi el verde de la marca (#148F75), apenas más profundo para que el texto blanco del pie pase el contraste AA (4,7:1) */
+  --color-footer: #12826A;
+  /* Verde propio de WhatsApp; con texto encima va el verde oscuro (6,2:1), porque el blanco no se lee (2:1) */
+  --color-whatsapp: #25D366;
+  --color-whatsapp-ink: #0B3D2E;
 
   /* Fondos suaves de la portada */
   --color-secondary-wash: #E8F9F5;

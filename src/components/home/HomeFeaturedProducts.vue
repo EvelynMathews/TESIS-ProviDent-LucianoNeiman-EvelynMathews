@@ -20,6 +20,9 @@ export default {
     }
   },
   computed: {
+    noProducts() {
+      return this.products.length === 0
+    },
     publishLink() {
       return this.loggedIn ? '/seller-setup' : '/register'
     }
@@ -62,7 +65,7 @@ export default {
 
       <LoadingSpinner v-if="loading" message="Cargando productos..." />
 
-      <p v-else-if="!products.length" class="text-gray-600 bg-white/70 rounded-xl p-6 text-center">
+      <p v-else-if="noProducts" class="text-gray-600 bg-white/70 rounded-xl p-6 text-center">
         Todavía no hay productos publicados. <RouterLink :to="publishLink" class="text-primary-700 font-semibold underline">Publicá el primero</RouterLink>.
       </p>
 

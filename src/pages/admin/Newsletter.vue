@@ -82,7 +82,7 @@
       </table>
     </div>
 
-    <section v-if="!loading && !loadError" class="campaigns" aria-labelledby="campaigns-title">
+    <section v-if="showCampaigns" class="campaigns" aria-labelledby="campaigns-title">
       <h2 id="campaigns-title" class="campaigns-title">Envíos anteriores</h2>
       <p v-if="!hasCampaigns" class="empty-state">Todavía no se envió ningún newsletter.</p>
       <div v-else class="table-container">
@@ -108,7 +108,7 @@
     </section>
 
     <div v-if="subscriberToDelete" class="modal-overlay" @click.self="cancelDelete">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-subscriber-title">
+      <div v-dialog="cancelDelete" class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-subscriber-title">
         <h2 id="delete-subscriber-title" class="modal-title">Dar de baja</h2>
         <p class="modal-body">
           ¿Querés quitar a {{ subscriberToDelete.email }} del newsletter? Esta acción no se puede deshacer.

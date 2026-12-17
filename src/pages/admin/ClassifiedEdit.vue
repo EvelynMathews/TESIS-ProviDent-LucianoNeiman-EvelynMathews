@@ -59,7 +59,7 @@
             <label for="ad-summary" class="form-label">Resumen *</label>
             <input id="ad-summary" v-model="form.summary" type="text" class="form-input" maxlength="140"
               placeholder="Una línea que se muestra en la tarjeta del Home" required />
-            <p class="form-help-text">{{ form.summary.length }}/140 caracteres</p>
+            <p class="form-help-text">{{ summaryCount }}/140 caracteres</p>
           </div>
           <div class="form-group">
             <label for="ad-description" class="form-label">Descripción del puesto *</label>

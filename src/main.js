@@ -4,7 +4,8 @@
 import { createApp } from 'vue'
 import router from "./router/router";
 import App from './App.vue'
+import dialog from './directives/dialog'
 
 import './style.css'
 
-createApp(App).use(router).mount('#app')
+createApp(App).use(router).directive('dialog', dialog).mount('#app')

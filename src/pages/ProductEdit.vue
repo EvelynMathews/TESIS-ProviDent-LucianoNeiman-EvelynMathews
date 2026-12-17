@@ -36,6 +36,9 @@ export default {
     }
   },
   computed: {
+    hasMissing() {
+      return this.missing.length > 0
+    },
     isSupply() {
       return this.formType === 'supply'
     },
@@ -176,7 +179,7 @@ export default {
           </label>
         </div>
 
-        <p v-if="missing.length" class="missing-fields mt-6 mb-0" role="status">
+        <p v-if="hasMissing" class="missing-fields mt-6 mb-0" role="status">
           Para guardar completá: <strong>{{ missingText }}</strong>.
         </p>
 

@@ -55,14 +55,13 @@
   }
 }
 
+/* Sin transparencia: mientras la tarjeta sube, el texto mantiene su contraste completo */
 @keyframes rise-in {
   from {
-    opacity: 0;
     transform: translateY(var(--rise-distance)) scale(var(--rise-scale));
   }
 
   to {
-    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }

@@ -15,6 +15,9 @@ export default {
     }
   },
   computed: {
+    noServices() {
+      return this.services.length === 0
+    },
     servicesLink() {
       return { path: '/productos', query: { tipo: 'servicios' } }
     }
@@ -59,7 +62,7 @@ export default {
 
       <LoadingSpinner v-if="loading" message="Cargando servicios..." />
 
-      <p v-else-if="!services.length" class="text-gray-600 bg-gray-50 rounded-xl p-6 text-center">
+      <p v-else-if="noServices" class="text-gray-600 bg-gray-50 rounded-xl p-6 text-center">
         Todavía no hay servicios publicados.
       </p>
 

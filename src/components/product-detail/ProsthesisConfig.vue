@@ -23,6 +23,12 @@ export default {
     }
   },
   computed: {
+    noTeethOptions() {
+      return this.teethOptions.length === 0
+    },
+    hasPriceRows() {
+      return this.priceRows.length > 0
+    },
     // Solo los trabajos que el vendedor ofrece (con precio)
     offeredWorkTypes() {
       const ids = new Set((this.product.pricing_matrix || []).filter(p => p.unit_price > 0).map(p => p.work_type_id))
@@ -189,7 +195,7 @@ export default {
       </select>
     </div>
 
-    <div v-if="priceRows.length" class="mb-4">
+    <div v-if="hasPriceRows" class="mb-4">
       <h4 class="text-sm font-semibold text-gray-700 mb-2">Precios por grupo de diente:</h4>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse border border-gray-300 rounded-lg">
@@ -212,7 +218,7 @@ export default {
     <div class="mb-4">
       <p id="teeth-label" class="field-label">2. Piezas dentales</p>
       <div v-if="!selectedWorkType" class="config-empty">Primero seleccioná un tipo de trabajo</div>
-      <div v-else-if="!teethOptions.length" class="config-empty">No hay piezas disponibles para este tipo de trabajo</div>
+      <div v-else-if="noTeethOptions" class="config-empty">No hay piezas disponibles para este tipo de trabajo</div>
       <div v-else role="group" aria-labelledby="teeth-label" class="teeth-list">
         <div v-for="item in teethOptions" :key="item.id" class="tooth-option">
           <input :id="item.inputId" v-model="selectedTeethIds" type="checkbox" :value="item.id" class="tooth-check" />

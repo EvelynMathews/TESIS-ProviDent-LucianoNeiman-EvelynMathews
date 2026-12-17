@@ -17,6 +17,9 @@ export default {
   },
   emits: ['update:modelValue', 'update:showForm', 'saved'],
   computed: {
+    noAddresses() {
+      return this.addresses.length === 0
+    },
     selected: {
       get() { return this.modelValue },
       set(id) { this.$emit('update:modelValue', id) }
@@ -76,7 +79,7 @@ export default {
     </fieldset>
 
     <div v-if="showForm">
-      <p v-if="!addresses.length" class="text-gray-600 mb-4">Cargá el domicilio donde querés recibir tu pedido. Queda guardado en tu perfil.</p>
+      <p v-if="noAddresses" class="text-gray-600 mb-4">Cargá el domicilio donde querés recibir tu pedido. Queda guardado en tu perfil.</p>
       <AddressForm :address="newAddressDefaults" :provinces="provinces" id-prefix="co"
         submit-text="Usar este domicilio" :can-cancel="canCancel"
         @saved="saved" @cancel="closeForm" />

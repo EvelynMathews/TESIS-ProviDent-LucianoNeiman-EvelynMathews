@@ -43,6 +43,9 @@ export default {
     }
   },
   computed: {
+    hasVisibleProducts() {
+      return this.visibleProducts.length > 0
+    },
     hasProducts() {
       return this.products.length > 0
     },
@@ -203,7 +206,7 @@ export default {
       <template v-else>
         <p class="text-sm text-gray-800 mb-4" role="status" aria-live="polite">{{ resultLabel }}</p>
 
-        <div v-if="visibleProducts.length" class="product-grid">
+        <div v-if="hasVisibleProducts" class="product-grid">
           <ProductCard v-for="product in visibleProducts" :key="product.id" :product="product" />
         </div>
 

@@ -46,7 +46,7 @@ export default {
             <BrandLogo class="w-11 h-11 text-white" />
             <span class="font-heading text-2xl font-bold tracking-tight">ProviDent</span>
           </RouterLink>
-          <p class="mt-4 text-secondary-100 leading-relaxed max-w-sm">
+          <p class="mt-4 leading-relaxed max-w-sm">
             El marketplace odontológico que conecta profesionales, laboratorios y proveedores de todo el país en un solo lugar.
           </p>
 
@@ -65,7 +65,7 @@ export default {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 21s-7-6.2-7-11.5a7 7 0 1114 0C19 14.8 12 21 12 21z" />
                 <circle cx="12" cy="9.5" r="2.5" stroke-width="1.75" />
               </svg>
-              <span class="text-secondary-100">Buenos Aires, Argentina · Envíos a todo el país</span>
+              <span>Buenos Aires, Argentina · Envíos a todo el país</span>
             </li>
           </ul>
 
@@ -117,7 +117,7 @@ export default {
 
       <!-- Defensa del Consumidor (Res. 316/2018, obligatoria para comercio electrónico en Argentina) -->
       <div class="footer-consumer">
-        <p class="m-0 text-secondary-100">
+        <p class="m-0">
           <span class="font-semibold text-white">Defensa de las y los Consumidores.</span>
           Para reclamos
           <a href="https://www.argentina.gob.ar/servicio/iniciar-un-reclamo-ante-defensa-del-consumidor"
@@ -126,7 +126,7 @@ export default {
             ingresá aquí<span class="sr-only"> (sitio oficial, se abre en otra pestaña)</span>
           </a>.
         </p>
-        <p class="m-0 sm:ml-auto text-secondary-100">
+        <p class="m-0 sm:ml-auto">
           Pagos procesados por Mercado Pago.
         </p>
       </div>
@@ -134,14 +134,14 @@ export default {
 
     <div class="border-t border-white/15">
       <div class="footer-bottom">
-        <p class="m-0 text-secondary-100 lg:shrink-0">
+        <p class="m-0 lg:shrink-0">
           © {{ year }} ProviDent. Todos los derechos reservados.
         </p>
         <ul class="footer-legal-links">
           <li><RouterLink to="/terminos" class="footer-link">Términos y condiciones</RouterLink></li>
           <li><RouterLink to="/privacidad" class="footer-link">Política de privacidad</RouterLink></li>
         </ul>
-        <p class="m-0 lg:ml-auto lg:text-right xl:whitespace-nowrap text-secondary-100">
+        <p class="m-0 lg:ml-auto lg:text-right xl:whitespace-nowrap">
           Tesis · Escuela Da Vinci · <span class="font-semibold text-white">Luciano Neiman</span> y <span class="font-semibold text-white">Evelyn Mathews</span>
         </p>
       </div>

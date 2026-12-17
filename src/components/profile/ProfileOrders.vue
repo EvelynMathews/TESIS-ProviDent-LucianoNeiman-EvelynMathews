@@ -19,6 +19,9 @@ export default {
     orders: { type: Array, default: () => [] }
   },
   computed: {
+    hasOrders() {
+      return this.orders.length > 0
+    },
     // Cada compra lista para mostrar: título, detalle, estado y a dónde lleva
     rows() {
       return this.orders.map(order => {
@@ -41,9 +44,9 @@ export default {
   <div class="panel p-6">
     <div class="panel-heading">
       <h2 class="title-section m-0">Mis compras</h2>
-      <RouterLink v-if="orders.length" to="/mis-compras" class="link text-sm">Ver todas</RouterLink>
+      <RouterLink v-if="hasOrders" to="/mis-compras" class="link text-sm">Ver todas</RouterLink>
     </div>
-    <ul v-if="orders.length" class="space-y-3">
+    <ul v-if="hasOrders" class="space-y-3">
       <li v-for="order in rows" :key="order.id" class="profile-order">
         <div>
           <RouterLink v-if="order.detailPath" :to="order.detailPath" class="font-semibold text-gray-800 hover:underline">{{ order.title }}</RouterLink>

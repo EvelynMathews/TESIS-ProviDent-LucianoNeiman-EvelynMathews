@@ -2,6 +2,7 @@
  * Rutas de la app. Las páginas se cargan bajo demanda; las privadas piden sesión y las de /admin usan `requireAdmin`.
  */
 
+import { nextTick } from "vue"
 import { createRouter, createWebHistory } from "vue-router"
 import { supabase } from "../services/supabase"
 import { requireAdmin } from "../middleware/admin"
@@ -83,9 +84,15 @@ router.beforeEach(async (to) => {
   }
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from) => {
   const title = to.meta?.title
   document.title = title ? `${title} · ProviDent` : 'ProviDent · Marketplace odontológico'
+
+  // Al pasar a otra página el foco va al contenido, así el lector de pantalla anuncia la página nueva.
+  // No pasa al cambiar solo los filtros (?tipo=), para no sacar al usuario de lo que estaba usando.
+  if (from.matched.length && to.path !== from.path) {
+    nextTick(() => document.getElementById('main-content')?.focus({ preventScroll: true }))
+  }
 })
 
 export default router

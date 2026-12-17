@@ -24,6 +24,15 @@ export default {
     }
   },
   computed: {
+    hasOtherSellers() {
+      return this.otherSellers.length > 0
+    },
+    noPendingSellers() {
+      return this.pendingSellers.length === 0
+    },
+    hasRefunds() {
+      return this.refunds.length > 0
+    },
     confirmMessage() {
       const seller = this.toConfirm
       if (!seller) return ''
@@ -193,7 +202,7 @@ export default {
         </div>
       </section>
 
-      <section v-if="refunds.length" class="rounded-xl border border-red-200 bg-red-50 p-5 mb-8 text-red-900" aria-labelledby="refunds-title">
+      <section v-if="hasRefunds" class="rounded-xl border border-red-200 bg-red-50 p-5 mb-8 text-red-900" aria-labelledby="refunds-title">
         <h2 id="refunds-title" class="text-lg font-bold m-0">Pagos para devolver</h2>
         <p class="text-sm mb-3">Se pagaron después de cancelarse el pedido y ya no había disponibilidad. Devolvelos desde el panel de Mercado Pago.</p>
         <ul class="m-0 space-y-1 text-sm">
@@ -203,7 +212,7 @@ export default {
         </ul>
       </section>
 
-      <p v-if="!pendingSellers.length" class="rounded-xl border-2 border-primary-50 bg-white p-8 text-center text-gray-600">
+      <p v-if="noPendingSellers" class="rounded-xl border-2 border-primary-50 bg-white p-8 text-center text-gray-600">
         No hay transferencias pendientes. Cuando un comprador confirme que recibió su compra (o pasen 7 días del envío), aparece acá.
       </p>
 
@@ -290,7 +299,7 @@ export default {
         </div>
       </section>
 
-      <details v-if="otherSellers.length" class="mt-8 rounded-xl border-2 border-primary-50 bg-white p-5">
+      <details v-if="hasOtherSellers" class="mt-8 rounded-xl border-2 border-primary-50 bg-white p-5">
         <summary class="cursor-pointer font-semibold text-gray-800">{{ otherSellersTitle }}</summary>
         <ul class="mt-4 divide-y divide-gray-100 text-sm">
           <li v-for="s in otherSellers" :key="s.seller_id" class="py-3 flex flex-wrap justify-between gap-2">

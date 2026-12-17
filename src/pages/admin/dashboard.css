@@ -58,12 +58,12 @@
 
 .stat-icon.products {
   background: #E3EEF8;
-  color: #2A6FAF;
+  color: #22598C;
 }
 
 .stat-icon.users {
   background: #D4F4EC;
-  color: #29A68C;
+  color: #196454;
 }
 
 .stat-card-link {
@@ -79,7 +79,7 @@
 
 .stat-icon.active {
   background: #FBF5F2;
-  color: #EBD0C7;
+  color: #845445;
 }
 
 .stat-value {
@@ -169,17 +169,17 @@
 
 .product-type.supply {
   background: #E3EEF8;
-  color: #2A6FAF;
+  color: #22598C;
 }
 
 .product-type.prosthesis {
   background: #D4F4EC;
-  color: #29A68C;
+  color: #196454;
 }
 
 .product-type.plaster {
   background: #FBF5F2;
-  color: #EBD0C7;
+  color: #845445;
 }
 
 .product-type.rental {

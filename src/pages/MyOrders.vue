@@ -35,6 +35,9 @@ export default {
     }
   },
   methods: {
+    canRate(order) {
+      return order.rateable.length > 0
+    },
     summary(order) {
       const names = order.names || []
       if (!names.length) return countLabel(order.items_count, 'artículo', 'artículos')
@@ -96,7 +99,7 @@ export default {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
             </svg>
           </RouterLink>
-          <div v-if="order.rateable.length" class="purchase-rating">
+          <div v-if="canRate(order)" class="purchase-rating">
             <div v-for="item in order.rateable" :key="item.id" class="flex flex-wrap items-center justify-between gap-x-4">
               <p class="m-0 text-sm font-semibold text-gray-800 truncate max-w-full">{{ item.name }}</p>
               <OrderItemRating :item-id="item.id" :stars="starsFor(item)" class="mt-0!" />

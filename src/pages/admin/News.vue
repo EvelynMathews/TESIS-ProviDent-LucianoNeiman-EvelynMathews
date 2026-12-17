@@ -124,7 +124,7 @@
     </div>
 
     <div v-if="newsToDelete" class="modal-overlay" @click.self="cancelDelete">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-news-title">
+      <div v-dialog="cancelDelete" class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-news-title">
         <h2 id="delete-news-title" class="modal-title">Confirmar eliminación</h2>
         <p class="modal-body">
           ¿Estás seguro que deseas eliminar la noticia “{{ newsToDelete.title }}”?

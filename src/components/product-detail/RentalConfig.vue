@@ -28,6 +28,9 @@ export default {
     }
   },
   computed: {
+    hasTotalPrice() {
+      return this.totalPrice > 0
+    },
     periodLabel() {
       const n = this.totalDays
       return n === 1 ? '1 día' : `${n} días`
@@ -204,7 +207,7 @@ export default {
       </p>
     </div>
 
-    <div v-if="totalPrice > 0" class="config-total">
+    <div v-if="hasTotalPrice" class="config-total">
       <p class="text-lg text-gray-700 mb-2">Período: <span class="font-semibold">{{ periodLabel }}</span></p>
       <p class="text-lg text-gray-700 mb-2">Total: <span class="config-total-value">{{ totalLabel }}</span></p>
     </div>

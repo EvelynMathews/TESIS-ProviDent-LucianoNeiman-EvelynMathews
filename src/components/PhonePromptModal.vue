@@ -67,7 +67,7 @@ export default {
 
 <template>
   <div class="modal-backdrop" @click.self="backdropCancel">
-    <form class="modal-panel" role="dialog" aria-modal="true"
+    <form v-dialog="backdropCancel" class="modal-panel" role="dialog" aria-modal="true"
       aria-labelledby="phone-modal-title" @submit.prevent="save" novalidate>
       <h3 id="phone-modal-title" class="modal-heading mb-2">{{ title }}</h3>
       <p class="text-gray-600 text-sm mb-5 m-0">{{ message }}</p>

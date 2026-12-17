@@ -27,6 +27,9 @@ export default {
     }
   },
   computed: {
+    hasAddresses() {
+      return this.addresses.length > 0
+    },
     dialogTitle() {
       return this.editingAddress.id ? 'Editar domicilio' : 'Nuevo domicilio'
     }
@@ -112,13 +115,13 @@ export default {
   <div class="panel p-6">
     <div class="panel-heading">
       <h2 class="title-section m-0">Domicilios</h2>
-      <button v-if="addresses.length" type="button" class="button button-sm button-outline h-10" @click="addNew">Agregar</button>
+      <button v-if="hasAddresses" type="button" class="button button-sm button-outline h-10" @click="addNew">Agregar</button>
     </div>
 
     <p v-if="addressNotice" class="msg msg-success mb-3" role="status">{{ addressNotice }}</p>
     <p v-if="addressesError" class="msg msg-error mb-3" role="alert">{{ addressesError }}</p>
 
-    <ul v-if="addresses.length" class="space-y-3">
+    <ul v-if="hasAddresses" class="space-y-3">
       <li v-for="a in addresses" :key="a.id" class="address-card" :class="addressClass(a)">
         <div class="min-w-0">
           <p v-if="a.is_primary" class="text-xs font-semibold text-primary-800 mb-1">Principal</p>

@@ -79,6 +79,10 @@ La integración de Mercado Pago (Checkout Pro) está documentada en [`docs/MERCA
 
 La gente se anota desde Noticias y el admin escribe y envía el newsletter desde el panel. El envío lo hace la Edge Function `send-newsletter` con Resend. Cómo configurarlo: [`docs/NEWSLETTER.md`](docs/NEWSLETTER.md).
 
+## Accesibilidad
+
+Seguimos las pautas WCAG 2.2 nivel AA. Qué aplicamos, por qué y cómo lo verificamos: [`docs/ACCESIBILIDAD.md`](docs/ACCESIBILIDAD.md).
+
 ## Estructura
 
 ```

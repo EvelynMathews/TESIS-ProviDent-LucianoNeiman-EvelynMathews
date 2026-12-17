@@ -29,6 +29,9 @@ export default {
     }
   },
   computed: {
+    showCampaigns() {
+      return !this.loading && !this.loadError
+    },
     noResults() {
       return this.filteredSubscribers.length === 0
     },

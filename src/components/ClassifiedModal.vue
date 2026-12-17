@@ -37,7 +37,7 @@ export default {
   <Teleport to="body">
   <div class="modal-backdrop z-[200]" @click.self="close">
     <div class="classified-dialog"
-      role="dialog" aria-modal="true" aria-labelledby="classified-title">
+      v-dialog="close" role="dialog" aria-modal="true" aria-labelledby="classified-title">
       <div class="p-6 rounded-t-2xl relative" :class="accentClass">
         <button type="button" class="dialog-close" aria-label="Cerrar" @click="close">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
