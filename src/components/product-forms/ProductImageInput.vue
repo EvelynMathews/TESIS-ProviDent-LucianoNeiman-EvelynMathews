@@ -26,7 +26,7 @@ export default {
       return { 'image-drop-missing': this.showMissing }
     },
     instructions() {
-      return this.preview ? 'Hacé clic o arrastrá otra imagen para cambiarla' : 'Hacé clic para subir o arrastrá la imagen aquí'
+      return this.preview ? 'Hacé clic o arrastrá otra imagen para cambiarla' : 'Hacé clic para subir o arrastrá la imagen acá'
     }
   },
   methods: {

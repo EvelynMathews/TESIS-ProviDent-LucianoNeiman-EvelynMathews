@@ -123,7 +123,7 @@ export default {
           <a href="https://www.argentina.gob.ar/servicio/iniciar-un-reclamo-ante-defensa-del-consumidor"
             target="_blank" rel="noopener noreferrer"
             class="footer-inline-link text-white">
-            ingresá aquí<span class="sr-only"> (sitio oficial, se abre en otra pestaña)</span>
+            ingresá acá<span class="sr-only"> (sitio oficial, se abre en otra pestaña)</span>
           </a>.
         </p>
         <p class="m-0 sm:ml-auto">
