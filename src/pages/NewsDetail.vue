@@ -88,7 +88,7 @@ export default {
         <p class="text-gray-600 mb-6">{{ errorText }}</p>
         <div class="flex flex-wrap gap-3 justify-center">
           <button v-if="error" type="button" class="button button-primary" @click="loadNews">Reintentar</button>
-          <RouterLink to="/" class="button button-outline">Volver al inicio</RouterLink>
+          <RouterLink to="/noticias" class="button button-outline">Ver todas las noticias</RouterLink>
         </div>
       </div>
     </div>
@@ -118,14 +118,11 @@ export default {
           </div>
 
           <div class="mt-12 pt-6 border-t border-gray-200">
-            <RouterLink
-              to="/"
-              class="inline-flex items-center text-primary hover:underline font-medium"
-            >
+            <RouterLink to="/noticias" class="inline-flex items-center text-primary hover:underline font-medium">
               <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
               </svg>
-              Volver al inicio
+              Volver a noticias
             </RouterLink>
           </div>
         </div>

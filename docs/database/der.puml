@@ -372,6 +372,30 @@ package "Artículos" #FFFDEA {
     published_at   : TIMESTAMPTZ = now()
     created_at     : TIMESTAMPTZ = now()
   }
+
+  ' Newsletter: emails anotados desde /noticias (sin relaciones)
+  entity "newsletter_subscribers" as newsletter_subscribers {
+    + id : UUID <<PK>>
+    --
+    email             : TEXT NOT NULL UNIQUE   ' en minúsculas
+    created_at        : TIMESTAMPTZ = now()
+    unsubscribe_token : UUID NOT NULL UNIQUE   ' va en el link "Darme de baja"
+  }
+
+  ' Envíos del newsletter (los escribe la Edge Function send-newsletter)
+  entity "newsletter_campaigns" as newsletter_campaigns {
+    + id : UUID <<PK>>
+    --
+    subject          : TEXT NOT NULL
+    body             : TEXT NOT NULL
+    news_id          : UUID <<FK>>   ' -> news.id (opcional)
+    sent_by          : UUID <<FK>>   ' -> users.id (el admin)
+    recipients_count : INT = 0
+    sent_count       : INT = 0
+    failed_count     : INT = 0
+    sent_at          : TIMESTAMPTZ = now()
+  }
+  news |o--o{ newsletter_campaigns
 }
 
 ' =========================

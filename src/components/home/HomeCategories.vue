@@ -15,13 +15,13 @@ export default {
 </script>
 
 <template>
-  <section class="py-12 relative overflow-hidden z-10 bg-secondary-wash">
+  <section class="py-12 relative overflow-clip z-10 bg-secondary-wash">
     <OrganicShapes variant="category" :count="5" />
 
     <div class="max-w-7xl mx-auto px-4 relative z-10">
       <h2 class="font-heading text-2xl font-bold mb-6 text-primary">Categorías principales</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <RouterLink v-for="category in categories" :key="category.id" :to="category.link" class="category-card">
+      <div class="category-grid rise-row-4">
+        <RouterLink v-for="category in categories" :key="category.id" :to="category.link" class="category-card scroll-rise scroll-rise-far">
           <div class="category-card-icon">
             <CategoryIcon :icon="category.icon" />
           </div>

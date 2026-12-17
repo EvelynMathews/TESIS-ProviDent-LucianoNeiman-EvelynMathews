@@ -56,6 +56,19 @@
           </div>
           <div class="stat-value">{{ stats.activeProducts }}</div>
         </div>
+
+        <RouterLink to="/admin/newsletter" class="stat-card stat-card-link">
+          <div class="stat-header">
+            <span class="stat-label">Suscriptores al newsletter</span>
+            <div class="stat-icon newsletter">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="2"/>
+                <path d="M22 6l-10 7L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="stat-value">{{ stats.newsletterSubscribers }}</div>
+        </RouterLink>
       </div>
 
       <div class="section-card">

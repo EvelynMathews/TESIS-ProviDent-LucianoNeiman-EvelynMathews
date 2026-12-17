@@ -1,5 +1,13 @@
 /* Catálogo: tarjetas de productos y servicios. */
 @layer components {
+  .featured-grid {
+    @apply grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3;
+  }
+
+  .scroll-rise {
+    @apply h-full;
+  }
+
   .listing-card {
     @apply relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow duration-200;
   }

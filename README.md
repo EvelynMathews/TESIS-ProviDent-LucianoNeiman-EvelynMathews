@@ -75,6 +75,10 @@ La app corre local pero se conecta a la base de datos real de Supabase, así que
 
 La integración de Mercado Pago (Checkout Pro) está documentada en [`docs/MERCADOPAGO.md`](docs/MERCADOPAGO.md). Las Edge Functions (`create-checkout`, `mp-webhook`, `verify-payment`) se despliegan desde `supabase/functions/` con la CLI de Supabase.
 
+## Newsletter
+
+La gente se anota desde Noticias y el admin escribe y envía el newsletter desde el panel. El envío lo hace la Edge Function `send-newsletter` con Resend. Cómo configurarlo: [`docs/NEWSLETTER.md`](docs/NEWSLETTER.md).
+
 ## Estructura
 
 ```

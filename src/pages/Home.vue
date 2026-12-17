@@ -1,7 +1,7 @@
 <script>
 /**
  * Portada del marketplace. Cada sección es un componente de `components/home/`
- * y las que muestran datos (productos, servicios, noticias, clasificados) los cargan solas.
+ * y las que muestran datos (productos y servicios) los cargan solas.
  * La página solo sigue la sesión para decidir qué llamadas a la acción mostrar.
  */
 import { subscribeToAuthStateChanges } from '../services/auth'
@@ -14,8 +14,7 @@ import HomeFeaturedProducts from '../components/home/HomeFeaturedProducts.vue'
 import HomeFeaturedServices from '../components/home/HomeFeaturedServices.vue'
 import HomeSellCta from '../components/home/HomeSellCta.vue'
 import HomePlans from '../components/home/HomePlans.vue'
-import HomeNews from '../components/home/HomeNews.vue'
-import HomeClassifieds from '../components/home/HomeClassifieds.vue'
+import HomeBanners from '../components/home/HomeBanners.vue'
 import HomeJoinCta from '../components/home/HomeJoinCta.vue'
 
 export default {
@@ -29,8 +28,7 @@ export default {
     HomeFeaturedServices,
     HomeSellCta,
     HomePlans,
-    HomeNews,
-    HomeClassifieds,
+    HomeBanners,
     HomeJoinCta
   },
   data() {
@@ -66,7 +64,7 @@ export default {
 </script>
 
 <template>
-  <div class="min-h-screen relative overflow-hidden bg-surface">
+  <div class="min-h-screen relative overflow-clip bg-surface">
     <OrganicShapes :count="6" />
     <div class="organic-shape-footer organic-shape-footer-1"></div>
     <div class="organic-shape-footer organic-shape-footer-2"></div>
@@ -78,8 +76,7 @@ export default {
     <HomeFeaturedServices />
     <HomeSellCta v-if="showSellCta" />
     <HomePlans :logged-in="loggedIn" />
-    <HomeNews />
-    <HomeClassifieds />
+    <HomeBanners />
     <HomeJoinCta v-if="!loggedIn" />
   </div>
 </template>

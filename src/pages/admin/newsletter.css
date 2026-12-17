@@ -1,0 +1,31 @@
+.filters-single {
+  grid-template-columns: 1fr;
+}
+
+.subscriber-email {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.campaigns {
+  margin-top: 2.5rem;
+}
+
+.campaigns-title {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #2A6FAF;
+}

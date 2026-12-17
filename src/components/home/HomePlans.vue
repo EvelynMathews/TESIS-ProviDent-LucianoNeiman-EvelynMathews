@@ -28,7 +28,7 @@ export default {
 </script>
 
 <template>
-  <section id="planes" class="py-16 relative overflow-hidden bg-surface">
+  <section id="planes" class="py-16 relative overflow-clip bg-surface">
     <OrganicShapes :count="4" />
 
     <div class="max-w-6xl mx-auto px-4 relative z-10">
@@ -38,8 +38,8 @@ export default {
         <p class="text-sm text-gray-600 mt-1 mb-0">Profesional y Premium llegan pronto.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <PlanCard v-for="plan in plans" :key="plan.key" v-bind="plan" />
+      <div class="plan-grid rise-row-3">
+        <PlanCard v-for="plan in plans" :key="plan.key" v-bind="plan" class="scroll-rise scroll-rise-far" />
       </div>
     </div>
   </section>

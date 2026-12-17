@@ -2,6 +2,16 @@ import { supabase } from './supabase'
 import { compressImage, fileExtension } from './image-compress'
 import { getCached, setCached, clearCache } from './cache'
 
+// Las URLs firmadas valen una hora: se reutilizan 50 minutos para que el navegador no vuelva a bajar las fotos
+const WITH_IMAGES_KEY = 'news:published:images'
+const SIGNED_URL_SECONDS = 3600
+const WITH_IMAGES_TTL = 50 * 60 * 1000
+
+export function clearPublishedNewsCache() {
+  clearCache('news:published')
+  clearCache(WITH_IMAGES_KEY)
+}
+
 export async function listPublishedNews() {
   const cacheKey = 'news:published'
   const cached = getCached(cacheKey)
@@ -56,7 +66,31 @@ function primaryImage(images = []) {
 
 async function withImageUrl(news) {
   const image = primaryImage(news.news_images)
-  return { ...news, image: await getNewsImageUrl(image?.path) }
+  return { ...news, image: await getNewsImageUrl(image?.path), imageAlt: image?.alt_text || '' }
+}
+
+// Todas las URLs firmadas en un solo pedido, en lugar de uno por noticia
+async function signedUrlsFor(paths) {
+  const valid = paths.filter(Boolean)
+  if (!valid.length) return {}
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(valid, SIGNED_URL_SECONDS)
+  return Object.fromEntries((data || []).filter(item => item.signedUrl).map(item => [item.path, item.signedUrl]))
+}
+
+export async function listPublishedNewsWithImages() {
+  const cached = getCached(WITH_IMAGES_KEY)
+  if (cached) return cached
+
+  const news = await listPublishedNews()
+  const images = news.map(item => primaryImage(item.news_images))
+  const urls = await signedUrlsFor(images.map(image => image?.path))
+  const results = news.map((item, index) => ({
+    ...item,
+    image: urls[images[index]?.path] || null,
+    imageAlt: images[index]?.alt_text || ''
+  }))
+  setCached(WITH_IMAGES_KEY, results, WITH_IMAGES_TTL)
+  return results
 }
 
 export async function listAllNews() {
@@ -81,7 +115,7 @@ function slugify(title) {
 }
 
 function clearNewsCache(slug) {
-  clearCache('news:published')
+  clearPublishedNewsCache()
   clearCache(`news:slug:${slug}`)
 }
 
@@ -153,7 +187,7 @@ export async function saveNews(id, fields, imageFile = null) {
     if (path) await supabase.storage.from(BUCKET).remove([path])
     throw error
   } finally {
-    clearCache('news:published')
+    clearPublishedNewsCache()
   }
 }
 

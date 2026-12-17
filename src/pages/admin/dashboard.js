@@ -18,7 +18,8 @@ export default {
       stats: {
         totalProducts: 0,
         totalUsers: 0,
-        activeProducts: 0
+        activeProducts: 0,
+        newsletterSubscribers: 0
       },
       recentProducts: [],
       loading: true,

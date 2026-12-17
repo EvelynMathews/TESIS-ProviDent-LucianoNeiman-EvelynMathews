@@ -13,6 +13,8 @@ export default {
       marketplaceLinks: [
         { label: 'Todo el catálogo', to: '/productos' },
         ...catalogTypes.map(t => ({ label: t.name, to: { path: '/productos', query: { tipo: t.slug } } })),
+        { label: 'Clasificados', to: '/clasificados' },
+        { label: 'Noticias', to: '/noticias' },
       ],
       sellerLinks: [
         { label: 'Empezar a vender', to: '/seller-setup' },

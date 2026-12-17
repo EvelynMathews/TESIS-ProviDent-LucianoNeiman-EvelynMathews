@@ -1,5 +1,9 @@
 /* Planes para vendedores: tarjetas de la portada y /planes, y la elección compacta de Configurar ventas. */
 @layer components {
+  .plan-grid {
+    @apply grid grid-cols-1 gap-6 md:grid-cols-3;
+  }
+
   .plan-card-big {
     @apply relative flex flex-col items-center rounded-2xl p-6 text-center transition-all duration-300 sm:p-8;
     @apply hover:-translate-y-2 hover:shadow-xl;

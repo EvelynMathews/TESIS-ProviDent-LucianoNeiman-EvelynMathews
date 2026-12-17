@@ -1,0 +1,78 @@
+/* Animaciones atadas al scroll: las maneja el navegador con CSS, sin JavaScript.
+   Donde no hay soporte o el usuario pidió menos movimiento, todo queda quieto en su lugar.
+   En celular el recorrido es más largo, porque cada tarjeta ocupa toda la pantalla y un movimiento corto casi no se nota. */
+:root {
+  --rise-distance: 8rem;
+  --rise-scale: 0.94;
+  --rise-end: cover 65%;
+  --rise-slow-distance: 55%;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --rise-distance: 5rem;
+    --rise-end: cover 40%;
+    --rise-slow-distance: 30%;
+  }
+}
+
+/* Tarjetas bajas (categorías, planes): suben más y durante más scroll, si no el movimiento pasa casi sin verse */
+.scroll-rise-far {
+  --rise-distance: 10rem;
+  --rise-end: cover 60%;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-rise {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% var(--rise-end);
+    }
+
+    .scroll-rise-slow {
+      animation: rise-slow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 65%;
+    }
+
+    /* En una fila de tarjetas cada una arranca un poco después que la anterior */
+    @media (min-width: 1024px) {
+      .rise-row-3 > .scroll-rise:nth-child(3n + 2),
+      .rise-row-4 > .scroll-rise:nth-child(4n + 2) {
+        animation-range: entry 10% var(--rise-end);
+      }
+
+      .rise-row-3 > .scroll-rise:nth-child(3n + 3),
+      .rise-row-4 > .scroll-rise:nth-child(4n + 3) {
+        animation-range: entry 20% var(--rise-end);
+      }
+
+      .rise-row-4 > .scroll-rise:nth-child(4n + 4) {
+        animation-range: entry 30% var(--rise-end);
+      }
+    }
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-distance)) scale(var(--rise-scale));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rise-slow {
+  from {
+    transform: translateY(var(--rise-slow-distance));
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}

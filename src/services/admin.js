@@ -110,10 +110,11 @@ export async function getProductStats() {
 }
 
 export async function getDashboardData() {
-  const [totalProducts, totalUsers, activeProducts, recent] = await Promise.all([
+  const [totalProducts, totalUsers, activeProducts, newsletterSubscribers, recent] = await Promise.all([
     countProducts(),
     countRows(supabase.from('users').select('id', { count: 'exact', head: true })),
     countActiveProducts(),
+    countRows(supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true })),
     supabase
       .from('products')
       .select('id, name, product_type, is_active, created_at, supply_products(stock_qty)')
@@ -122,7 +123,7 @@ export async function getDashboardData() {
       .limit(5)
   ])
   if (recent.error) throw recent.error
-  return { stats: { totalProducts, totalUsers, activeProducts }, recentProducts: recent.data || [] }
+  return { stats: { totalProducts, totalUsers, activeProducts, newsletterSubscribers }, recentProducts: recent.data || [] }
 }
 
 export async function listAllProducts() {

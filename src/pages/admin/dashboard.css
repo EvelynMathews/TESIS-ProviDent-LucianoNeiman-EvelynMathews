@@ -16,7 +16,7 @@
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -64,6 +64,17 @@
 .stat-icon.users {
   background: #D4F4EC;
   color: #29A68C;
+}
+
+.stat-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.stat-icon.newsletter {
+  background: #F3DDD3;
+  color: #845445;
 }
 
 .stat-icon.active {

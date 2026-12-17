@@ -1,0 +1,192 @@
+/* Clasificados, noticias y los banners de la portada que llevan a esas páginas. */
+@layer components {
+  .community-header {
+    @apply mx-auto mb-10 max-w-3xl text-center;
+  }
+
+  .community-eyebrow {
+    @apply mb-2 text-sm font-semibold uppercase tracking-widest text-secondary-700;
+  }
+
+  .community-title {
+    @apply mb-3 font-heading text-4xl font-bold text-primary sm:text-5xl;
+  }
+
+  .community-lead {
+    @apply m-0 text-lg text-gray-700;
+  }
+
+  .community-section-title {
+    @apply mb-8 text-center font-heading text-2xl font-bold text-gray-800;
+  }
+
+  .community-grid {
+    @apply grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .classifieds-board {
+    @apply rounded-3xl border border-gray-200 bg-paper p-5 shadow-sm sm:p-8 lg:p-10;
+  }
+
+  .classifieds-cta {
+    @apply mt-10 flex flex-col gap-6 rounded-2xl bg-linear-135 from-primary-600 to-secondary-700 p-6 text-white sm:p-8 md:flex-row md:items-center;
+  }
+
+  .classifieds-cta-icon {
+    @apply flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-white/20;
+  }
+
+  .classified-card {
+    @apply flex flex-col rounded-2xl p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-xl;
+  }
+
+  .job-type-tag {
+    @apply rounded-full border border-gray-200 bg-white/70 px-3 py-1 text-xs font-semibold text-gray-700;
+  }
+
+  .news-grid {
+    @apply grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .news-card {
+    @apply overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:shadow-card-hover;
+  }
+
+  .news-card-link {
+    @apply block h-full;
+  }
+
+  .news-card-title {
+    @apply mt-2 mb-2 line-clamp-2 font-heading text-lg font-semibold text-gray-800;
+  }
+
+  .promo-banners {
+    @apply relative z-10 mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16;
+  }
+
+  /* El texto siempre va con color oscuro sobre naranja y blanco sobre azul: los dos superan el contraste AA */
+  .promo-banner {
+    @apply grid overflow-clip rounded-3xl shadow-lg md:grid-cols-2 md:items-stretch;
+  }
+
+  .promo-banner-accent {
+    @apply bg-linear-135 from-accent-200 to-accent text-accent-900;
+  }
+
+  .promo-banner-primary {
+    @apply bg-linear-135 from-primary to-primary-600 text-white;
+  }
+
+  .promo-banner-content {
+    @apply flex flex-col items-start justify-center gap-4 p-6 sm:p-10 lg:p-14;
+  }
+
+  .promo-banner-reversed .promo-banner-content {
+    @apply md:order-2;
+  }
+
+  .promo-banner-eyebrow {
+    @apply m-0 inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-widest;
+  }
+
+  .promo-banner-accent .promo-banner-eyebrow {
+    @apply bg-white/60 text-accent-900;
+  }
+
+  .promo-banner-primary .promo-banner-eyebrow {
+    @apply bg-white/15 text-white;
+  }
+
+  .promo-banner-title {
+    @apply m-0 font-heading text-2xl leading-tight font-bold sm:text-3xl lg:text-4xl;
+  }
+
+  .promo-banner-text {
+    @apply m-0 max-w-xl text-base leading-relaxed sm:text-lg;
+  }
+
+  .promo-banner-button {
+    @apply mt-2 w-full shadow-md hover:opacity-90 sm:w-auto;
+  }
+
+  .promo-banner-accent .promo-banner-button {
+    @apply bg-accent-800 text-white;
+  }
+
+  .promo-banner-primary .promo-banner-button {
+    @apply bg-white text-primary-700;
+  }
+
+  .promo-banner-media {
+    @apply flex items-end justify-center overflow-clip px-6 pt-2 sm:px-10 md:px-6 md:pt-8 lg:px-8;
+  }
+
+  .promo-banner-image {
+    @apply block h-auto w-full max-w-lg md:w-[118%] md:max-w-none md:shrink-0 lg:w-full;
+  }
+
+  .newsletter-banner {
+    @apply mt-16 grid gap-6 rounded-3xl bg-linear-135 from-accent-200 to-accent p-6 text-accent-900 shadow-lg sm:p-10;
+    @apply lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-8;
+  }
+
+  .newsletter-icon {
+    @apply flex h-16 w-16 items-center justify-center rounded-2xl bg-white/70 text-accent-800;
+  }
+
+  .newsletter-eyebrow {
+    @apply mb-2 text-xs font-bold uppercase tracking-widest;
+  }
+
+  .newsletter-title {
+    @apply mb-2 font-heading text-2xl leading-tight font-bold sm:text-3xl;
+  }
+
+  .newsletter-copy {
+    @apply m-0 max-w-xl leading-relaxed;
+  }
+
+  .newsletter-form-area {
+    @apply rounded-2xl bg-white p-4 text-gray-800 shadow-sm sm:p-5;
+  }
+
+  .newsletter-label {
+    @apply mb-2 block text-sm font-semibold text-gray-700;
+  }
+
+  .newsletter-row {
+    @apply flex flex-col gap-3 sm:flex-row;
+  }
+
+  .newsletter-button {
+    @apply shrink-0 bg-accent-800 text-white shadow-md hover:opacity-90;
+  }
+
+  .newsletter-error {
+    @apply mt-2 mb-0 text-sm font-medium text-red-700;
+  }
+
+  .newsletter-privacy {
+    @apply mt-2 mb-0 text-xs text-gray-600;
+  }
+
+  .newsletter-done {
+    @apply m-0 flex items-center gap-3 font-semibold text-secondary-800;
+  }
+
+  .unsubscribe-card {
+    @apply mx-auto mt-8 max-w-xl rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-10;
+  }
+
+  .unsubscribe-title {
+    @apply mb-3 font-heading text-2xl font-bold text-gray-800;
+  }
+
+  .unsubscribe-text {
+    @apply mb-6 text-gray-700;
+  }
+
+  .unsubscribe-actions {
+    @apply flex flex-col-reverse justify-center gap-3 sm:flex-row;
+  }
+}

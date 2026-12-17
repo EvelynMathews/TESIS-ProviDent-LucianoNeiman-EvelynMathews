@@ -5,6 +5,7 @@ import { clearCatalogCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import OrganicShapes from './OrganicShapes.vue'
 import { listActiveProducts } from '../../services/products'
+import { featuredProducts } from '../../services/catalog-filters'
 
 export default {
   name: 'HomeFeaturedProducts',
@@ -31,8 +32,7 @@ export default {
     async load(silent = false) {
       try {
         this.loading = !silent
-        const allProducts = await listActiveProducts()
-        this.products = allProducts.slice(0, 4)
+        this.products = featuredProducts(await listActiveProducts())
       } catch (error) {
         console.error('Error cargando productos:', error)
       } finally {
@@ -51,7 +51,7 @@ export default {
 </script>
 
 <template>
-  <section class="py-12 relative overflow-hidden z-10 bg-accent-wash">
+  <section class="py-12 relative overflow-clip z-10 bg-accent-wash">
     <OrganicShapes variant="products" :count="5" />
 
     <div class="max-w-7xl mx-auto px-4 relative z-10">
@@ -66,8 +66,10 @@ export default {
         Todavía no hay productos publicados. <RouterLink :to="publishLink" class="text-primary-700 font-semibold underline">Publicá el primero</RouterLink>.
       </p>
 
-      <div v-else class="product-grid md:grid-cols-4">
-        <ProductCard v-for="product in products" :key="product.id" :product="product" :heading-level="3" />
+      <div v-else class="featured-grid rise-row-3">
+        <div v-for="product in products" :key="product.id" class="scroll-rise">
+          <ProductCard :product="product" :heading-level="3" />
+        </div>
       </div>
     </div>
   </section>

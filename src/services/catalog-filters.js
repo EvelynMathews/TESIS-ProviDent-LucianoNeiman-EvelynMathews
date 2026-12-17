@@ -27,6 +27,11 @@ export function typesForSlug(slug) {
   return match ? [match.id] : null
 }
 
+/** Los más nuevos que no son servicios; los servicios tienen su propia sección en la portada. */
+export function featuredProducts(products, count = 3) {
+  return products.filter(p => !SERVICE_TYPES.includes(p.product_type)).slice(0, count)
+}
+
 export function catalogTitle(slug) {
   if (slug === 'servicios') return 'Servicios'
   const match = catalogTypes.find(t => t.slug === slug)

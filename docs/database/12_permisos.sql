@@ -93,6 +93,10 @@ GRANT ALL ON FUNCTION private.seller_update_fulfillment(p_order_item_id uuid, p_
 
 REVOKE ALL ON FUNCTION private.set_item_fulfillment(p_order_item_id uuid, p_status text) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION private.newsletter_unsubscribe(p_token uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.newsletter_unsubscribe(p_token uuid) TO anon;
+GRANT ALL ON FUNCTION private.newsletter_unsubscribe(p_token uuid) TO authenticated;
+
 REVOKE ALL ON FUNCTION private.set_my_seller_plan(p_plan text) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.set_my_seller_plan(p_plan text) TO authenticated;
 
@@ -269,6 +273,11 @@ GRANT ALL ON FUNCTION public.seller_update_fulfillment(p_order_item_id uuid, p_s
 REVOKE ALL ON FUNCTION public.set_cart_item_price() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_cart_item_price() TO service_role;
 
+REVOKE ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) TO anon;
+GRANT ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) TO service_role;
+
 REVOKE ALL ON FUNCTION public.set_my_seller_plan(p_plan text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO authenticated;
 GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO service_role;
@@ -311,6 +320,13 @@ GRANT ALL ON TABLE public.news TO service_role;
 GRANT ALL ON TABLE public.news_images TO anon;
 GRANT ALL ON TABLE public.news_images TO authenticated;
 GRANT ALL ON TABLE public.news_images TO service_role;
+
+GRANT SELECT ON TABLE public.newsletter_campaigns TO authenticated;
+GRANT ALL ON TABLE public.newsletter_campaigns TO service_role;
+
+GRANT INSERT ON TABLE public.newsletter_subscribers TO anon;
+GRANT SELECT,INSERT,DELETE ON TABLE public.newsletter_subscribers TO authenticated;
+GRANT ALL ON TABLE public.newsletter_subscribers TO service_role;
 
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_items TO anon;
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.order_items TO authenticated;

@@ -43,6 +43,11 @@ export default {
           icon: 'news'
         },
         {
+          name: 'Newsletter',
+          path: '/admin/newsletter',
+          icon: 'newsletter'
+        },
+        {
           name: 'Mi Perfil',
           path: '/admin/profile',
           icon: 'profile'

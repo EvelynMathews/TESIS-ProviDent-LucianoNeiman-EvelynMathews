@@ -7,7 +7,7 @@ const ACTIVE_CACHE_KEY = 'classifieds:active'
 
 export const JOB_TYPES = ['Full-time', 'Part-time', 'Por turnos', 'Temporal', 'Freelance']
 
-export async function listActiveClassifieds(limit = 6) {
+export async function listActiveClassifieds() {
   const cached = getCached(ACTIVE_CACHE_KEY)
   if (cached) return cached
 
@@ -16,7 +16,6 @@ export async function listActiveClassifieds(limit = 6) {
     .select(FIELDS)
     .eq('is_active', true)
     .order('published_at', { ascending: false })
-    .limit(limit)
 
   if (error) throw error
   const results = data || []

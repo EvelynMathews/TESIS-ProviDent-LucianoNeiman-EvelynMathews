@@ -182,7 +182,7 @@ src/
 
 | URL | Página | Qué hace |
 |---|---|---|
-| `/` | `Home.vue` | Portada: buscador, categorías, productos y servicios destacados, planes, noticias, avisos de empleo |
+| `/` | `Home.vue` | Portada: buscador, categorías, productos y servicios destacados, planes y los banners que llevan a Clasificados y Noticias |
 | `/productos`, `/servicios` | `Products.vue` | Catálogo con búsqueda, filtro por tipo y orden |
 | `/productos/:id` | `ProductDetail.vue` | Detalle de una publicación y su configuración para comprar |
 | `/carrito` | `Cart.vue` | Carrito completo |
@@ -199,11 +199,13 @@ src/
 | `/usuario/:id` | `UserProfile.vue` | Perfil público de un vendedor |
 | `/planes` | `Plans.vue` | Planes para vendedores |
 | `/login`, `/register`, `/auth/callback` | `Login.vue`, `Register.vue`, `AuthCallback.vue` | Entrar, registrarse y volver desde el link del email |
+| `/clasificados` | `Classifieds.vue` | Avisos de empleo activos y cómo pedir que se publique uno |
+| `/noticias` | `News.vue` | Todas las noticias publicadas |
 | `/noticias/:slug` | `NewsDetail.vue` | Una noticia |
 | `/soporte`, `/terminos`, `/privacidad` | `Support.vue`, `Terms.vue`, `Privacy.vue` | Contacto y textos legales |
 | cualquier otra | `NotFound.vue` | Página 404 |
 
-**Panel de administración (`src/pages/admin/`)**: `Login`, `Dashboard` (resumen), `Products` y `ProductEdit`, `Users` y `UserEdit`, `Classifieds` y `ClassifiedEdit` (avisos de empleo), `News` y `NewsEdit`, `Settlements` (liquidaciones) y `Profile`.
+**Panel de administración (`src/pages/admin/`)**: `Login`, `Dashboard` (resumen), `Products` y `ProductEdit`, `Users` y `UserEdit`, `Classifieds` y `ClassifiedEdit` (avisos de empleo), `News` y `NewsEdit`, `Newsletter` (suscriptores), `Settlements` (liquidaciones) y `Profile`.
 Cada vista del panel tiene tres archivos: el `.vue` con el HTML, un `.js` con la lógica y un `.css` con los estilos. Lo que comparten las tablas del panel está en `admin-table.js`.
 
 ### 4.3 Componentes (`src/components/`)
@@ -218,10 +220,12 @@ Un componente es una pieza de pantalla reutilizable. Están agrupados por tema:
 | `cart/` | Partes del carrito: `CartItem`, `CartSummary`, `CartEmpty`, `ClearCartButton`, `MiniCartItem` |
 | `catalog/` | Partes del catálogo: buscador y orden, filtros por tipo, estado vacío, fondo decorativo |
 | `checkout/` | Pasos del checkout: domicilio, ítems agrupados por vendedor, resumen, pasos en celular |
-| `home/` | Secciones de la portada |
+| `classifieds/` | Clasificados: tarjeta de un aviso (`ClassifiedCard`), sus tres estilos (`classified-looks.js`) y el recuadro para pedir publicar un aviso. El detalle de un aviso es `ClassifiedModal`, en la raíz porque también lo usa el panel de administración |
+| `home/` | Secciones de la portada. `HomeBanners` dibuja un `HomeBanner` por cada objeto de `data/home-banners.js` |
+| `news/` | `NewsCard`: tarjeta de una noticia |
 | `icons/` | Las formas de los íconos SVG como datos (el componente solo las dibuja) |
 | `my-products/` | Tarjeta de una publicación propia con sus acciones |
-| `navbar/` | Buscador, menú de la cuenta, botón del carrito, menú del celular |
+| `navbar/` | Buscador, botón del carrito, menú **Vender** de escritorio (`SellMenu`), menú de la cuenta (solo lo personal) y menú del celular. Celular y escritorio usan los mismos links (`menu-links.js`). El del celular está agrupado en Explorar, Mi cuenta y Vender; "Vender" es un `<details>` nativo que se abre sin JavaScript. Los links están como datos en `menu-links.js` |
 | `order/` | Detalle de una compra: seguimiento, productos por vendedor, panel lateral |
 | `product-card/` | Botón de carrito y precio de la tarjeta del catálogo |
 | `product-detail/` | Lo que cambia según el tipo en el detalle: `SupplyPurchase` (cantidad), `ProsthesisConfig` (piezas y trabajos), `PlasterConfig` (descripción), `RentalConfig` (fechas) |
@@ -245,7 +249,7 @@ Los servicios son archivos de JavaScript sin HTML. Tienen funciones que las pág
 - `admin.js`: todo lo del panel (usuarios, conteos, login de admin).
 
 **Catálogo y publicaciones**
-- `catalog.js`: lista de publicaciones activas, las del vendedor, una por id, provincias.
+- `catalog.js`: lista de publicaciones activas, las del vendedor, una por id, provincias. Trae todo en **una sola consulta** (precios de prótesis y de alquiler incluidos), y vendedores, estrellas y fotos se piden **a la vez**, no uno después de otro.
 - `catalog-filters.js`: búsqueda, filtro y orden del catálogo. Son **funciones puras**: reciben una lista y devuelven otra, sin tocar nada más.
 - `product-publish.js`: crear una publicación de cada tipo. Si algo falla a mitad de camino, borra lo creado para no dejarla incompleta.
 - `product-edit.js`: actualizar y eliminar publicaciones.
@@ -266,11 +270,12 @@ Los servicios son archivos de JavaScript sin HTML. Tienen funciones que las pág
 - `addresses.js`: domicilios y pedidos del usuario.
 - `shipping.js`: métodos de envío del vendedor y cotización del envío.
 - `checkout.js`: iniciar el pago y verificarlo (llama a las Edge Functions).
+- `edge-functions.js`: llamada común a cualquier Edge Function. Convierte la respuesta de error de la función en un error con código y mensaje; la usan `checkout.js` y `newsletter.js`.
 - `sales.js`: después del pago: compras, ventas, envíos y liquidaciones.
 - `order-status.js`: color de cada estado de pedido.
 
 **Contenido**
-- `news.js`: noticias. `classifieds.js`: avisos de empleo.
+- `news.js`: noticias. `classifieds.js`: avisos de empleo. `newsletter.js`: anotarse al newsletter y, para el admin, listar y dar de baja suscriptores.
 
 **Utilidades**
 - `format.js`: precios y fechas en formato argentino (`$4.500`, `30 de noviembre de 2026`).
@@ -284,11 +289,13 @@ Los servicios son archivos de JavaScript sin HTML. Tienen funciones que las pág
 - `config/plans.js`: los tres planes para vendedores (Básico, Profesional y Premium; los dos últimos "próximamente").
 - `config/support.js`: email y WhatsApp de soporte. Si el WhatsApp queda vacío, el botón desaparece solo.
 - `data/catalog.js`: los cuatro tipos de publicación con su nombre, ícono y URL del filtro.
+- `data/home-banners.js`: los banners de la portada (texto, botón, link, imagen y color). Para sumar un banner se agrega un objeto; no hay que tocar el componente.
 
 ### 4.6 Estilos
 
 - `style.css` define el **tema** (colores `primary`, `secondary`, tipografías) e importa las hojas de `styles/`.
 - `styles/` tiene una hoja por tema: `ui.css` (botones, tarjetas, avisos, modales), `forms.css`, `cart.css`, `catalog.css`, `checkout.css`, `navbar.css`, `profile.css`, etc.
+- `styles/community.css` tiene Clasificados, Noticias y los banners de la portada. `styles/motion.css` tiene las animaciones atadas al scroll.
 - Todo es **responsive** (se adapta al celular): por ejemplo, en celular el catálogo muestra un producto por fila y los botones de a dos se apilan.
 
 ---
@@ -371,7 +378,7 @@ Un detalle importante: `order_items` guarda una **foto** de los datos al momento
 | `seller_ratings` | Estrellas que el comprador le pone a cada producto recibido |
 
 #### Contenido (`08_articulos.sql`)
-`news` y `news_images` (noticias de la portada) y `classifieds` (avisos de empleo).
+`news` y `news_images` (noticias), `classifieds` (avisos de empleo) y `newsletter_subscribers` (emails anotados al newsletter, cada uno con su código de baja) y `newsletter_campaigns` (historial de envíos, lo escribe solo la Edge Function).
 
 ### 5.2 Los estados (enums)
 
@@ -458,13 +465,14 @@ Están en `supabase/functions/` y se publican aparte (con la CLI de Supabase, no
 
 | Función | Qué hace |
 |---|---|
-| `create-checkout` | Convierte el carrito en un pedido: identifica al comprador, **relee el carrito de la base**, valida todo (activos, stock, que no se compre a sí mismo, domicilio propio, que cada vendedor tenga cuenta de cobro), calcula el envío, crea el pedido, el pago pendiente y los repartos (5% de comisión), y pide a Mercado Pago el link de pago |
+| `create-checkout` | Convierte el carrito en un pedido: identifica al comprador, **relee el carrito de la base**, valida todo (activos, stock, que no se compre a sí mismo, domicilio propio, que cada vendedor tenga cuenta de cobro), calcula el envío, crea el pedido, el pago pendiente y los repartos (5% de comisión), y pide a Mercado Pago el link de pago. Cancela los pedidos anteriores sin pagar antes y después de crear el nuevo, así aunque se pague desde dos pestañas a la vez queda **un solo pedido activo** |
 | `verify-payment` | Cuando el comprador vuelve, pregunta a Mercado Pago el estado real del pago y lo aplica |
 | `mp-webhook` | Mercado Pago avisa acá cuando un pago cambia. **No confía en el aviso**: vuelve a consultar el pago con nuestra clave. Valida la firma si está configurada |
 | `expire-product-checkouts` | Si un vendedor pausa o elimina una publicación, vence los links de pago abiertos que la incluyen |
-| `_shared/` | Código común: CORS, cliente de Mercado Pago y `applyMercadoPagoPayment`, que aplica un pago de forma **idempotente** (si Mercado Pago avisa dos veces, no pasa nada dos veces) |
+| `send-newsletter` | Envía el newsletter que escribe el admin. Verifica que quien llama sea admin, manda los emails por Resend (cada uno con su link de baja) y guarda el envío en el historial |
+| `_shared/` | Código común: CORS, quién es admin (`admins.ts`), cliente de Resend (`resend.ts`), la plantilla del email del newsletter, cliente de Mercado Pago y `applyMercadoPagoPayment`, que aplica un pago de forma **idempotente** (si Mercado Pago avisa dos veces, no pasa nada dos veces) |
 
-Detalle de la puesta en marcha en [`MERCADOPAGO.md`](MERCADOPAGO.md).
+Detalle de la puesta en marcha en [`MERCADOPAGO.md`](MERCADOPAGO.md) y [`NEWSLETTER.md`](NEWSLETTER.md).
 
 ---
 
@@ -613,6 +621,7 @@ Todos tienen el mismo "contrato": un método `cartItem()` que valida y devuelve 
 - **Productos**: buscar, filtrar, pausar, editar o eliminar cualquier publicación.
 - **Usuarios**: buscar, dar de baja o de alta, editar datos. Una cuenta dada de baja no puede entrar y sus productos desaparecen del catálogo. Las cuentas admin están protegidas (no se tocan desde la app).
 - **Noticias** y **avisos de empleo**: crear, editar, publicar o pausar, eliminar.
+- **Newsletter**: ver los suscriptores, buscarlos y darlos de baja; escribir y enviar el newsletter (con una prueba antes, a un email que elige el admin), y ver los envíos anteriores. El dashboard muestra cuántos suscriptores hay.
 - **Liquidaciones**: ver 7.9.
 
 Quién es admin se decide **en un solo lugar**: la tabla `user_roles` (rol `ADMIN`). La usan el middleware, las políticas RLS y las funciones.
@@ -622,6 +631,37 @@ Quién es admin se decide **en un solo lugar**: la tabla `user_roles` (rol `ADMI
 **Archivos:** `config/plans.js`, `pages/Plans.vue`, `components/home/PlanCard.vue`, `services/sellers.js`.
 
 Tres planes: **Básico** (gratis, el que se usa hoy), **Profesional** y **Premium**. Los dos últimos se muestran como "próximamente" y no se pueden elegir todavía. El plan elegido se guarda en `user_sellers.plan`.
+
+### 7.14 Clasificados y noticias
+
+**Archivos:** `pages/Classifieds.vue`, `pages/News.vue`, `pages/NewsDetail.vue`, `components/classifieds/`, `components/news/`, `components/home/HomeBanner.vue`, `data/home-banners.js`, `services/classifieds.js`, `services/news.js`, `styles/community.css`.
+
+1. En la portada hay dos **banners**: el naranja lleva a Clasificados y el azul a Noticias. Los textos y links salen de `data/home-banners.js`, y un solo componente (`HomeBanner`) dibuja los dos.
+2. **Clasificados** (`/clasificados`) muestra los avisos activos. Al tocar "Ver aviso" se abre el detalle con el botón "Postularme por email". Abajo está el recuadro para pedirle a ProviDent que publique un aviso.
+3. **Noticias** (`/noticias`) muestra todas las noticias publicadas, cada una con su foto. Cada tarjeta lleva a la nota completa (`/noticias/:slug`).
+4. Los avisos y las noticias los carga el administrador desde el panel.
+5. **Newsletter**: al final de Noticias está el recuadro "Enterate antes que nadie del próximo evento" (`components/news/NewsletterSignup.vue`). Guarda el email en `newsletter_subscribers`. El admin escribe el newsletter en `/admin/newsletter/enviar` y lo envía la Edge Function `send-newsletter`. Cada email trae un link "Darme de baja" que lleva a `/newsletter/baja`. Detalle en [`NEWSLETTER.md`](NEWSLETTER.md).
+6. **Productos destacados** de la portada: son los 3 más nuevos que no son servicios (`featuredProducts()` en `services/catalog-filters.js`), porque los servicios tienen su propia sección más abajo.
+
+**Decisiones para defender:**
+- **Colores aptos para daltónicos.** Los banners son naranja y azul, la combinación que mejor se distingue con cualquier tipo de daltonismo. Además, nunca dependemos solo del color: cada banner tiene título, texto e ícono. El texto pasa el contraste AA: oscuro sobre naranja (6,3:1) y blanco sobre azul (5,3:1).
+- **Parallax sin JavaScript.** Las animaciones están en `styles/motion.css` y se atan al scroll con `animation-timeline: view()`. Hay dos clases:
+  - `scroll-rise-slow`: la imagen del banner sube despacio mientras se lee el texto.
+  - `scroll-rise`: las tarjetas (categorías, productos destacados y noticias) suben y aparecen.
+  - `rise-row-3` y `rise-row-4`, en el contenedor: en escritorio las tarjetas de una misma fila entran de a una.
+
+  En celular el recorrido es más largo, porque cada tarjeta ocupa toda la pantalla y un movimiento corto casi no se nota. Las distancias son variables de CSS (`--rise-distance`), así se cambian en un solo lugar.
+
+  En los navegadores que no la soportan, o si la persona pidió "reducir movimiento" en su sistema, todo queda quieto en su lugar.
+- **La animación va en un contenedor, no en la tarjeta.** `ProductCard` ya usa `transform` para el efecto al pasar el mouse. Si la animación de scroll estuviera en la misma tarjeta, se pisarían. Por eso cada tarjeta va dentro de un `div.scroll-rise`.
+- **Newsletter seguro y simple.**
+  - **Quién puede hacer qué (RLS):** cualquiera puede *anotarse*, tenga cuenta o no, pero nadie puede *leer* la lista salvo el admin.
+  - **Emails sin repetir:** la base guarda el email en minúsculas y sin espacios, y no deja repetirlo (`UNIQUE`). Si alguien se anota dos veces, la app le muestra el mismo "¡Listo!" que la primera vez. Así nadie puede usar el formulario para averiguar si otra persona está suscripta.
+  - **Validación en dos lugares:** el formulario revisa el email antes de enviarlo, y la base lo vuelve a revisar con un `CHECK`.
+  - **La clave del servicio de emails nunca llega al navegador:** solo existe dentro de la Edge Function, igual que la de Mercado Pago.
+  - **Baja con código propio:** cada suscriptor tiene un `unsubscribe_token` secreto. La función `newsletter_unsubscribe` borra solo el email que tiene ese código, así nadie puede dar de baja a otra persona.
+  - **Los estilos del email van escritos en cada etiqueta.** Es la excepción a la regla de "nada de estilos en línea": Gmail y Outlook ignoran las hojas de estilo, así que es la única forma de que el email se vea bien. En la app no hay ninguno.
+- **`overflow: clip` en vez de `hidden`.** `hidden` convierte al elemento en un contenedor de scroll propio, y la animación tomaría ese contenedor (que nunca scrollea) en vez de la página. `clip` recorta igual pero sin ese efecto. Por eso la portada y `.page-decorated` (las páginas con formas de fondo) usan `clip`.
 
 ---
 
@@ -691,6 +731,8 @@ Conviene decirlos con naturalidad si preguntan: muestran que conocemos el proyec
 - **Planes Profesional y Premium "próximamente".** El Básico muestra un límite de 3 publicaciones que hoy es informativo; habría que aplicarlo en la base al publicar.
 - **El catálogo se filtra en el navegador.** Con pocos cientos de publicaciones es lo más rápido; con miles habría que paginar y buscar en la base.
 - **Envíos sin integración con un correo.** El vendedor carga precio y demora a mano; la tabla `shipments` está preparada para seguimiento real.
+- **Newsletter sin dominio propio.** Sin un dominio verificado en Resend, solo se puede enviar a la dirección dueña de la cuenta de Resend (alcanza para la demo). Para enviar a todos los suscriptores hay que verificar un dominio (ver `NEWSLETTER.md`).
+- **El formulario del newsletter no tiene límite de envíos.** Cualquiera puede anotar emails sin cuenta. Si se abusara, se agregaría un captcha o un límite por IP en una Edge Function.
 - **Tests automáticos dentro del repo.** Los flujos se validaron a mano y con scripts de prueba en el navegador; el paso siguiente sería Vitest para los servicios puros (por ejemplo `catalog-filters.js`).
 
 ---

@@ -183,7 +183,7 @@
 
   /* Página con formas decorativas de fondo (perfil, publicaciones) */
   .page-decorated {
-    @apply relative min-h-screen overflow-hidden bg-surface pb-16;
+    @apply relative min-h-screen overflow-clip bg-surface pb-16;
   }
 
   .page-wide-container {

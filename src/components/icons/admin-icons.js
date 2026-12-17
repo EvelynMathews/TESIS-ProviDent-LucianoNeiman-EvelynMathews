@@ -28,6 +28,10 @@ export const ADMIN_ICONS = {
   news: [
     { tag: 'path', attrs: { d: 'M4 4h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V4zM17 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5' } }
   ],
+  newsletter: [
+    { tag: 'rect', attrs: { x: '2', y: '4', width: '20', height: '16', rx: '2' } },
+    { tag: 'path', attrs: { d: 'M22 6l-10 7L2 6' } }
+  ],
   profile: [
     { tag: 'path', attrs: { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' } },
     { tag: 'circle', attrs: { cx: '12', cy: '7', r: '4' } }

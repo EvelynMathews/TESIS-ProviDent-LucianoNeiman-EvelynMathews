@@ -28,6 +28,12 @@ CREATE POLICY "Admins can manage news images" ON public.news_images USING ((EXIS
    FROM public.user_roles r
   WHERE ((r.user_id = auth.uid()) AND (r.role = 'ADMIN'::public.role_code)))));
 
+DROP POLICY IF EXISTS "Admins can manage newsletter subscribers" ON public.newsletter_subscribers;
+CREATE POLICY "Admins can manage newsletter subscribers" ON public.newsletter_subscribers USING (private.is_admin(auth.uid())) WITH CHECK (private.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Admins can read newsletter campaigns" ON public.newsletter_campaigns;
+CREATE POLICY "Admins can read newsletter campaigns" ON public.newsletter_campaigns FOR SELECT TO authenticated USING (private.is_admin(auth.uid()));
+
 DROP POLICY IF EXISTS "Admins can manage plaster service products" ON public.plaster_service_products;
 CREATE POLICY "Admins can manage plaster service products" ON public.plaster_service_products USING (private.is_admin(auth.uid())) WITH CHECK (private.is_admin(auth.uid()));
 
@@ -193,6 +199,9 @@ CREATE POLICY "Admins can update all products" ON public.products FOR UPDATE USI
 
 DROP POLICY IF EXISTS "Admins can update all profiles" ON public.user_profiles;
 CREATE POLICY "Admins can update all profiles" ON public.user_profiles FOR UPDATE USING ((private.is_admin(auth.uid()) AND (NOT private.is_admin(user_id)))) WITH CHECK ((private.is_admin(auth.uid()) AND (NOT private.is_admin(user_id))));
+
+DROP POLICY IF EXISTS "Anyone can subscribe to the newsletter" ON public.newsletter_subscribers;
+CREATE POLICY "Anyone can subscribe to the newsletter" ON public.newsletter_subscribers FOR INSERT TO anon, authenticated WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Anyone can read plaster service products" ON public.plaster_service_products;
 CREATE POLICY "Anyone can read plaster service products" ON public.plaster_service_products FOR SELECT USING (true);

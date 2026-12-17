@@ -526,6 +526,19 @@ BEGIN
    WHERE o.id = v_order;
 END $$;
 
+CREATE OR REPLACE FUNCTION private.newsletter_unsubscribe(p_token uuid) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF p_token IS NULL THEN
+    RETURN false;
+  END IF;
+
+  DELETE FROM public.newsletter_subscribers WHERE unsubscribe_token = p_token;
+  RETURN FOUND;
+END $$;
+
 CREATE OR REPLACE FUNCTION private.set_my_seller_plan(p_plan text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -1237,6 +1250,11 @@ BEGIN
   NEW.unit_price_snapshot := COALESCE(public.item_price(NEW.product_id, NEW.options_json, v_start, v_end), 0);
   RETURN NEW;
 END $$;
+
+CREATE OR REPLACE FUNCTION public.newsletter_unsubscribe(p_token uuid) RETURNS boolean
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select private.newsletter_unsubscribe(p_token) $$;
 
 CREATE OR REPLACE FUNCTION public.set_my_seller_plan(p_plan text) RETURNS text
     LANGUAGE sql

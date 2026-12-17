@@ -99,8 +99,8 @@ export default {
 
       <LoadingSpinner v-if="loading" message="Cargando planes..." />
 
-      <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-6 pt-2">
-        <PlanCard v-for="plan in cards" :key="plan.key" v-bind="plan" @select="choose(plan.key)" />
+      <div v-else class="plan-grid rise-row-3 pt-2">
+        <PlanCard v-for="plan in cards" :key="plan.key" v-bind="plan" class="scroll-rise scroll-rise-far" @select="choose(plan.key)" />
       </div>
     </div>
   </section>
