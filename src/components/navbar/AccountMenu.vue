@@ -1,11 +1,10 @@
 <script>
-/** Botón con el avatar del usuario y su menú desplegable (escritorio). */
+/** Botón con el avatar del usuario y su menú desplegable (escritorio): solo lo personal; lo de vender está en SellMenu. */
 export default {
   name: 'AccountMenu',
   props: {
     user: { type: Object, required: true },
     avatarUrl: { type: String, default: null },
-    isSeller: { type: Boolean, default: false },
     isAdmin: { type: Boolean, default: false },
     open: { type: Boolean, default: false }
   },
@@ -27,9 +26,6 @@ export default {
     },
     arrowClass() {
       return { 'rotate-180': this.open }
-    },
-    planLabel() {
-      return this.isSeller ? 'Mi plan' : 'Planes para vendedores'
     }
   },
   watch: {
@@ -74,13 +70,8 @@ export default {
       <RouterLink role="menuitem" to="/mi-perfil" class="account-menu-item">Mi perfil</RouterLink>
       <RouterLink role="menuitem" to="/mis-compras" class="account-menu-item">Mis compras</RouterLink>
       <RouterLink role="menuitem" to="/carrito" class="account-menu-item">Mi carrito</RouterLink>
-      <template v-if="isSeller">
-        <RouterLink role="menuitem" to="/mis-ventas" class="account-menu-item">Mis ventas</RouterLink>
-        <RouterLink role="menuitem" to="/mis-productos" class="account-menu-item">Mis publicaciones</RouterLink>
-        <RouterLink role="menuitem" to="/seller-setup" class="account-menu-item">Métodos de envío</RouterLink>
-      </template>
-      <RouterLink v-else role="menuitem" to="/seller-setup" class="account-menu-item">Empezar a vender</RouterLink>
-      <RouterLink role="menuitem" to="/planes" class="account-menu-item">{{ planLabel }}</RouterLink>
+      <RouterLink role="menuitem" to="/clasificados" class="account-menu-item xl:hidden">Clasificados</RouterLink>
+      <RouterLink role="menuitem" to="/noticias" class="account-menu-item xl:hidden">Noticias</RouterLink>
       <RouterLink role="menuitem" to="/soporte" class="account-menu-item lg:hidden">Soporte</RouterLink>
       <button role="menuitem" type="button" class="account-menu-item account-menu-logout" @click="logout">Cerrar sesión</button>
     </div>

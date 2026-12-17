@@ -46,6 +46,15 @@
     @apply h-12 text-base;
   }
 
+  /* Botón de la barra que abre un menú (Vender) */
+  .nav-dropdown-button {
+    @apply inline-flex gap-1;
+  }
+
+  .nav-dropdown-arrow {
+    @apply h-4 w-4 transition-transform;
+  }
+
   /* Menú de cuenta */
   .account-button {
     @apply flex h-10 items-center gap-2 rounded-full border border-gray-200 pl-1 pr-2 transition;
@@ -84,11 +93,64 @@
     @apply max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-gray-200 bg-white md:hidden;
   }
 
+  /* Espacio abajo para que el botón flotante de WhatsApp no tape "Cerrar sesión" */
+  .mobile-menu-inner {
+    @apply space-y-4 px-4 pt-4 pb-24;
+  }
+
+  .mobile-section-title {
+    @apply mt-4 mb-1 px-3 text-xs font-bold uppercase tracking-widest text-gray-600;
+  }
+
+  .mobile-list {
+    @apply m-0 list-none space-y-0.5 p-0 font-medium;
+  }
+
+  .mobile-list-last {
+    @apply mt-1;
+  }
+
   .mobile-link {
     @apply flex min-h-12 items-center rounded-lg px-3 text-gray-800 hover:bg-gray-100;
   }
 
   .mobile-link-active {
     @apply bg-primary-50 text-primary-600;
+  }
+
+  .mobile-link-highlight {
+    @apply font-semibold text-primary-700;
+  }
+
+  .mobile-group {
+    @apply mt-3 border-t border-gray-200 pt-2;
+  }
+
+  .mobile-group-toggle {
+    @apply flex min-h-12 cursor-pointer list-none items-center justify-between rounded-lg px-3 font-semibold text-gray-800 hover:bg-gray-100;
+  }
+
+  .mobile-group-toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-group-icon {
+    @apply h-5 w-5 text-gray-500 transition-transform;
+  }
+
+  .mobile-group[open] .mobile-group-icon {
+    @apply rotate-180;
+  }
+
+  .mobile-group-list {
+    @apply ml-3 border-l border-gray-200 pl-2;
+  }
+
+  .mobile-auth-buttons {
+    @apply grid grid-cols-1 gap-3;
+  }
+
+  .mobile-logout {
+    @apply text-red-700 hover:bg-red-50;
   }
 }

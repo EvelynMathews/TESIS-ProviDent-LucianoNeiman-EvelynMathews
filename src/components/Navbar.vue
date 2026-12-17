@@ -12,6 +12,8 @@ import NavSearch from './navbar/NavSearch.vue'
 import AccountMenu from './navbar/AccountMenu.vue'
 import CartButton from './navbar/CartButton.vue'
 import MobileMenu from './navbar/MobileMenu.vue'
+import SellMenu from './navbar/SellMenu.vue'
+import { sellLinksFor } from './navbar/menu-links'
 
 export default {
   name: 'Navbar',
@@ -20,7 +22,8 @@ export default {
     NavSearch,
     AccountMenu,
     CartButton,
-    MobileMenu
+    MobileMenu,
+    SellMenu
   },
   data() {
     return {
@@ -33,6 +36,7 @@ export default {
       avatarUrl: null,
       mobileMenuOpen: false,
       accountMenuOpen: false,
+      sellMenuOpen: false,
       isSeller: false,
       isAdmin: false,
       showMiniCart: false,
@@ -47,8 +51,8 @@ export default {
     loggedIn() {
       return Boolean(this.user.id)
     },
-    showPublish() {
-      return this.loggedIn && this.isSeller
+    sellLinks() {
+      return sellLinksFor({ loggedIn: this.loggedIn, isSeller: this.isSeller })
     },
     menuButtonLabel() {
       return this.mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'
@@ -77,18 +81,26 @@ export default {
     async refreshAdmin() {
       this.isAdmin = this.user?.id ? await isAdmin(this.user.id).catch(() => false) : false
     },
+    // Un solo desplegable abierto a la vez
     toggleMobileMenu() {
-      this.mobileMenuOpen = !this.mobileMenuOpen
-      this.showMiniCart = false
-      this.accountMenuOpen = false
+      const open = !this.mobileMenuOpen
+      this.closeAll()
+      this.mobileMenuOpen = open
     },
     toggleMiniCart() {
-      this.showMiniCart = !this.showMiniCart
-      this.accountMenuOpen = false
+      const open = !this.showMiniCart
+      this.closeAll()
+      this.showMiniCart = open
     },
     toggleAccountMenu() {
-      this.accountMenuOpen = !this.accountMenuOpen
-      this.showMiniCart = false
+      const open = !this.accountMenuOpen
+      this.closeAll()
+      this.accountMenuOpen = open
+    },
+    toggleSellMenu() {
+      const open = !this.sellMenuOpen
+      this.closeAll()
+      this.sellMenuOpen = open
     },
     closeMiniCart() {
       this.showMiniCart = false
@@ -97,6 +109,7 @@ export default {
       this.mobileMenuOpen = false
       this.showMiniCart = false
       this.accountMenuOpen = false
+      this.sellMenuOpen = false
     },
     handleClickOutside(event) {
       // composedPath guarda el recorrido del clic aunque el botón tocado ya se haya
@@ -106,9 +119,11 @@ export default {
       if (cartEl && !path.includes(cartEl)) this.showMiniCart = false
       const accountEl = this.$refs.account?.$el
       if (accountEl && !path.includes(accountEl)) this.accountMenuOpen = false
+      const sellEl = this.$refs.sell?.$el
+      if (sellEl && !path.includes(sellEl)) this.sellMenuOpen = false
     },
     handleKeydown(event) {
-      if (event.key === 'Escape' && (this.showMiniCart || this.accountMenuOpen || this.mobileMenuOpen)) {
+      if (event.key === 'Escape' && (this.showMiniCart || this.accountMenuOpen || this.sellMenuOpen || this.mobileMenuOpen)) {
         this.closeAll()
       }
     },
@@ -164,16 +179,20 @@ export default {
       <div class="ml-auto flex items-center gap-1 md:gap-2">
         <div class="hidden lg:flex items-center gap-1">
           <RouterLink to="/productos" class="nav-link inline-flex" active-class="nav-link-active">Catálogo</RouterLink>
-          <RouterLink v-if="showPublish" to="/publicar" class="nav-link inline-flex" active-class="nav-link-active">Publicar</RouterLink>
-          <RouterLink to="/soporte" class="nav-link inline-flex" active-class="nav-link-active">Soporte</RouterLink>
+          <RouterLink to="/clasificados" class="nav-link hidden xl:inline-flex" active-class="nav-link-active">Clasificados</RouterLink>
+          <RouterLink to="/noticias" class="nav-link hidden xl:inline-flex" active-class="nav-link-active">Noticias</RouterLink>
         </div>
+
+        <SellMenu ref="sell" class="hidden md:block" :links="sellLinks" :open="sellMenuOpen" @toggle="toggleSellMenu" />
+
+        <RouterLink to="/soporte" class="nav-link hidden lg:inline-flex" active-class="nav-link-active">Soporte</RouterLink>
 
         <template v-if="!loggedIn">
           <RouterLink to="/login" class="nav-link hidden md:inline-flex">Ingresar</RouterLink>
           <RouterLink to="/register" class="button button-sm button-primary h-10 hidden md:inline-flex">Crear cuenta</RouterLink>
         </template>
 
-        <AccountMenu v-else ref="account" :user="user" :avatar-url="avatarUrl" :is-seller="isSeller" :is-admin="isAdmin"
+        <AccountMenu v-else ref="account" :user="user" :avatar-url="avatarUrl" :is-admin="isAdmin"
           :open="accountMenuOpen" @toggle="toggleAccountMenu" @logout="handleLogout" />
 
         <button type="button" class="icon-button inline-flex md:hidden" :aria-expanded="mobileMenuOpen" aria-controls="mobile-menu"
@@ -193,6 +212,6 @@ export default {
     </div>
 
     <MobileMenu v-model:search="searchQuery" :open="mobileMenuOpen" :logged-in="loggedIn" :is-seller="isSeller" :is-admin="isAdmin"
-      :cart-count="cartCount" @submit-search="handleSearch" @logout="handleLogout" />
+      @submit-search="handleSearch" @logout="handleLogout" />
   </nav>
 </template>

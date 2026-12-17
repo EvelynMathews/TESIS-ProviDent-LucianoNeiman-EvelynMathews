@@ -1,6 +1,10 @@
 <script>
-/** Menú desplegable del celular: buscador, enlaces según el tipo de cuenta y botones de sesión. */
+/**
+ * Menú desplegable del celular, agrupado por lo que la persona quiere hacer: explorar, su cuenta o vender.
+ * "Vender" es un <details> nativo: se abre y cierra sin JavaScript y arranca abierto si estás en una de sus páginas.
+ */
 import NavSearch from './NavSearch.vue'
+import { EXPLORE_LINKS, accountLinksFor, sellLinksFor, isInside } from './menu-links'
 
 export default {
   name: 'MobileMenu',
@@ -10,16 +14,26 @@ export default {
     loggedIn: { type: Boolean, default: false },
     isSeller: { type: Boolean, default: false },
     isAdmin: { type: Boolean, default: false },
-    cartCount: { type: Number, default: 0 },
     search: { type: String, default: '' }
   },
   emits: ['update:search', 'submit-search', 'logout'],
+  data() {
+    return {
+      exploreLinks: EXPLORE_LINKS
+    }
+  },
   computed: {
     menuClass() {
       return { hidden: !this.open }
     },
-    planLabel() {
-      return this.loggedIn && this.isSeller ? 'Mi plan' : 'Planes para vendedores'
+    accountLinks() {
+      return accountLinksFor(this.isAdmin)
+    },
+    sellLinks() {
+      return sellLinksFor({ loggedIn: this.loggedIn, isSeller: this.isSeller })
+    },
+    sellOpen() {
+      return this.sellLinks.some(link => isInside(this.$route.path, link.to))
     },
     query: {
       get() {
@@ -31,6 +45,9 @@ export default {
     }
   },
   methods: {
+    linkClass(link) {
+      return { 'mobile-link-highlight': link.highlight }
+    },
     submitSearch() {
       this.$emit('submit-search')
     },
@@ -43,34 +60,50 @@ export default {
 
 <template>
   <div id="mobile-menu" class="mobile-menu" :class="menuClass">
-    <div class="px-4 py-4 space-y-4">
+    <div class="mobile-menu-inner">
       <NavSearch v-model="query" input-id="mobile-search" large @search="submitSearch" />
 
-      <ul class="font-medium space-y-1">
-        <li><RouterLink to="/" class="mobile-link" exact-active-class="mobile-link-active">Inicio</RouterLink></li>
-        <li><RouterLink to="/productos" class="mobile-link" active-class="mobile-link-active">Catálogo</RouterLink></li>
-        <li><RouterLink to="/carrito" class="mobile-link" active-class="mobile-link-active">Carrito<span v-if="cartCount" class="ml-auto text-sm text-gray-600">{{ cartCount }}</span></RouterLink></li>
-        <template v-if="loggedIn">
-          <li v-if="isAdmin"><RouterLink to="/admin/dashboard" class="mobile-link font-semibold text-primary-700">Panel de administración</RouterLink></li>
-          <li><RouterLink to="/mi-perfil" class="mobile-link" active-class="mobile-link-active">Mi perfil</RouterLink></li>
-          <li><RouterLink to="/mis-compras" class="mobile-link" active-class="mobile-link-active">Mis compras</RouterLink></li>
-          <template v-if="isSeller">
-            <li><RouterLink to="/publicar" class="mobile-link" active-class="mobile-link-active">Publicar</RouterLink></li>
-            <li><RouterLink to="/mis-ventas" class="mobile-link" active-class="mobile-link-active">Mis ventas</RouterLink></li>
-            <li><RouterLink to="/mis-productos" class="mobile-link" active-class="mobile-link-active">Mis publicaciones</RouterLink></li>
-            <li><RouterLink to="/seller-setup" class="mobile-link" active-class="mobile-link-active">Métodos de envío</RouterLink></li>
-          </template>
-          <li v-else><RouterLink to="/seller-setup" class="mobile-link" active-class="mobile-link-active">Empezar a vender</RouterLink></li>
-        </template>
-        <li><RouterLink to="/planes" class="mobile-link" active-class="mobile-link-active">{{ planLabel }}</RouterLink></li>
-        <li><RouterLink to="/soporte" class="mobile-link" active-class="mobile-link-active">Soporte</RouterLink></li>
-      </ul>
+      <nav aria-label="Menú">
+        <p id="mobile-explore" class="mobile-section-title">Explorar</p>
+        <ul class="mobile-list" aria-labelledby="mobile-explore">
+          <li v-for="link in exploreLinks" :key="link.to">
+            <RouterLink :to="link.to" class="mobile-link" active-class="mobile-link-active">{{ link.label }}</RouterLink>
+          </li>
+        </ul>
 
-      <div v-if="!loggedIn" class="grid grid-cols-1 gap-3 pt-2">
+        <template v-if="loggedIn">
+          <p id="mobile-account" class="mobile-section-title">Mi cuenta</p>
+          <ul class="mobile-list" aria-labelledby="mobile-account">
+            <li v-for="link in accountLinks" :key="link.to">
+              <RouterLink :to="link.to" class="mobile-link" :class="linkClass(link)" active-class="mobile-link-active">{{ link.label }}</RouterLink>
+            </li>
+          </ul>
+        </template>
+
+        <details class="mobile-group" :open="sellOpen">
+          <summary class="mobile-group-toggle">
+            Vender
+            <svg class="mobile-group-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <ul class="mobile-list mobile-group-list">
+            <li v-for="link in sellLinks" :key="link.label">
+              <RouterLink :to="link.to" class="mobile-link" active-class="mobile-link-active">{{ link.label }}</RouterLink>
+            </li>
+          </ul>
+        </details>
+
+        <ul class="mobile-list mobile-list-last">
+          <li><RouterLink to="/soporte" class="mobile-link" active-class="mobile-link-active">Soporte</RouterLink></li>
+        </ul>
+      </nav>
+
+      <div v-if="!loggedIn" class="mobile-auth-buttons">
         <RouterLink to="/login" class="button button-lg button-outline">Ingresar</RouterLink>
         <RouterLink to="/register" class="button button-lg button-primary">Crear cuenta</RouterLink>
       </div>
-      <button v-else type="button" class="button button-lg button-block button-neutral text-red-700 hover:bg-red-50" @click="logout">Cerrar sesión</button>
+      <button v-else type="button" class="button button-lg button-block button-neutral mobile-logout" @click="logout">Cerrar sesión</button>
     </div>
   </div>
 </template>
