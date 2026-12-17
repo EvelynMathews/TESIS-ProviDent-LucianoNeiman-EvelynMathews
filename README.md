@@ -93,9 +93,9 @@ Cómo se conectan las partes y los flujos principales (carrito, publicar, pago, 
 
 ## Landing de presentación
 
-`landing/` es una página aparte (HTML y CSS, sin build) que presenta el proyecto y lleva a la app con un link y un código QR. Se publica como un segundo proyecto de Vercel con *Root Directory* `landing` y *Framework Preset* "Other".
+`public/landing/` es una página aparte (HTML y CSS, sin build) que presenta el proyecto y lleva a la app con un link y un código QR. Vite copia `public/` tal cual a `dist/`, así que se publica en el mismo deploy en https://provident-omega.vercel.app/landing/, sin necesidad de un segundo proyecto de Vercel. El `vercel.json` excluye `landing/` del rewrite del SPA y redirige `/landing` a `/landing/` para que las rutas relativas de la página resuelvan bien.
 
-Para verla en local alcanza con abrir `landing/index.html` con doble clic. Más detalles en [`landing/README.md`](landing/README.md).
+Para verla en local alcanza con abrir `public/landing/index.html` con doble clic. Más detalles en [`public/landing/README.md`](public/landing/README.md).
 
 ## Scripts
 

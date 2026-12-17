@@ -43,15 +43,15 @@ SEO es lo que hacemos para que Google entienda de qué trata la página y la mue
 
 ## Cómo verla en la compu
 
-Es una página estática, así que no necesita servidor: alcanza con abrir `landing/index.html` con doble clic. Las rutas a los estilos y las imágenes son relativas (`styles.css`, `img/...`), por eso funcionan igual en la compu y en Vercel.
+Es una página estática, así que no necesita servidor: alcanza con abrir `public/landing/index.html` con doble clic. Las rutas a los estilos y las imágenes son relativas (`styles.css`, `img/...`), por eso funcionan igual en la compu y en Vercel.
 
-También se puede abrir con la extensión **Live Server** de VS Code (clic derecho en `index.html` → *Open with Live Server*), que recarga la página sola al guardar cambios.
+También se puede abrir con la extensión **Live Server** de VS Code (clic derecho en `public/landing/index.html` → *Open with Live Server*), que recarga la página sola al guardar cambios.
 
 ## Cómo publicarla
 
-Se sube a Vercel como un proyecto nuevo, usando el mismo repositorio:
+No hace falta un proyecto aparte en Vercel. Vite copia `public/` tal cual a `dist/` al compilar la app, así que la landing queda incluida en el mismo deploy. En `vercel.json`:
 
-- **Root Directory:** `landing`
-- **Framework Preset:** `Other`, sin comando de build.
+- el rewrite del SPA excluye `landing/`, así los archivos de la landing se sirven como están y no vuelven el `index.html` de Vue;
+- un redirect manda `/landing` a `/landing/` para que las rutas relativas (`styles.css`, `img/...`) resuelvan contra `/landing/` y no contra la raíz.
 
-Vercel sirve los archivos tal cual están, igual que cuando se abren en la compu.
+Queda publicada en https://provident-omega.vercel.app/landing/.

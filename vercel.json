@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/landing", "destination": "/landing/", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/((?!assets/|landing/).*)", "destination": "/index.html" }
   ]
