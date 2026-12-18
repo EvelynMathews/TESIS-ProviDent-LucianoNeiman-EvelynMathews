@@ -29,7 +29,7 @@ export default {
           </div>
         </div>
         <div class="flex-1 hidden md:block">
-          <img src="/heroDentist.webp" fetchpriority="high"
+          <img src="/heroDentist.webp" fetchpriority="high" width="1200" height="1200"
             alt="Profesional odontológico usando ProviDent"
             class="rounded-lg shadow-2xl object-cover w-full h-auto" />
         </div>

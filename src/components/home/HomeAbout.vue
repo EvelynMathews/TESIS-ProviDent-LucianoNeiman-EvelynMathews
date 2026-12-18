@@ -46,7 +46,7 @@ export default {
         </div>
         <div class="flex-1">
           <div class="relative max-h-[28.5rem]">
-            <img src="/provident-office.webp" loading="lazy"
+            <img src="/provident-office.webp" loading="lazy" width="1100" height="1174"
               alt="ProviDent - Profesionales trabajando en consultorio odontológico"
               class="rounded-lg shadow-xl w-full object-cover h-[28.5rem]" />
           </div>
