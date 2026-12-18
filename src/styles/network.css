@@ -1,0 +1,159 @@
+/* Sección "red profesional" de la portada: texto y el dibujo de Argentina con profesionales conectados.
+   Un solo SVG cuadrado que se escala con la pantalla; en celular se ocultan dos profesionales para que no quede amontonado. */
+@layer components {
+  .network-section {
+    @apply relative z-10 overflow-clip bg-linear-180 from-surface to-secondary-wash py-16 sm:py-20;
+  }
+
+  .network-inner {
+    @apply mx-auto grid max-w-6xl items-center gap-10 px-4 md:grid-cols-2 md:gap-12;
+  }
+
+  .network-text {
+    @apply text-center md:text-left;
+  }
+
+  .network-eyebrow {
+    @apply mb-2 text-sm font-semibold uppercase tracking-widest text-secondary-700;
+  }
+
+  .network-title {
+    @apply mb-4 font-heading text-3xl leading-tight font-bold text-primary sm:text-4xl;
+  }
+
+  .network-copy {
+    @apply m-0 text-lg leading-relaxed text-gray-700;
+  }
+
+  .network-art {
+    @apply mx-auto w-full max-w-md md:max-w-none;
+  }
+
+  .network-svg {
+    @apply block h-auto w-full overflow-visible;
+  }
+}
+
+/* Colores del dibujo (variables del tema de src/style.css) */
+.net-orbit { fill: none; stroke: var(--color-primary-200); stroke-width: 2; stroke-dasharray: 2 10; stroke-linecap: round; }
+.net-orbit-inner { fill: none; stroke: var(--color-secondary-300); stroke-width: 1; stroke-dasharray: 3 12; stroke-linecap: round; opacity: 0.45; }
+.net-globe-ring { fill: #fff; stroke: var(--color-primary-200); stroke-width: 6; }
+.net-globe-map { clip-path: url(#net-globe-clip); }
+.net-ocean { fill: var(--color-primary-50); }
+.net-country { fill: #fff; stroke: var(--color-primary-100); stroke-width: 1.5; stroke-linejoin: round; }
+.net-argentina { fill: var(--color-primary); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.net-link { fill: none; stroke: var(--color-secondary-600); stroke-width: 2.5; stroke-dasharray: 6 7; stroke-linecap: round; }
+.net-pin { fill: var(--color-accent); stroke: #fff; stroke-width: 2; }
+.net-pulse { fill: var(--color-accent); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.net-avatar-ring { fill: #fff; stroke: var(--color-primary-200); stroke-width: 3; }
+.net-avatar-face { clip-path: url(#net-avatar-clip); }
+.net-spark { fill: var(--color-accent-200); }
+
+.net-bg-blue { fill: var(--color-primary-50); }
+.net-bg-green { fill: var(--color-secondary-wash); }
+.net-bg-accent { fill: var(--color-accent-wash); }
+.net-skin-1 { fill: #F2C9A8; }
+.net-skin-2 { fill: #E0AC86; }
+.net-skin-3 { fill: #B07A55; }
+.net-skin-4 { fill: #F5D6C0; }
+.net-skin-5 { fill: #7A4B2E; }
+.net-hair { fill: var(--color-primary-900); }
+.net-hair-gray { fill: #C9CED6; }
+.net-hair-blonde { fill: #E9C46A; }
+.net-scrub-blue { fill: var(--color-primary); }
+.net-scrub-green { fill: var(--color-secondary); }
+.net-scrub-accent { fill: var(--color-accent); }
+.net-shirt-accent { fill: var(--color-accent-600); }
+.net-hoodie { fill: var(--color-primary-300); }
+.net-coat { fill: #fff; stroke: var(--color-primary-100); stroke-width: 1.5; }
+.net-glasses { fill: none; stroke: var(--color-primary-900); stroke-width: 1.6; }
+.net-box { fill: var(--color-accent-200); stroke: var(--color-accent-700); stroke-width: 1.5; }
+.net-box-line { fill: none; stroke: var(--color-accent-700); stroke-width: 1.5; }
+
+/* Celulares, tablets y notebook: la app se usa desde cualquier dispositivo */
+.net-device { fill: var(--color-primary-800); }
+.net-device-screen { fill: #fff; }
+.net-device-line { fill: none; stroke: var(--color-primary-200); stroke-width: 2; stroke-linecap: round; }
+.net-device-dot { fill: var(--color-accent); stroke: #fff; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+
+/* En celular: seis profesionales en vez de ocho, y las órbitas y líneas más gruesas porque el dibujo se ve más chico */
+@media (max-width: 480px) {
+  .net-extra { display: none; }
+  .net-orbit { stroke-width: 3.5; }
+  .net-orbit-inner { stroke-width: 2; }
+  .net-link { stroke-width: 3.5; }
+}
+
+/* Animaciones: líneas que "viajan" hacia las ciudades, puntos que laten, avatares que flotan y la órbita que gira.
+   Con "reducir movimiento" activado no se mueve nada. */
+@media (prefers-reduced-motion: no-preference) {
+  .net-orbit {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: net-spin 60s linear infinite;
+  }
+
+  .net-orbit-inner {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: net-spin 40s linear infinite reverse;
+  }
+
+  .net-link { animation: net-flow 1.6s linear infinite; }
+
+  .net-pulse { animation: net-pulse 2.4s ease-out infinite; }
+  .net-pin-2 .net-pulse { animation-delay: 0.4s; }
+  .net-pin-3 .net-pulse { animation-delay: 0.8s; }
+  .net-pin-4 .net-pulse { animation-delay: 1.2s; }
+  .net-pin-5 .net-pulse { animation-delay: 1.6s; }
+  .net-pin-6 .net-pulse { animation-delay: 2s; }
+  .net-pin-7 .net-pulse { animation-delay: 0.2s; }
+  .net-pin-8 .net-pulse { animation-delay: 1s; }
+
+  .net-avatar-float { animation: net-float 5s ease-in-out infinite alternate; }
+  .net-avatar-2 .net-avatar-float { animation-delay: -1s; }
+  .net-avatar-3 .net-avatar-float { animation-delay: -2s; }
+  .net-avatar-4 .net-avatar-float { animation-delay: -3s; }
+  .net-avatar-5 .net-avatar-float { animation-delay: -4s; }
+  .net-avatar-6 .net-avatar-float { animation-delay: -2.5s; }
+  .net-avatar-7 .net-avatar-float { animation-delay: -1.5s; }
+  .net-avatar-8 .net-avatar-float { animation-delay: -3.5s; }
+
+  .net-device-float { animation: net-float 4s ease-in-out infinite alternate-reverse; }
+  .net-device-2 .net-device-float { animation-delay: -1s; }
+  .net-device-3 .net-device-float { animation-delay: -2s; }
+  .net-device-4 .net-device-float { animation-delay: -3s; }
+  .net-device-dot { animation: net-blink 1.8s ease-in-out infinite; }
+
+  .net-spark { transform-box: fill-box; transform-origin: center; animation: net-twinkle 3s ease-in-out infinite; }
+  .net-spark-2 { animation-delay: 1s; }
+  .net-spark-3 { animation-delay: 2s; }
+}
+
+@keyframes net-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes net-flow {
+  to { stroke-dashoffset: -26; }
+}
+
+@keyframes net-pulse {
+  0% { opacity: 0.55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(3.2); }
+}
+
+@keyframes net-float {
+  from { transform: translateY(-5px); }
+  to { transform: translateY(5px); }
+}
+
+@keyframes net-blink {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.5); }
+}
+
+@keyframes net-twinkle {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}

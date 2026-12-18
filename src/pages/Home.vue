@@ -16,6 +16,7 @@ import HomeSellCta from '../components/home/HomeSellCta.vue'
 import HomePlans from '../components/home/HomePlans.vue'
 import HomeBanners from '../components/home/HomeBanners.vue'
 import HomeJoinCta from '../components/home/HomeJoinCta.vue'
+import HomeNetwork from '../components/home/HomeNetwork.vue'
 
 export default {
   name: 'Home',
@@ -29,7 +30,8 @@ export default {
     HomeSellCta,
     HomePlans,
     HomeBanners,
-    HomeJoinCta
+    HomeJoinCta,
+    HomeNetwork
   },
   data() {
     return {
@@ -78,5 +80,6 @@ export default {
     <HomePlans :logged-in="loggedIn" />
     <HomeBanners />
     <HomeJoinCta v-if="!loggedIn" />
+    <HomeNetwork />
   </div>
 </template>

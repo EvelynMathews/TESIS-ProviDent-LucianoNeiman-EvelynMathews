@@ -17,6 +17,7 @@ const routes = [
   { path: '/mi-perfil/editar',        name: 'MyProfileEdit',              component: () => import('../pages/MyProfileEdit.vue'),      meta: { requiresAuth: true, title: 'Editar perfil' } },
   { path: '/usuario/:id',             name: 'UserProfile',                component: () => import('../pages/UserProfile.vue'),        meta: { title: 'Perfil del vendedor' } },
   { path: '/planes',                  name: 'Plans',                      component: () => import('../pages/Plans.vue'),              meta: { title: 'Planes para vendedores' } },
+  { path: '/nosotros',                name: 'About',                      component: () => import('../pages/About.vue'),              meta: { title: 'Nosotros' } },
   { path: '/soporte',                 name: 'Support',                    component: () => import('../pages/Support.vue'),            meta: { title: 'Soporte' } },
   { path: '/chat',                    redirect: '/soporte' },
   { path: '/productos',               name: 'Products',                   component: () => import('../pages/Products.vue'),           meta: { title: 'Catálogo' } },

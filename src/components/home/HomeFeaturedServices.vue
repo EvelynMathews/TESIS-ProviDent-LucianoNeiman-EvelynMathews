@@ -4,6 +4,7 @@ import { onTabReturn } from '../../services/tab-refresh'
 import { clearCatalogCache } from '../../services/cache'
 import LoadingSpinner from '../LoadingSpinner.vue'
 import { listActiveServices } from '../../services/products'
+import { FEATURED_COUNT } from '../../services/catalog-filters'
 
 export default {
   name: 'HomeFeaturedServices',
@@ -31,7 +32,7 @@ export default {
       try {
         this.loading = !silent
         const allServices = await listActiveServices()
-        this.services = allServices.slice(0, 4)
+        this.services = allServices.slice(0, FEATURED_COUNT)
       } catch (error) {
         console.error('Error cargando servicios:', error)
       } finally {
@@ -66,8 +67,10 @@ export default {
         Todavía no hay servicios publicados.
       </p>
 
-      <div v-else class="product-grid md:grid-cols-4">
-        <ServiceCard v-for="service in services" :key="service.id" :service="service" />
+      <div v-else class="featured-grid rise-row-3">
+        <div v-for="service in services" :key="service.id" class="scroll-rise">
+          <ServiceCard :service="service" />
+        </div>
       </div>
     </div>
   </section>

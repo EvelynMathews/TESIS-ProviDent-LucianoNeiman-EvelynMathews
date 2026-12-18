@@ -202,6 +202,7 @@ src/
 | `/clasificados` | `Classifieds.vue` | Avisos de empleo activos y cómo pedir que se publique uno |
 | `/noticias` | `News.vue` | Todas las noticias publicadas |
 | `/noticias/:slug` | `NewsDetail.vue` | Una noticia |
+| `/nosotros` | `About.vue` | Misión, historia, valores y equipo (los textos están en `data/about.js`) |
 | `/soporte`, `/terminos`, `/privacidad` | `Support.vue`, `Terms.vue`, `Privacy.vue` | Contacto y textos legales |
 | cualquier otra | `NotFound.vue` | Página 404 |
 

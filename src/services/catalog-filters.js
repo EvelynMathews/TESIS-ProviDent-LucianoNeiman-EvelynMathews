@@ -27,8 +27,11 @@ export function typesForSlug(slug) {
   return match ? [match.id] : null
 }
 
+/** Cuántas publicaciones muestra cada sección destacada de la portada. */
+export const FEATURED_COUNT = 3
+
 /** Los más nuevos que no son servicios; los servicios tienen su propia sección en la portada. */
-export function featuredProducts(products, count = 3) {
+export function featuredProducts(products, count = FEATURED_COUNT) {
   return products.filter(p => !SERVICE_TYPES.includes(p.product_type)).slice(0, count)
 }
 

@@ -24,6 +24,7 @@ export default {
         { label: 'Métodos de envío', to: '/seller-setup' },
       ],
       helpLinks: [
+        { label: 'Sobre nosotros', to: '/nosotros' },
         { label: 'Centro de soporte', to: '/soporte' },
         { label: 'Mi cuenta', to: '/mi-perfil' },
         { label: 'Mis compras', to: '/mis-compras' },
