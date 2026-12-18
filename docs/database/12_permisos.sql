@@ -121,17 +121,17 @@ GRANT ALL ON FUNCTION public.buyer_confirm_received(p_order_item_id uuid) TO ser
 REVOKE ALL ON FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id uuid) TO service_role;
 
-REVOKE ALL ON FUNCTION public.check_order_before_payment() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.check_order_before_payment() TO service_role;
+REVOKE ALL ON FUNCTION private.check_order_before_payment() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.check_order_before_payment() TO service_role;
 
-REVOKE ALL ON FUNCTION public.check_order_payment() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.check_order_payment() TO service_role;
+REVOKE ALL ON FUNCTION private.check_order_payment() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.check_order_payment() TO service_role;
 
-REVOKE ALL ON FUNCTION public.check_product_activation() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.check_product_activation() TO service_role;
+REVOKE ALL ON FUNCTION private.check_product_activation() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.check_product_activation() TO service_role;
 
-REVOKE ALL ON FUNCTION public.check_rental_cart_item() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.check_rental_cart_item() TO service_role;
+REVOKE ALL ON FUNCTION private.check_rental_cart_item() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.check_rental_cart_item() TO service_role;
 
 REVOKE ALL ON FUNCTION public.cleanup_user(p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cleanup_user(p_user uuid) TO service_role;
@@ -161,6 +161,11 @@ REVOKE ALL ON FUNCTION public.get_seller_sales() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_seller_sales() TO service_role;
 GRANT ALL ON FUNCTION public.get_seller_sales() TO authenticated;
 
+REVOKE ALL ON FUNCTION private.get_seller_stats(p_seller_ids uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.get_seller_stats(p_seller_ids uuid[]) TO anon;
+GRANT ALL ON FUNCTION private.get_seller_stats(p_seller_ids uuid[]) TO authenticated;
+GRANT ALL ON FUNCTION private.get_seller_stats(p_seller_ids uuid[]) TO service_role;
+
 REVOKE ALL ON FUNCTION public.get_seller_stats(p_seller_ids uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_seller_stats(p_seller_ids uuid[]) TO anon;
 GRANT ALL ON FUNCTION public.get_seller_stats(p_seller_ids uuid[]) TO authenticated;
@@ -178,25 +183,25 @@ REVOKE ALL ON FUNCTION public.grant_seller_self() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.grant_seller_self() TO service_role;
 GRANT ALL ON FUNCTION public.grant_seller_self() TO authenticated;
 
-REVOKE ALL ON FUNCTION public.handle_auth_user_deleted() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.handle_auth_user_deleted() TO service_role;
+REVOKE ALL ON FUNCTION private.handle_auth_user_deleted() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.handle_auth_user_deleted() TO service_role;
 
 GRANT ALL ON FUNCTION public.handle_new_product() TO anon;
 GRANT ALL ON FUNCTION public.handle_new_product() TO authenticated;
 GRANT ALL ON FUNCTION public.handle_new_product() TO service_role;
 
-REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.handle_new_user() TO service_role;
+REVOKE ALL ON FUNCTION private.handle_new_user() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.handle_new_user() TO service_role;
 
-REVOKE ALL ON FUNCTION public.handle_product_deleted() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.handle_product_deleted() TO service_role;
+REVOKE ALL ON FUNCTION private.handle_product_deleted() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.handle_product_deleted() TO service_role;
 
 GRANT ALL ON FUNCTION public.handle_product_type_change() TO anon;
 GRANT ALL ON FUNCTION public.handle_product_type_change() TO authenticated;
 GRANT ALL ON FUNCTION public.handle_product_type_change() TO service_role;
 
-REVOKE ALL ON FUNCTION public.handle_user_deleted() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.handle_user_deleted() TO service_role;
+REVOKE ALL ON FUNCTION private.handle_user_deleted() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.handle_user_deleted() TO service_role;
 
 REVOKE ALL ON FUNCTION public.is_admin(_uid uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.is_admin(_uid uuid) TO service_role;
@@ -213,6 +218,11 @@ GRANT ALL ON FUNCTION public.is_order_seller(_order_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.is_order_seller(_order_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.is_order_seller(_order_id uuid) TO authenticated;
 
+GRANT ALL ON FUNCTION private.is_own_address(_address_id uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_own_address(_address_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_own_address(_address_id uuid) TO service_role;
+
+REVOKE ALL ON FUNCTION public.is_own_address(_address_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.is_own_address(_address_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.is_own_address(_address_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.is_own_address(_address_id uuid) TO service_role;
@@ -228,30 +238,43 @@ GRANT ALL ON FUNCTION public.item_price(p_product_id uuid, p_options jsonb, p_st
 REVOKE ALL ON FUNCTION public.keep_approved_payment() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.keep_approved_payment() TO service_role;
 
+REVOKE ALL ON FUNCTION private.prepare_my_cart() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.prepare_my_cart() TO authenticated;
+GRANT ALL ON FUNCTION private.prepare_my_cart() TO service_role;
+
 REVOKE ALL ON FUNCTION public.prepare_my_cart() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.prepare_my_cart() TO authenticated;
 GRANT ALL ON FUNCTION public.prepare_my_cart() TO service_role;
 
-REVOKE ALL ON FUNCTION public.protect_user_update() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.protect_user_update() TO service_role;
+REVOKE ALL ON FUNCTION private.protect_user_update() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.protect_user_update() TO service_role;
 
 REVOKE ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.quote_my_shipping(p_address_id uuid) TO service_role;
 
+GRANT ALL ON FUNCTION private.quote_rental(p_product_id uuid, p_start date, p_end date) TO anon;
+GRANT ALL ON FUNCTION private.quote_rental(p_product_id uuid, p_start date, p_end date) TO authenticated;
+GRANT ALL ON FUNCTION private.quote_rental(p_product_id uuid, p_start date, p_end date) TO service_role;
+
+REVOKE ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO anon;
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO authenticated;
 GRANT ALL ON FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) TO service_role;
+
+REVOKE ALL ON FUNCTION private.rate_order_item(p_order_item_id uuid, p_stars integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.rate_order_item(p_order_item_id uuid, p_stars integer) TO authenticated;
+GRANT ALL ON FUNCTION private.rate_order_item(p_order_item_id uuid, p_stars integer) TO service_role;
 
 REVOKE ALL ON FUNCTION public.rate_order_item(p_order_item_id uuid, p_stars integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.rate_order_item(p_order_item_id uuid, p_stars integer) TO authenticated;
 GRANT ALL ON FUNCTION public.rate_order_item(p_order_item_id uuid, p_stars integer) TO service_role;
 
-REVOKE ALL ON FUNCTION public.reactivate_paid_order() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.reactivate_paid_order() TO service_role;
+REVOKE ALL ON FUNCTION private.reactivate_paid_order() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.reactivate_paid_order() TO service_role;
 
-REVOKE ALL ON FUNCTION public.refresh_rental_cart_price() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.refresh_rental_cart_price() TO service_role;
+REVOKE ALL ON FUNCTION private.refresh_rental_cart_price() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.refresh_rental_cart_price() TO service_role;
 
 REVOKE ALL ON FUNCTION public.rental_available(p_product_id uuid, p_start date, p_end date, p_skip_order uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.rental_available(p_product_id uuid, p_start date, p_end date, p_skip_order uuid) TO service_role;
@@ -270,8 +293,8 @@ REVOKE ALL ON FUNCTION public.seller_update_fulfillment(p_order_item_id uuid, p_
 GRANT ALL ON FUNCTION public.seller_update_fulfillment(p_order_item_id uuid, p_status text) TO service_role;
 GRANT ALL ON FUNCTION public.seller_update_fulfillment(p_order_item_id uuid, p_status text) TO authenticated;
 
-REVOKE ALL ON FUNCTION public.set_cart_item_price() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.set_cart_item_price() TO service_role;
+REVOKE ALL ON FUNCTION private.set_cart_item_price() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.set_cart_item_price() TO service_role;
 
 REVOKE ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.newsletter_unsubscribe(p_token uuid) TO anon;
@@ -282,8 +305,8 @@ REVOKE ALL ON FUNCTION public.set_my_seller_plan(p_plan text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO authenticated;
 GRANT ALL ON FUNCTION public.set_my_seller_plan(p_plan text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.set_seller_enabled_on_payment_account() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.set_seller_enabled_on_payment_account() TO service_role;
+REVOKE ALL ON FUNCTION private.set_seller_enabled_on_payment_account() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.set_seller_enabled_on_payment_account() TO service_role;
 
 GRANT ALL ON FUNCTION public.touch_user_profile() TO anon;
 GRANT ALL ON FUNCTION public.touch_user_profile() TO authenticated;

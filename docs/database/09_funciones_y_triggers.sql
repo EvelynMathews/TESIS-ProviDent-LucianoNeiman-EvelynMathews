@@ -629,7 +629,7 @@ CREATE OR REPLACE FUNCTION public.cart_shipping_for(p_buyer uuid, p_address_id u
   SELECT * FROM private.cart_shipping(p_buyer, p_address_id);
 $$;
 
-CREATE OR REPLACE FUNCTION public.check_order_before_payment() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.check_order_before_payment() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -686,7 +686,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.check_order_payment() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.check_order_payment() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -699,7 +699,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.check_product_activation() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.check_product_activation() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -714,7 +714,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.check_rental_cart_item() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.check_rental_cart_item() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -734,7 +734,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.cleanup_user(p_user uuid) RETURNS void
-    LANGUAGE plpgsql SECURITY DEFINER
+    LANGUAGE plpgsql
     SET search_path TO 'public'
     AS $$
 BEGIN
@@ -803,7 +803,7 @@ BEGIN
   RETURN private.get_seller_sales();
 END $$;
 
-CREATE OR REPLACE FUNCTION public.get_seller_stats(p_seller_ids uuid[]) RETURNS TABLE(seller_id uuid, sales_count bigint, rating_avg numeric, rating_count bigint)
+CREATE OR REPLACE FUNCTION private.get_seller_stats(p_seller_ids uuid[]) RETURNS TABLE(seller_id uuid, sales_count bigint, rating_avg numeric, rating_count bigint)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -825,7 +825,7 @@ CREATE OR REPLACE FUNCTION public.get_unavailable_products(p_ids uuid[]) RETURNS
     AS $$ select * from private.unavailable_products(p_ids) $$;
 
 CREATE OR REPLACE FUNCTION public.grant_seller(p_user uuid) RETURNS void
-    LANGUAGE sql SECURITY DEFINER
+    LANGUAGE sql
     SET search_path TO 'public'
     AS $$
   insert into public.user_roles(user_id, role) values (p_user, 'SELLER') on conflict do nothing;
@@ -837,7 +837,7 @@ CREATE OR REPLACE FUNCTION public.grant_seller_self() RETURNS void
     SET search_path TO ''
     AS $$ select private.grant_seller_self() $$;
 
-CREATE OR REPLACE FUNCTION public.handle_auth_user_deleted() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.handle_auth_user_deleted() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -865,7 +865,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.handle_new_user() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.handle_new_user() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -886,7 +886,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.handle_product_deleted() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.handle_product_deleted() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -927,7 +927,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.handle_user_deleted() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.handle_user_deleted() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -951,7 +951,7 @@ CREATE OR REPLACE FUNCTION public.is_order_seller(_order_id uuid) RETURNS boolea
     SET search_path TO ''
     AS $$ select private.is_order_seller(_order_id) $$;
 
-CREATE OR REPLACE FUNCTION public.is_own_address(_address_id uuid) RETURNS boolean
+CREATE OR REPLACE FUNCTION private.is_own_address(_address_id uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -964,7 +964,7 @@ CREATE OR REPLACE FUNCTION public.is_user_active(_uid uuid) RETURNS boolean
     AS $$ select private.is_user_active(_uid) $$;
 
 CREATE OR REPLACE FUNCTION public.item_price(p_product_id uuid, p_options jsonb, p_start date, p_end date) RETURNS numeric
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    LANGUAGE plpgsql STABLE
     SET search_path TO 'public'
     AS $$
 DECLARE
@@ -1015,7 +1015,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.prepare_my_cart() RETURNS TABLE(product_id uuid, name text, reason text)
+CREATE OR REPLACE FUNCTION private.prepare_my_cart() RETURNS TABLE(product_id uuid, name text, reason text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1040,7 +1040,7 @@ BEGIN
                OR public.rental_available(p.id, r.start_date, r.end_date) < ci.quantity));
 END $$;
 
-CREATE OR REPLACE FUNCTION public.protect_user_update() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.protect_user_update() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1071,7 +1071,7 @@ CREATE OR REPLACE FUNCTION public.quote_my_shipping(p_address_id uuid) RETURNS T
   SELECT * FROM private.cart_shipping(auth.uid(), p_address_id);
 $$;
 
-CREATE OR REPLACE FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) RETURNS TABLE(total_days integer, total numeric, available integer)
+CREATE OR REPLACE FUNCTION private.quote_rental(p_product_id uuid, p_start date, p_end date) RETURNS TABLE(total_days integer, total numeric, available integer)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1080,7 +1080,7 @@ CREATE OR REPLACE FUNCTION public.quote_rental(p_product_id uuid, p_start date, 
          greatest(public.rental_available(p_product_id, p_start, p_end), 0);
 $$;
 
-CREATE OR REPLACE FUNCTION public.rate_order_item(p_order_item_id uuid, p_stars integer) RETURNS void
+CREATE OR REPLACE FUNCTION private.rate_order_item(p_order_item_id uuid, p_stars integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1110,7 +1110,7 @@ BEGIN
   ON CONFLICT (order_item_id) DO UPDATE SET stars = EXCLUDED.stars, is_demo = false, updated_at = now();
 END $$;
 
-CREATE OR REPLACE FUNCTION public.reactivate_paid_order() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.reactivate_paid_order() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1173,7 +1173,7 @@ BEGIN
   RETURN NULL;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.refresh_rental_cart_price() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.refresh_rental_cart_price() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1183,7 +1183,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.rental_available(p_product_id uuid, p_start date, p_end date, p_skip_order uuid DEFAULT NULL::uuid) RETURNS integer
-    LANGUAGE sql STABLE SECURITY DEFINER
+    LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
   SELECT COALESCE((SELECT rp.stock_qty FROM public.rental_products rp WHERE rp.product_id = p_product_id), 0)::int
@@ -1203,7 +1203,7 @@ CREATE OR REPLACE FUNCTION public.rental_available(p_product_id uuid, p_start da
 $$;
 
 CREATE OR REPLACE FUNCTION public.rental_price(p_product_id uuid, p_days integer) RETURNS numeric
-    LANGUAGE sql STABLE SECURITY DEFINER
+    LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
   WITH p AS (
@@ -1221,7 +1221,7 @@ CREATE OR REPLACE FUNCTION public.rental_price(p_product_id uuid, p_days integer
 $$;
 
 CREATE OR REPLACE FUNCTION public.revoke_seller(p_user uuid) RETURNS void
-    LANGUAGE sql SECURITY DEFINER
+    LANGUAGE sql
     SET search_path TO 'public'
     AS $$
   delete from public.user_sellers where user_id = p_user;
@@ -1238,7 +1238,7 @@ CREATE OR REPLACE FUNCTION public.seller_update_fulfillment(p_order_item_id uuid
     SET search_path TO ''
     AS $$ select private.seller_update_fulfillment(p_order_item_id, p_status) $$;
 
-CREATE OR REPLACE FUNCTION public.set_cart_item_price() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.set_cart_item_price() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1261,7 +1261,7 @@ CREATE OR REPLACE FUNCTION public.set_my_seller_plan(p_plan text) RETURNS text
     SET search_path TO ''
     AS $$ select private.set_my_seller_plan(p_plan) $$;
 
-CREATE OR REPLACE FUNCTION public.set_seller_enabled_on_payment_account() RETURNS trigger
+CREATE OR REPLACE FUNCTION private.set_seller_enabled_on_payment_account() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -1294,36 +1294,61 @@ CREATE OR REPLACE VIEW public.public_user_profiles WITH (security_invoker='on') 
     location
    FROM private.public_user_profiles() public_user_profiles(id, first_name, last_name, avatar_url, bio, location);
 
-CREATE OR REPLACE TRIGGER on_cart_item_price BEFORE INSERT OR UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_cart_item_price();
+CREATE OR REPLACE FUNCTION public.get_seller_stats(p_seller_ids uuid[]) RETURNS TABLE(seller_id uuid, sales_count bigint, rating_avg numeric, rating_count bigint)
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select * from private.get_seller_stats(p_seller_ids) $$;
 
-CREATE OR REPLACE TRIGGER on_order_status_check_payment BEFORE INSERT OR UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.check_order_payment();
+CREATE OR REPLACE FUNCTION public.is_own_address(_address_id uuid) RETURNS boolean
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select private.is_own_address(_address_id) $$;
 
-CREATE OR REPLACE TRIGGER on_payment_account_insert AFTER INSERT ON public.payment_accounts FOR EACH ROW EXECUTE FUNCTION public.set_seller_enabled_on_payment_account();
+CREATE OR REPLACE FUNCTION public.prepare_my_cart() RETURNS TABLE(product_id uuid, name text, reason text)
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select * from private.prepare_my_cart() $$;
 
-CREATE OR REPLACE TRIGGER on_payment_check_order BEFORE INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION public.check_order_before_payment();
+CREATE OR REPLACE FUNCTION public.quote_rental(p_product_id uuid, p_start date, p_end date) RETURNS TABLE(total_days integer, total numeric, available integer)
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select * from private.quote_rental(p_product_id, p_start, p_end) $$;
+
+CREATE OR REPLACE FUNCTION public.rate_order_item(p_order_item_id uuid, p_stars integer) RETURNS void
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$ select private.rate_order_item(p_order_item_id, p_stars) $$;
+
+CREATE OR REPLACE TRIGGER on_cart_item_price BEFORE INSERT OR UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION private.set_cart_item_price();
+
+CREATE OR REPLACE TRIGGER on_order_status_check_payment BEFORE INSERT OR UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION private.check_order_payment();
+
+CREATE OR REPLACE TRIGGER on_payment_account_insert AFTER INSERT ON public.payment_accounts FOR EACH ROW EXECUTE FUNCTION private.set_seller_enabled_on_payment_account();
+
+CREATE OR REPLACE TRIGGER on_payment_check_order BEFORE INSERT ON public.payments FOR EACH ROW EXECUTE FUNCTION private.check_order_before_payment();
 
 CREATE OR REPLACE TRIGGER on_payment_keep_approved BEFORE UPDATE ON public.payments FOR EACH ROW EXECUTE FUNCTION public.keep_approved_payment();
 
-CREATE OR REPLACE TRIGGER on_payment_reactivate_order AFTER UPDATE OF status ON public.payments FOR EACH ROW WHEN (((new.status = 'APPROVED'::public.payment_status) AND (old.status IS DISTINCT FROM 'APPROVED'::public.payment_status))) EXECUTE FUNCTION public.reactivate_paid_order();
+CREATE OR REPLACE TRIGGER on_payment_reactivate_order AFTER UPDATE OF status ON public.payments FOR EACH ROW WHEN (((new.status = 'APPROVED'::public.payment_status) AND (old.status IS DISTINCT FROM 'APPROVED'::public.payment_status))) EXECUTE FUNCTION private.reactivate_paid_order();
 
-CREATE OR REPLACE TRIGGER on_product_activation BEFORE UPDATE OF is_active ON public.products FOR EACH ROW EXECUTE FUNCTION public.check_product_activation();
+CREATE OR REPLACE TRIGGER on_product_activation BEFORE UPDATE OF is_active ON public.products FOR EACH ROW EXECUTE FUNCTION private.check_product_activation();
 
 CREATE OR REPLACE TRIGGER on_product_created AFTER INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.handle_new_product();
 
-CREATE OR REPLACE TRIGGER on_product_deleted BEFORE DELETE ON public.products FOR EACH ROW EXECUTE FUNCTION public.handle_product_deleted();
+CREATE OR REPLACE TRIGGER on_product_deleted BEFORE DELETE ON public.products FOR EACH ROW EXECUTE FUNCTION private.handle_product_deleted();
 
 CREATE OR REPLACE TRIGGER on_product_type_changed AFTER UPDATE OF product_type ON public.products FOR EACH ROW EXECUTE FUNCTION public.handle_product_type_change();
 
-CREATE OR REPLACE TRIGGER on_rental_cart_item_check BEFORE INSERT OR UPDATE ON public.rental_cart_items FOR EACH ROW EXECUTE FUNCTION public.check_rental_cart_item();
+CREATE OR REPLACE TRIGGER on_rental_cart_item_check BEFORE INSERT OR UPDATE ON public.rental_cart_items FOR EACH ROW EXECUTE FUNCTION private.check_rental_cart_item();
 
-CREATE OR REPLACE TRIGGER on_rental_cart_item_price AFTER INSERT OR DELETE OR UPDATE ON public.rental_cart_items FOR EACH ROW EXECUTE FUNCTION public.refresh_rental_cart_price();
+CREATE OR REPLACE TRIGGER on_rental_cart_item_price AFTER INSERT OR DELETE OR UPDATE ON public.rental_cart_items FOR EACH ROW EXECUTE FUNCTION private.refresh_rental_cart_price();
 
-CREATE OR REPLACE TRIGGER on_user_deleted BEFORE DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION public.handle_user_deleted();
+CREATE OR REPLACE TRIGGER on_user_deleted BEFORE DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION private.handle_user_deleted();
 
-CREATE OR REPLACE TRIGGER on_user_update_protect BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.protect_user_update();
+CREATE OR REPLACE TRIGGER on_user_update_protect BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION private.protect_user_update();
 
 CREATE OR REPLACE TRIGGER trg_touch_user_profile BEFORE UPDATE ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION public.touch_user_profile();
 
-CREATE OR REPLACE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+CREATE OR REPLACE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION private.handle_new_user();
 
-CREATE OR REPLACE TRIGGER on_auth_user_deleted BEFORE DELETE ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_auth_user_deleted();
+CREATE OR REPLACE TRIGGER on_auth_user_deleted BEFORE DELETE ON auth.users FOR EACH ROW EXECUTE FUNCTION private.handle_auth_user_deleted();

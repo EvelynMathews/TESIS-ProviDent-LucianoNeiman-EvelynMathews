@@ -312,7 +312,7 @@ DROP POLICY IF EXISTS "Buyers can read shipping of own orders" ON public.order_s
 CREATE POLICY "Buyers can read shipping of own orders" ON public.order_shipping FOR SELECT USING (private.is_order_buyer(order_id));
 
 DROP POLICY IF EXISTS "Buyers can update address of own orders" ON public.orders;
-CREATE POLICY "Buyers can update address of own orders" ON public.orders FOR UPDATE TO authenticated USING (((buyer_user_id = auth.uid()) AND ((status)::text = ANY (ARRAY['CREATED'::text, 'PAID'::text])))) WITH CHECK (((buyer_user_id = auth.uid()) AND public.is_own_address(shipping_address_id) AND public.is_own_address(billing_address_id)));
+CREATE POLICY "Buyers can update address of own orders" ON public.orders FOR UPDATE TO authenticated USING (((buyer_user_id = auth.uid()) AND ((status)::text = ANY (ARRAY['CREATED'::text, 'PAID'::text])))) WITH CHECK (((buyer_user_id = auth.uid()) AND private.is_own_address(shipping_address_id) AND private.is_own_address(billing_address_id)));
 
 DROP POLICY IF EXISTS "Only active users can add cart items" ON public.cart_items;
 CREATE POLICY "Only active users can add cart items" ON public.cart_items AS RESTRICTIVE FOR INSERT WITH CHECK (private.is_user_active(auth.uid()));
